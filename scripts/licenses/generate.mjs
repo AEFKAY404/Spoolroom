@@ -12,7 +12,7 @@ const lock = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8"));
 const out = [];
 const seen = new Set();
 const entries = Object.entries(lock.packages).filter(([p, i]) => p && !i.dev).sort(([a], [b]) => a.localeCompare(b));
-for (const [p, info] of entries) {
+for (const [p] of entries) {
   const dir = join(root, p);
   if (!existsSync(join(dir, "package.json"))) continue; // optional package for another platform
   const pj = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
@@ -27,4 +27,8 @@ for (const [p, info] of entries) {
 const header = `Third-party software in Spoolroom (production dependencies)\nGenerated from package-lock.json by scripts/licenses/generate.mjs. See THIRD_PARTY_NOTICES.md for\nthe slicing engine, fonts, icons and profiles.\n\n`;
 mkdirSync(join(root, "public", "licenses"), { recursive: true });
 writeFileSync(join(root, "public", "licenses", "THIRD-PARTY-LICENSES.txt"), header + out.join("\n"));
+// Spoolroom's own licence and notices, served by every deployment (they don't depend on the
+// source repository being reachable).
+writeFileSync(join(root, "public", "licenses", "LICENSE.txt"), readFileSync(join(root, "LICENSE"), "utf8"));
+writeFileSync(join(root, "public", "licenses", "THIRD_PARTY_NOTICES.md"), readFileSync(join(root, "THIRD_PARTY_NOTICES.md"), "utf8"));
 console.log(`licenses: ${out.length} packages → public/licenses/THIRD-PARTY-LICENSES.txt`);

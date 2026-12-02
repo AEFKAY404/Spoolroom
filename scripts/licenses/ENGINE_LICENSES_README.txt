@@ -19,8 +19,8 @@ OrcaSlicer 2.4.2 / PrusaSlicer / Slic3r /        AGPL-3.0 (parts GPL-3.0)       
 one-slicer-api glue 0.7.0 (in slicer-mt.js)      Apache-2.0                           onetbb-LICENSE.txt (same licence text)
 Open CASCADE Technology 7.8.1                    LGPL-2.1 + Open CASCADE exception    occt-LICENSE_LGPL_21.txt, occt-OCCT_LGPL_EXCEPTION.txt
 oneTBB 2021.13.2                                 Apache-2.0                           onetbb-LICENSE.txt
-libnoise 1.0 (SoftFever/Orca-deps-libnoise)      LGPL-2.1 (as stated by OrcaWasm;     occt-LICENSE_LGPL_21.txt (same licence text)
-                                                 the archive has no licence file)
+libnoise 1.0 (SoftFever/Orca-deps-libnoise,      LGPL-2.1-or-later (per-file notice,  libnoise-NOTICE.txt, libnoise-LGPL-2.1.txt
+  = unmodified SourceForge libnoise 1.0)         Copyright (C) 2003, 2004 Jason Bevins)
 GMP 6.3.0                                        LGPL-3.0 (used under LGPL-3.0;       gmp-COPYING.LESSERv3.txt, gmp-COPYINGv3.txt,
                                                  dual GPL-2.0)                        gmp-COPYINGv2.txt
 MPFR 4.2.1                                       LGPL-3.0-or-later                    mpfr-COPYING.LESSER.txt, mpfr-COPYING.txt

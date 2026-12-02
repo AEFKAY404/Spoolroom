@@ -27,6 +27,14 @@ if (process.env.VERCEL && existsSync(new URL("./public/engines", import.meta.url
   throw new Error("public/engines/ is present without the engine release check's approval (scripts/release/engine-release.ts).");
 }
 
+// Whether this build ships the slicing engine at all. Without it, Studio never creates the
+// engine client, never probes for it, and shows slicing as unavailable. SPOOLROOM_SLICING=off
+// forces an engine-free build locally (the engine files must then also be absent from public/).
+const engineShipped = process.env.SPOOLROOM_SLICING !== "off" && existsSync(new URL("./public/engines/orcawasm/2.4.2-patch29/slicer-mt.wasm", import.meta.url));
+if (process.env.SPOOLROOM_SLICING === "off" && existsSync(new URL("./public/engines", import.meta.url))) {
+  throw new Error("SPOOLROOM_SLICING=off but public/engines/ exists: an engine-free build must not contain the engine files.");
+}
+
 /**
  * Cross-origin isolation for Studio only (docs/SLICER_ARCHITECTURE.md): the slicing engine needs
  * SharedArrayBuffer. COOP/COEP apply to the /studio document; the same-origin scripts and engine
@@ -47,7 +55,7 @@ const nextConfig: NextConfig = {
   // dynamically rather than opting into Cache Components.
   poweredByHeader: false,
   // Shown in Studio diagnostics reports (not secret).
-  env: { NEXT_PUBLIC_APP_VERSION: version, NEXT_PUBLIC_COMMIT_SHA: commit },
+  env: { NEXT_PUBLIC_APP_VERSION: version, NEXT_PUBLIC_COMMIT_SHA: commit, NEXT_PUBLIC_SLICING_ENGINE: engineShipped ? "available" : "unavailable" },
   turbopack: {
     rules: {
       "*.css": {

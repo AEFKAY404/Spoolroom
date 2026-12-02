@@ -24,6 +24,13 @@ const RUN = randomUUID().slice(0, 6);
 const model = (f: string) => `tests/fixtures/models/${f}`;
 
 test.describe.configure({ mode: "serial" });
+/**
+ * HOSTED_ENGINE=enabled for a deployment that serves the engine (engine activation, v1.2.1+).
+ * Against an engine-free deployment (v1.2.0) the engine tests are SKIPPED as deferred — they are
+ * mandatory activation tests and must never be reported as passed until they actually run.
+ */
+const ENGINE_ON = process.env.HOSTED_ENGINE === "enabled";
+const DEFERRED = "DEFERRED to engine activation (v1.2.1): this deployment doesn't serve the slicing engine";
 test.skip(!process.env.HOSTED_SLICING || !BASE || !URL_ || !KEY || USERS.length < 1, "hosted slicing variables not set");
 
 let db: SupabaseClient;
@@ -98,6 +105,7 @@ test("H1. setup: a new household with a Sovol SV06 and a 1,000 g PLA spool", asy
 });
 
 test("H2. engine artifacts: versioned, immutable, Brotli, application/wasm, isolation headers, exact SHA-256", async ({ request }) => {
+  test.skip(!ENGINE_ON, DEFERRED);
   test.setTimeout(180_000);
   const base = `${BASE}${ORCAWASM.basePath}`;
   for (const a of [ORCAWASM.artifacts.js, ORCAWASM.artifacts.wasm]) {
@@ -122,6 +130,7 @@ test("H2. engine artifacts: versioned, immutable, Brotli, application/wasm, isol
 });
 
 test("H3. open source: deployed commit, source and corresponding-source links resolve", async ({ page, request }) => {
+  test.skip(!ENGINE_ON, DEFERRED);
   await page.goto("/open-source");
   const os = page.getByTestId("open-source");
   await expect(os).toContainText("AGPL-3.0-or-later");
@@ -149,7 +158,7 @@ test("H4. lazy: filament, G-code viewing, preparing and settings never download 
   test.setTimeout(180_000);
   const page = await login(browser);
   const gets: string[] = [];
-  page.on("request", (r) => { if (/\/engines\//.test(r.url()) && r.method() !== "HEAD") gets.push(r.url()); });
+  page.on("request", (r) => { if (/\/engines\//.test(r.url()) && (r.method() !== "HEAD" || !ENGINE_ON)) gets.push(`${r.method()} ${r.url()}`); });
   await page.goto("/filament");
   await page.goto("/");
   await page.goto("/studio");
@@ -157,12 +166,14 @@ test("H4. lazy: filament, G-code viewing, preparing and settings never download 
   await expect(page.getByTestId("studio")).toHaveAttribute("data-phase", "ready", { timeout: 90_000 });
   await plate(page, ["cube20-binary.stl"]);
   await setInfill(page, 20);
-  await expect(page.getByTestId("slice-plate")).toBeEnabled({ timeout: 60_000 });
+  if (ENGINE_ON) await expect(page.getByTestId("slice-plate")).toBeEnabled({ timeout: 60_000 });
+  else await expect(page.getByTestId("slice-readiness")).toContainText("Local slicing is coming soon.");
   expect(gets).toEqual([]);
   await page.context().close();
 });
 
 test("H5. slice, preview, locked export, re-slice + compare, cancel; private; no accounting", async ({ browser }) => {
+  test.skip(!ENGINE_ON, DEFERRED);
   test.setTimeout(900_000);
   const before = await books();
   const page = await login(browser);
@@ -209,6 +220,7 @@ test("H5. slice, preview, locked export, re-slice + compare, cancel; private; no
 });
 
 test("H6. validation export: reviewed stage 2 cube, inspection sheet, acknowledged download", async ({ browser }) => {
+  test.skip(!ENGINE_ON, DEFERRED);
   test.setTimeout(600_000);
   const before = await books();
   const page = await login(browser);
@@ -233,6 +245,7 @@ test("H6. validation export: reviewed stage 2 cube, inspection sheet, acknowledg
 });
 
 test("H7. registration: exactly one job + reservation; settings stored and restored", async ({ browser }) => {
+  test.skip(!ENGINE_ON, DEFERRED);
   test.setTimeout(600_000);
   const before = await books();
   const page = await login(browser);
@@ -274,8 +287,36 @@ test("H8. phone: preparing works, slicing explained and disabled, engine never c
   await expect.poll(() => page.evaluate(() => (window as unknown as W).__spoolroomPrepare?.getSnapshot().meshes.length ?? 0), { timeout: 60_000 }).toBe(1);
   await page.getByRole("button", { name: "Objects, transform & print settings" }).tap();
   await page.getByTestId("prep-tab-print").tap();
-  await expect(page.getByTestId("slice-readiness")).toContainText("Slicing isn't available on phones and tablets yet");
+  await expect(page.getByTestId("slice-readiness")).toContainText(ENGINE_ON ? "Slicing isn't available on phones and tablets yet" : "Local slicing is coming soon.");
   await expect(page.getByTestId("slice-plate-panel")).toBeDisabled();
   expect(eng).toEqual([]);
+  await page.context().close();
+});
+
+test("H9. engine-free deployment: no engine files, no engine requests, slicing clearly unavailable, preparation works", async ({ browser }) => {
+  test.skip(ENGINE_ON, "applies to engine-free deployments only");
+  test.setTimeout(180_000);
+  const page = await login(browser);
+  // Fetched by the browser itself (same origin, the browser's own network path).
+  const status = (u: string) => page.evaluate(async (url) => (await fetch(url, { cache: "no-store" })).status, u);
+  for (const f of [ORCAWASM.artifacts.wasm.file, ORCAWASM.artifacts.js.file, ORCAWASM.profiles.file]) {
+    expect(await status(`${ORCAWASM.basePath}/${f}`), f).toBe(404);
+  }
+  const eng: string[] = [];
+  page.on("request", (r) => { if (/\/engines\//.test(r.url())) eng.push(`${r.method()} ${r.url()}`); });
+  await plate(page, ["cube20-binary.stl", "cylinder30x40.stl"]);
+  await expect(page.getByTestId("print-settings")).toContainText("Sovol SV06");
+  await setInfill(page, 25);
+  await expect(page.getByTestId("set-infillDensity")).toHaveValue("25");
+  await expect(page.getByTestId("slice-readiness")).toContainText("Local slicing is coming soon.");
+  await expect(page.getByTestId("slice-plate")).toBeDisabled();
+  await expect(page.getByTestId("validation-prints")).toHaveCount(0);
+  const env = await page.evaluate(async () => ({ sw: (await navigator.serviceWorker?.getRegistrations?.())?.length ?? 0, caches: await caches.keys() }));
+  expect(env).toEqual({ sw: 0, caches: [] });
+  expect(eng).toEqual([]);
+  await page.goto("/open-source");
+  await expect(page.getByTestId("open-source")).toContainText("AGPL-3.0-or-later");
+  await expect(page.getByTestId("open-source-engine")).toHaveCount(0);
+  for (const path of ["/licenses/LICENSE.txt", "/licenses/THIRD_PARTY_NOTICES.md", "/licenses/THIRD-PARTY-LICENSES.txt"]) expect(await status(path), path).toBe(200);
   await page.context().close();
 });

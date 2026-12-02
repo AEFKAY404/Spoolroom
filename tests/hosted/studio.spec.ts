@@ -65,6 +65,9 @@ async function books() {
 }
 
 async function openFile(page: Page, name: string, buffer: Buffer) {
+  // Choose the file only once Studio has initialised (as a person can): earlier, the input's
+  // handler isn't attached yet and the selection is lost (tests/e2e/helpers.ts waitForStudio).
+  await page.waitForFunction(() => !!(window as unknown as { __spoolroomStudio?: unknown }).__spoolroomStudio, null, { timeout: 60_000 });
   await page.getByTestId("studio-file-input").setInputFiles({ name, mimeType: "text/plain", buffer });
   await expect(page.getByTestId("studio")).toHaveAttribute("data-phase", "ready", { timeout: 90_000 });
 }

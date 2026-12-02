@@ -32,6 +32,9 @@ import { checkSlicingSupport, engineInstalled } from "./support";
  */
 
 const CAPS = orcaCapabilities("browser-worker");
+/** Set at build time (next.config.ts): false when this build doesn't ship the slicing engine. */
+const ENGINE_AVAILABLE = process.env.NEXT_PUBLIC_SLICING_ENGINE === "available";
+const COMING_SOON = "Local slicing is coming soon.";
 const PREFS_KEY = "spoolroom.slicing.v1";
 const MAX_SUMMARIES = 8;
 
@@ -142,7 +145,7 @@ export function useSlicing({ store, snap, printer, spool, spools, setSpoolId, bu
   const [installed, setInstalled] = useState<boolean | null>(null);
   useEffect(() => {
     // Only browsers that can slice ask whether the engine is there: phones never contact it.
-    if (!active || installed !== null || !support.ok) return;
+    if (!ENGINE_AVAILABLE || !active || installed !== null || !support.ok) return;
     let live = true;
     engineInstalled().then((ok) => live && setInstalled(ok));
     return () => {
@@ -211,7 +214,9 @@ export function useSlicing({ store, snap, printer, spool, spools, setSpoolId, bu
   blockers.push(...requestIssues.filter((i) => i.severity === "error" && i.code !== "cross_origin_isolation").map((i) => i.message));
   if (!spool) blockers.push("Choose a spool: its filament diameter and density are needed.");
   const busy = engine.status === "loading" || engine.status === "slicing";
-  const canSlice = blockers.length === 0 && !busy;
+  // Without the engine in this build, nothing else matters: one short, honest message.
+  if (!ENGINE_AVAILABLE) blockers.splice(0, blockers.length, COMING_SOON);
+  const canSlice = ENGINE_AVAILABLE && blockers.length === 0 && !busy;
 
   // ---- results ---------------------------------------------------------------------------
   const [generated, setGenerated] = useState<GeneratedSlice | null>(null);
@@ -238,7 +243,7 @@ export function useSlicing({ store, snap, printer, spool, spools, setSpoolId, bu
   }, [generated, previewFile, previewAnalysis, previewSummary, spool]);
 
   const slice = async () => {
-    if (!canSlice || !request || !match.profile) return;
+    if (!ENGINE_AVAILABLE || !canSlice || !request || !match.profile) return;
     setSliceError(null);
     const c = getClient();
     try {
@@ -332,7 +337,7 @@ export function useSlicing({ store, snap, printer, spool, spools, setSpoolId, bu
       printer={printer} match={match} engine={engine} support={support} installed={installed} blockers={blockers} plateWarnings={plateWarnings.map((w) => w.message)}
       hidden={request?.hidden ?? []} canSlice={canSlice} slice={slice} prepareEngine={() => getClient().prepare().catch(() => {})} generated={generated} outdated={outdated} restoredFrom={restoredFrom}
       requestWarnings={requestIssues.filter((i) => i.severity === "warning" && !settingIssues.some((s) => s.message === i.message)).map((i) => i.message)}
-      unlocked={unlocked} loadStage={loadStage} stageError={stageError}
+      unlocked={unlocked} loadStage={loadStage} stageError={stageError} engineAvailable={ENGINE_AVAILABLE}
     />
   );
 
@@ -388,7 +393,7 @@ function SettingsPanel(p: {
   setSpoolId: (id: string | null) => void; printer: PrinterProfile; match: ReturnType<typeof matchSlicingPrinter>; engine: EngineState; support: ReturnType<typeof checkSlicingSupport>;
   installed: boolean | null; blockers: string[]; plateWarnings: string[]; requestWarnings: string[]; hidden: string[]; canSlice: boolean; slice: () => void; prepareEngine: () => void;
   generated: GeneratedSlice | null; outdated: boolean; restoredFrom: string | null;
-  unlocked: boolean; loadStage: (s: ValidationStage) => void; stageError: string | null;
+  unlocked: boolean; loadStage: (s: ValidationStage) => void; stageError: string | null; engineAvailable: boolean;
 }) {
   const [advanced, setAdvanced] = useState(false);
   const [query, setQuery] = useState("");
@@ -406,7 +411,7 @@ function SettingsPanel(p: {
       <div className="border-b border-line px-4 py-3">
         <div className="flex items-center justify-between">
           <h3 className="font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">Print settings</h3>
-          <span className="inline-flex items-center gap-1 rounded-full border border-warn/50 px-2 py-0.5 text-[10.5px] font-medium text-warn" title="Generated G-code hasn't been validated on a physical printer yet"><FlaskConical size={11} /> Experimental</span>
+          {p.engineAvailable && <span className="inline-flex items-center gap-1 rounded-full border border-warn/50 px-2 py-0.5 text-[10.5px] font-medium text-warn" title="Generated G-code hasn't been validated on a physical printer yet"><FlaskConical size={11} /> Experimental</span>}
         </div>
         <p className="mt-2 text-[12.5px]"><span className="font-medium">{p.match.profile?.name ?? p.printer.name}</span>{p.match.profile && <span className="text-muted"> · {p.match.profile.nozzleMm} mm nozzle · {p.match.profile.bedX} × {p.match.profile.bedY} × {p.match.profile.maxZ} mm · Marlin</span>}</p>
         {p.match.profile && <p className="mt-1 text-[11.5px] text-faint">{p.match.profile.levelling}</p>}
@@ -441,7 +446,7 @@ function SettingsPanel(p: {
         {p.restoredFrom && <p className="mt-2 rounded-lg border border-line bg-sunken px-2.5 py-1.5 text-[12px]" data-testid="settings-restored">Settings from “{p.restoredFrom}” — import the model again to slice it with them.</p>}
       </div>
 
-      {p.match.profile && !p.unlocked && (
+      {p.engineAvailable && p.match.profile && !p.unlocked && (
         <section className="border-b border-line px-4 py-3" data-testid="validation-prints">
           <h4 className="flex items-center gap-1.5 font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase"><ClipboardCheck size={12} /> Physical validation</h4>
           <p className="mt-1.5 text-[12px] text-muted">
@@ -527,17 +532,17 @@ function SettingsPanel(p: {
         ) : null}
         {[...p.plateWarnings, ...p.requestWarnings.filter((w) => !p.issues.some((i) => i.message === w))].slice(0, 6).map((w) => <p key={w} className="mb-1 flex gap-1.5 text-[12px] text-warn"><AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden />{w}</p>)}
         {p.hidden.length > 0 && <p className="mb-1 text-[12px] text-muted">Hidden objects aren&apos;t sliced: {p.hidden.join(", ")}.</p>}
-        {p.support.ok && p.installed !== false && p.engine.status === "idle" && (
+        {p.engineAvailable && p.support.ok && p.installed !== false && p.engine.status === "idle" && (
           <button type="button" onClick={p.prepareEngine} className="mb-2 text-[12px] text-muted underline underline-offset-4" title={`Downloads about ${Math.round(ORCAWASM.artifacts.wasm.bytes / 1048576)} MB once`}>Prepare the slicing engine now</button>
         )}
-        {!p.support.ok && p.support.canReload && <button type="button" onClick={() => window.location.reload()} className="mb-2 text-[12px] font-medium underline underline-offset-4">Reload Studio</button>}
-        {p.support.ok && p.support.untested && <p className="mb-2 flex gap-1.5 text-[12px] text-warn" data-testid="slice-browser-untested"><AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden />{p.support.untested}</p>}
+        {p.engineAvailable && !p.support.ok && p.support.canReload && <button type="button" onClick={() => window.location.reload()} className="mb-2 text-[12px] font-medium underline underline-offset-4">Reload Studio</button>}
+        {p.engineAvailable && p.support.ok && p.support.untested && <p className="mb-2 flex gap-1.5 text-[12px] text-warn" data-testid="slice-browser-untested"><AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden />{p.support.untested}</p>}
         {p.engine.status === "ready" && p.engine.capabilities && <p className="mb-2 text-[11.5px] text-faint">Engine ready: {p.engine.capabilities.engine.name} {p.engine.capabilities.engine.version} ({p.engine.capabilities.engine.build}).</p>}
         <button type="button" onClick={p.slice} disabled={!p.canSlice} className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-accent text-[13.5px] font-semibold text-accent-ink disabled:opacity-40" data-testid="slice-plate-panel">
           <Scissors size={16} /> {p.generated && !p.outdated ? "Slice again" : "Slice plate"}
         </button>
         {p.generated && p.outdated && <p className="mt-2 text-[12px] text-warn" data-testid="slice-outdated">The plate or settings changed since the last slice — slice again to update the G-code.</p>}
-        <p className="mt-2 text-[11px] text-faint">Slicing runs on this device with {ORCAWASM.name} {ORCAWASM.engineVersion} ({ORCAWASM.license} · <a className="underline" href="/open-source" target="_blank" rel="noreferrer">source &amp; licences</a>). Nothing is uploaded. Experimental — not yet validated on a real printer.</p>
+        {p.engineAvailable && <p className="mt-2 text-[11px] text-faint">Slicing runs on this device with {ORCAWASM.name} {ORCAWASM.engineVersion} ({ORCAWASM.license} · <a className="underline" href="/open-source" target="_blank" rel="noreferrer">source &amp; licences</a>). Nothing is uploaded. Experimental — not yet validated on a real printer.</p>}
       </div>
     </div>
   );

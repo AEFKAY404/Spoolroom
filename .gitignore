@@ -50,6 +50,8 @@ next-env.d.ts
 
 # Generated at build time (scripts/licenses/generate.mjs)
 /public/licenses/THIRD-PARTY-LICENSES.txt
+/public/licenses/LICENSE.txt
+/public/licenses/THIRD_PARTY_NOTICES.md
 
 # Corresponding-source bundles are published as release assets, not committed
 /dist/

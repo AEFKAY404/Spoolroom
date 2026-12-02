@@ -52,6 +52,16 @@ The folder is about 385 MB. It is published as **one archive**,
 `orcawasm-wasm-v2.4.2-patch29.tar.sha256`. Inside the archive, `SHA256SUMS` lists every
 component.
 
+**Which commit reproduces the published archive.** The archive also embeds four of this
+repository's own files: this document as `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md` and
+the engine manifest.
+- The published archive (SHA-256
+  `639dd827131d439848884c2db2c48119aca4cc305c3e912e98383d52ac06c327`) was built at the
+  release's target commit, `f1631d551064e0707df1ca0805af91dc2167d361`.
+- Rebuilding there reproduces it byte for byte.
+- Rebuilding at a later commit gives a different checksum only if those four files changed
+  since. The engine sources and every component archive are identical.
+
 ### How GMP and MPFR were verified
 
 Both are the exact versions OrcaWasm's workflow builds: `GMP_VERSION=6.3.0` and

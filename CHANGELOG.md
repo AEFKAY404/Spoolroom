@@ -2,9 +2,26 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.2.1
+
+**Local slicing activated (experimental, desktop Chromium).**
+- The slicing engine (OrcaSlicer 2.4.2 via OrcaWasm `wasm-v2.4.2-patch29-multithreaded`) is
+  served with the app. It's verified by SHA-256 in the browser and downloaded only when you
+  slice.
+- Its complete corresponding source is published as the release
+  `engine-orcawasm-2.4.2-patch29-source`, and the licence texts of every component are served
+  at `/licenses/engine/`.
+- No new features. Physical validation is still pending: printer-ready download stays locked
+  except for the two reviewed validation prints.
+- Desktop Safari and Firefox are untested and may slice if they pass the runtime checks.
+  Phones and tablets can't slice.
+
 ## 1.2.0
 
-The first public source release.
+Model preparation and the print-settings workspace, with local slicing built in but switched
+off in deployments until the engine's corresponding source is published: a build without the
+engine shows "Local slicing is coming soon." and serves no engine files. Engine activation is
+planned for 1.2.1.
 
 **Model preparation (Studio → Prepare)**
 - STL (binary/ASCII), OBJ and 3MF (geometry) import in a Web Worker, with hard size,

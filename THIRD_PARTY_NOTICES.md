@@ -29,7 +29,7 @@ files. Its complete corresponding source is offered under §6 of the AGPL; see
 | one-slicer-api glue (linked into `slicer-mt.js`) | Apache-2.0 | one-slicer-api contributors |
 | Open CASCADE Technology 7.8.1 | LGPL-2.1 with Open CASCADE exception | Open Cascade SAS |
 | oneTBB 2021.13.2 | Apache-2.0 | Intel Corporation and contributors |
-| libnoise | LGPL-2.1 | Jason Bevins and contributors |
+| libnoise 1.0 | LGPL-2.1-or-later | Copyright (C) 2003, 2004 Jason Bevins |
 | GMP 6.3.0 | LGPL-3.0 / GPL-2.0 | Free Software Foundation |
 | MPFR 4.2.1 | LGPL-3.0 | Free Software Foundation |
 | CGAL 5.6.2 | GPL-3.0+ / LGPL-3.0+ (per package) | The CGAL Project |
@@ -116,12 +116,19 @@ Apache-2.0, MPL-2.0, ISC, BSD and BlueOak-1.0.0.
   scripts, satisfies this: everything needed to rebuild it with a changed library is in the
   release. OCCT additionally grants a static-linking exception.
 - **GMP's dual licence.** GMP is used under LGPL-3.0 (the GPL-2.0 option isn't needed).
-- **CGAL.** The CGAL packages OrcaSlicer uses (mesh processing) are GPL-3.0-or-later; GPL-3.0
-  §13 and AGPL-3.0 §13 allow the combination, and the whole engine's source is offered.
-- **libnoise.** The pinned archive (`SoftFever/Orca-deps-libnoise` 1.0) contains no licence
-  file. OrcaWasm's notices state LGPL-2.1, which matches the original libnoise project.
-  Spoolroom follows that statement and ships the LGPL-2.1 text; this is an upstream gap,
-  noted here rather than resolved.
+- **CGAL.** OrcaSlicer includes 24 CGAL headers: 15 are `GPL-3.0-or-later OR
+  LicenseRef-Commercial` and 9 are `LGPL-3.0-or-later OR LicenseRef-Commercial` (their SPDX
+  identifiers). GPL-3.0 §13 and AGPL-3.0 §13 expressly allow combining GPL-3.0 and AGPL-3.0
+  code. The GPL-3.0 parts' obligations are met by CGAL's complete source in the
+  corresponding-source release and its licence texts (`/licenses/engine/cgal-*`).
+- **libnoise.** The pinned archive (`SoftFever/Orca-deps-libnoise` 1.0) is byte-for-byte the
+  original libnoise 1.0 from SourceForge, apart from line endings and the removed `doc`
+  directory. Neither ships a separate licence file. The licence is the author's notice in
+  every source file: LGPL-2.1 "or (at your option) any later version", Copyright (C)
+  2003, 2004 Jason Bevins.
+  - That notice is served verbatim (`/licenses/engine/libnoise-NOTICE.txt`), with the
+    canonical LGPL-2.1 text from GNU (`libnoise-LGPL-2.1.txt`).
+  - The corresponding-source release contains the libnoise sources with their notices.
 - **Installation Information** (GPL-3.0/AGPL-3.0 §6, LGPL-3.0 §4(e)) applies to "User
   Products" (consumer devices conveyed with the software). A web application served to
   general-purpose browsers isn't one, so no installation keys or methods are owed beyond

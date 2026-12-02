@@ -14,7 +14,13 @@ export function openSourceInfo() {
   // the deployed commit when that commit is itself public (a self-hosted fork).
   const refMode = process.env.NEXT_PUBLIC_SOURCE_REF || release.applicationSourceRef;
   const ref = refMode === "commit" ? commit : version ? `v${version}` : "";
+  const sourcePublished = process.env.NEXT_PUBLIC_SOURCE_REPOSITORY ? true : release.applicationSourcePublished;
+  const engineAvailable = process.env.NEXT_PUBLIC_SLICING_ENGINE === "available";
   return {
+    /** Source links are shown only once the repository is public (no dead links). */
+    sourcePublished,
+    /** Whether this deployment serves the slicing engine at all. */
+    engineAvailable,
     name: "Spoolroom",
     version,
     /** Identifies the build; with `version-tag` it is not necessarily a public commit. */
@@ -23,8 +29,8 @@ export function openSourceInfo() {
     repository: repo,
     sourceRef: ref,
     sourceForThisVersion: ref ? `${repo}/tree/${ref}` : repo,
-    licenseUrl: `${repo}/blob/${ref || "HEAD"}/LICENSE`,
-    noticesUrl: `${repo}/blob/${ref || "HEAD"}/THIRD_PARTY_NOTICES.md`,
+    licenseUrl: "/licenses/LICENSE.txt",
+    noticesUrl: "/licenses/THIRD_PARTY_NOTICES.md",
     dependencyLicenses: "/licenses/THIRD-PARTY-LICENSES.txt",
     engineLicenses: "/licenses/engine/README.txt",
     engine: {

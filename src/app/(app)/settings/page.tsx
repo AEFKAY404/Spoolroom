@@ -45,10 +45,10 @@ export default async function SettingsPage() {
         )}
         <Panel title="Open source" action={<Tag>AGPL-3.0</Tag>}>
           <div data-testid="settings-open-source" className="text-[13px]">
-            <p className="text-muted">Spoolroom <span className="num text-ink">{os.version}</span>{os.commit && <> · <span className="font-mono text-[12px]">{os.commit.slice(0, 7)}</span></>} is free software under the AGPL-3.0-or-later. The slicer is {os.engine.name} {os.engine.version}, built on OrcaSlicer.</p>
+            <p className="text-muted">Spoolroom <span className="num text-ink">{os.version}</span>{os.commit && <> · <span className="font-mono text-[12px]">{os.commit.slice(0, 7)}</span></>} is free software under the AGPL-3.0-or-later.{os.engineAvailable && <> The slicer is {os.engine.name} {os.engine.version}, built on OrcaSlicer.</>}</p>
             <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 font-medium">
-              <a className="underline underline-offset-4" href={os.sourceForThisVersion} target="_blank" rel="noreferrer">Source code</a>
-              <a className="underline underline-offset-4" href={os.engine.correspondingSource} target="_blank" rel="noreferrer">Engine source</a>
+              {os.sourcePublished && <a className="underline underline-offset-4" href={os.sourceForThisVersion} target="_blank" rel="noreferrer">Source code</a>}
+              {os.engineAvailable && <a className="underline underline-offset-4" href={os.engine.correspondingSource} target="_blank" rel="noreferrer">Engine source</a>}
               <a className="underline underline-offset-4" href="/open-source">Licences &amp; notices</a>
             </p>
           </div>

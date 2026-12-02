@@ -12,6 +12,12 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Third-party and generated files, never project code: the locally fetched slicing engine,
+    // corresponding-source bundles and validation output, and test reports.
+    "public/engines/**",
+    "dist/**",
+    "playwright-report/**",
+    "test-results/**",
   ]),
 ]);
 

@@ -20,7 +20,7 @@ import { ORCAWASM } from "../../src/lib/slicing/engines/orcawasm/manifest";
 
 const root = process.cwd();
 const cfg = JSON.parse(readFileSync(join(root, "release/engine-release.json"), "utf8")) as {
-  engine: string; production: boolean; preview: boolean; sourceRepository: string; applicationSourceRef: "version-tag" | "commit";
+  engine: string; production: boolean; preview: boolean; sourceRepository: string; applicationSourceRef: "version-tag" | "commit"; applicationSourcePublished: boolean;
   engineSourceRelease: string; engineSourceArchive: string; engineSourceArchiveSha256: string; engineSourceReleasePublished: boolean;
 };
 const version = (JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { version: string }).version;
@@ -51,6 +51,7 @@ export function complianceProblems(target: "preview" | "production"): string[] {
   if (!/^https:\/\/github\.com\/[^/]+\/[^/]+$/.test(cfg.sourceRepository)) p.push("sourceRepository must be the public https://github.com/<owner>/<repo> URL");
   if (!cfg.engineSourceRelease.startsWith(`${cfg.sourceRepository}/releases/tag/`)) p.push("engineSourceRelease must be a release of sourceRepository");
   if (target === "production" && !cfg.engineSourceReleasePublished) p.push("the corresponding-source release must be published (engineSourceReleasePublished: true) before production");
+  if (target === "production" && !cfg.applicationSourcePublished) p.push("the application source must be public (applicationSourcePublished: true) before the engine is distributed")
   if (target === "production" && !/^[0-9a-f]{64}$/.test(cfg.engineSourceArchiveSha256)) p.push("release/engine-release.json must pin engineSourceArchiveSha256 (the verified corresponding-source archive)");
   if (!["version-tag", "commit"].includes(cfg.applicationSourceRef)) p.push("applicationSourceRef must be version-tag or commit");
   for (const f of ["README.txt", "orcaslicer-LICENSE.txt", "gmp-COPYING.LESSERv3.txt", "eigen-COPYING.MPL2.txt", "libjpeg-README.txt", "SHA256SUMS"]) {
@@ -70,17 +71,24 @@ async function reachable(url: string) {
 
 async function main() {
   if (!vercelEnv && checkOnly) {
-    const problems = complianceProblems("production");
-    if (!cfg.production) problems.push("release/engine-release.json: production is false (the release decision hasn't been made)");
+    // Two independent gates. The application gate admits an engine-free build; the engine
+    // activation gate is mandatory whenever the engine is enabled and is never relaxed.
+    const engineProblems = complianceProblems("production");
     if (cfg.engineSourceReleasePublished) {
       for (const [what, url] of [["source repository", cfg.sourceRepository], [`source of v${version}`, `${cfg.sourceRepository}/tree/v${version}`], ["corresponding-source release", cfg.engineSourceRelease]] as const) {
-        if (!(await reachable(url))) problems.push(`${what} isn't publicly reachable: ${url}`);
+        if (!(await reachable(url))) engineProblems.push(`${what} isn't publicly reachable: ${url}`);
       }
       const sums = await fetch(archiveSumsUrl, { redirect: "follow" }).then((r) => (r.ok ? r.text() : "")).catch(() => "");
-      if (!sums.startsWith(`${cfg.engineSourceArchiveSha256}  `)) problems.push(`published ${cfg.engineSourceArchive}.sha256 doesn't match the pin (${archiveSumsUrl})`);
+      if (!sums.startsWith(`${cfg.engineSourceArchiveSha256}  `)) engineProblems.push(`published ${cfg.engineSourceArchive}.sha256 doesn't match the pin (${archiveSumsUrl})`);
     }
-    console.log(problems.length ? `engine release check — not ready for production:\n - ${problems.join("\n - ")}` : "engine release check — ready for production.");
-    process.exitCode = problems.length ? 2 : 0;
+    if (cfg.production) {
+      console.log(engineProblems.length ? `application deployment gate: BLOCKED — the engine is enabled, so the engine activation gate must pass:\n - ${engineProblems.join("\n - ")}` : "application deployment gate: OK (with engine)\nengine activation gate: OK — ready to distribute the engine.");
+      process.exitCode = engineProblems.length ? 2 : 0;
+    } else {
+      console.log("application deployment gate: OK — engine-free build (production: false): no engine files are fetched or shipped, and any stray public/engines fails the Vercel build.");
+      console.log(engineProblems.length ? `engine activation gate (not requested): not ready:\n - ${engineProblems.join("\n - ")}` : "engine activation gate (not requested): ready.");
+      process.exitCode = 0;
+    }
     return;
   }
   if (!vercelEnv) {

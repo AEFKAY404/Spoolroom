@@ -53,6 +53,13 @@ for e in "${FILES[@]}"; do
   tar $flag "$SRC/$archive" -O "$path" > "$OUT/$name"
   [ -s "$OUT/$name" ] || { echo "missing $path in $archive" >&2; exit 1; }
 done
+# libnoise: the archive (an unmodified copy of libnoise 1.0 from SourceForge, which itself shipped
+# no separate licence file) carries its licence in each source file's header. Serve that notice
+# verbatim, with the canonical LGPL-2.1 text from https://ftp.gnu.org/gnu/Licenses/lgpl-2.1.txt.
+tar -xzf "$SRC/libnoise-1.0.tar.gz" -O libnoise-1.0/src/noise.h | sed -n '1,21p' > "$OUT/libnoise-NOTICE.txt"
+grep -q "GNU Lesser General Public License" "$OUT/libnoise-NOTICE.txt" || { echo "libnoise notice not found" >&2; exit 1; }
+echo "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95  scripts/licenses/lgpl-2.1.txt" | sha256sum -c --quiet
+cp scripts/licenses/lgpl-2.1.txt "$OUT/libnoise-LGPL-2.1.txt"
 cp scripts/licenses/ENGINE_LICENSES_README.txt "$OUT/README.txt"
 (cd "$OUT" && sha256sum -- * | grep -v "  SHA256SUMS$" > SHA256SUMS)
 echo "engine licence texts: $OUT ($(ls "$OUT" | wc -l) files)"

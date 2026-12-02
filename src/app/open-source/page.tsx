@@ -24,19 +24,19 @@ export default function OpenSourcePage() {
       <Link href="/" aria-label="Spoolroom home"><Brand /></Link>
       <h1 className="mt-8 text-[26px] font-semibold tracking-tight">Open source</h1>
       <p className="mt-2 text-[14px] text-ink-2">
-        Spoolroom is free software. You can use, study, change and share it under the {o.license}. If you use
-        this deployment, you&apos;re entitled to its source code — including the slicing engine it sends to your browser.
+        Spoolroom is free software. You can use, study, change and share it under the {o.license}.
       </p>
 
       <h2 className="label mt-8 mb-1">Spoolroom</h2>
       <dl className="panel px-4">
         {row("Version", <span className="num">{o.version || "—"}</span>)}
-        {row("Source code", <>{a(o.sourceForThisVersion, o.sourceRef ? `${o.repository.replace("https://github.com/", "")} @ ${o.sourceRef.length === 40 ? o.sourceRef.slice(0, 12) : o.sourceRef}` : o.repository)}</>)}
+        {o.sourcePublished && row("Source code", <>{a(o.sourceForThisVersion, o.sourceRef ? `${o.repository.replace("https://github.com/", "")} @ ${o.sourceRef.length === 40 ? o.sourceRef.slice(0, 12) : o.sourceRef}` : o.repository)}</>)}
         {o.commit && row("Build", <span className="font-mono text-[12px]" title="Identifies this build">{o.commit.slice(0, 12)}</span>)}
-        {row("Licence", <>{a(o.licenseUrl, "AGPL-3.0-or-later")} · no warranty</>)}
-        {row("Third-party notices", <>{a(o.noticesUrl, "THIRD_PARTY_NOTICES.md")} · <a className="underline underline-offset-4" href={o.dependencyLicenses}>dependency licence texts</a></>)}
+        {row("Licence", <><a className="underline underline-offset-4" href={o.licenseUrl}>AGPL-3.0-or-later</a> · no warranty</>)}
+        {row("Third-party notices", <><a className="underline underline-offset-4" href={o.noticesUrl}>THIRD_PARTY_NOTICES.md</a> · <a className="underline underline-offset-4" href={o.dependencyLicenses}>dependency licence texts</a></>)}
       </dl>
 
+      {o.engineAvailable && (<>
       <h2 className="label mt-8 mb-1">Slicing engine</h2>
       <dl className="panel px-4" data-testid="open-source-engine">
         {row("Engine", <>{o.engine.name} {o.engine.version} — built on {a(o.engine.orcaslicer, "OrcaSlicer")} (SoftFever and contributors; PrusaSlicer, Slic3r and Bambu Studio lineage) via {a(o.engine.upstream, "OrcaWasm")}</>)}
@@ -48,6 +48,7 @@ export default function OpenSourcePage() {
       <p className="mt-3 text-[12.5px] text-muted">
         The engine is downloaded only when you slice, and runs on your device. Your models and G-code are never uploaded.
       </p>
+      </>)}
     </main>
   );
 }

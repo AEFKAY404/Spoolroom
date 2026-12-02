@@ -110,7 +110,9 @@ done
 cp docs/CORRESPONDING_SOURCE.md "$OUT/README.md"
 cp LICENSE THIRD_PARTY_NOTICES.md "$OUT/"
 cp src/lib/slicing/engines/orcawasm/manifest.ts "$OUT/spoolroom-engine-manifest.ts"
-(cd "$OUT" && sha256sum -- *.tar.* README.md LICENSE THIRD_PARTY_NOTICES.md spoolroom-engine-manifest.ts | grep -v '\.tar\.xz\.sig$' > SHA256SUMS && sha256sum -- *.sig >> SHA256SUMS 2>/dev/null || true)
+# Checksums: every archive and document first, then the GNU signatures. No failure is masked.
+(cd "$OUT" && sha256sum -- *.tar.* README.md LICENSE THIRD_PARTY_NOTICES.md spoolroom-engine-manifest.ts | grep -v '\.tar\.xz\.sig$' > SHA256SUMS)
+for sig in "$OUT"/*.sig; do [ -e "$sig" ] && (cd "$OUT" && sha256sum -- "$(basename "$sig")" >> SHA256SUMS); done
 echo "Corresponding source in $OUT ($(du -sh "$OUT" | cut -f1))"
 if [ ${#missing[@]} -gt 0 ]; then echo "INCOMPLETE: ${missing[*]}" >&2; exit 2; fi
 
