@@ -1,0 +1,208 @@
+/**
+ * OrcaWasm adapter: engine-neutral settings → native OrcaSlicer settings, and the plate →
+ * one-slicer-api 0.7.0 project manifest. Pure functions: used by the slicing worker and by the
+ * Node engine tests (tests/engine), which check that every key here is applied by the engine
+ * (echoed in the G-code's config block) and that representative changes alter the output.
+ *
+ * Only keys listed here are ever sent. OrcaWasm silently ignores unknown keys, so nothing
+ * user-supplied is passed through as a key.
+ */
+import { MATERIAL_PRESETS, type SlicingPrinterProfile } from "../../settings/presets";
+import type { PrintSettings, SettingId } from "../../settings/schema";
+import type { SettingsSupport } from "../../settings/validate";
+import type { SliceObject } from "../../contract";
+import { ORCAWASM } from "./manifest";
+
+/** Numbers only ever leave as finite decimals: OrcaWasm accepts "NaN" silently (seen in testing). */
+const n = (v: number) => {
+  if (typeof v !== "number" || !Number.isFinite(v)) throw new Error(`Refusing to send a non-finite setting value (${String(v)}) to the engine.`);
+  return String(Math.round(v * 10000) / 10000);
+};
+const b = (v: boolean) => (v ? "1" : "0");
+
+/** Settings this adapter maps (all of them for now), and accepted enum values. */
+export const ORCA_SETTINGS_SUPPORT: SettingsSupport = {
+  supported: [
+    "materialType", "nozzleTemp", "nozzleTempFirstLayer", "bedTemp", "bedTempFirstLayer", "flowRatio", "maxVolumetricSpeed", "filamentDiameter", "density",
+    "layerHeight", "firstLayerHeight", "lineWidth", "outerWallWidth", "innerWallWidth", "infillWidth", "topSurfaceWidth", "supportWidth", "seamPosition",
+    "wallLoops", "topLayers", "bottomLayers", "topThickness", "bottomThickness", "infillDensity", "infillPattern", "infillOverlap",
+    "outerWallSpeed", "innerWallSpeed", "infillSpeed", "topSurfaceSpeed", "firstLayerSpeed", "travelSpeed", "supportSpeed", "acceleration",
+    "supportEnabled", "supportType", "supportBuildPlateOnly", "supportThreshold", "supportPattern", "supportSpacing", "supportInterfaceLayers", "supportZDistance", "supportXYDistance",
+    "adhesion", "skirtLoops", "skirtDistance", "brimWidth", "raftLayers",
+    "fanMin", "fanMax", "noCoolingFirstLayers", "overhangFan",
+    "retractionLength", "retractionSpeed", "zHop", "avoidCrossingWalls",
+  ] satisfies SettingId[],
+  options: {
+    infillPattern: ["grid", "line", "rectilinear", "gyroid", "cubic", "honeycomb", "triangles", "crosshatch"],
+    seamPosition: ["aligned", "nearest", "back", "random"],
+    supportType: ["normal", "tree"],
+    supportPattern: ["default", "rectilinear", "rectilinear-grid", "honeycomb", "lightning"],
+    adhesion: ["none", "skirt", "brim", "raft"],
+    materialType: ["PLA", "PLA+", "PETG", "TPU", "ABS", "ASA"],
+  },
+};
+
+/** The bed surface whose temperature keys carry the bed temperatures (only the active one is used). */
+export const ORCA_BED_TYPE = "Textured PEI Plate";
+
+/**
+ * Native settings for one slice, applied on top of the upstream profile chains. Every
+ * user-visible setting is written explicitly so the value shown is the value used.
+ */
+export function toOrcaSettings(s: PrintSettings, printer: SlicingPrinterProfile): Record<string, string> {
+  const adhesion = s.adhesion;
+  return {
+    // Engine-level corrections (docs/SLICER_ARCHITECTURE.md): the SV06 start G-code uses
+    // relative extrusion (M83), which OrcaWasm's bridge doesn't default to; adaptive layer
+    // height is on in the upstream process but would change the layer height the user chose.
+    use_relative_e_distances: "1",
+    adaptive_layer_height: "0",
+    // Filament
+    nozzle_temperature: n(s.nozzleTemp),
+    nozzle_temperature_initial_layer: n(s.nozzleTempFirstLayer),
+    curr_bed_type: ORCA_BED_TYPE,
+    textured_plate_temp: n(s.bedTemp),
+    textured_plate_temp_initial_layer: n(s.bedTempFirstLayer),
+    filament_flow_ratio: n(s.flowRatio),
+    filament_max_volumetric_speed: n(s.maxVolumetricSpeed),
+    filament_diameter: n(s.filamentDiameter),
+    filament_density: n(s.density),
+    filament_type: MATERIAL_PRESETS[s.materialType].engineBase,
+    // Quality
+    layer_height: n(s.layerHeight),
+    initial_layer_print_height: n(s.firstLayerHeight),
+    line_width: n(s.lineWidth),
+    initial_layer_line_width: n(s.lineWidth),
+    outer_wall_line_width: n(s.outerWallWidth),
+    inner_wall_line_width: n(s.innerWallWidth),
+    sparse_infill_line_width: n(s.infillWidth),
+    top_surface_line_width: n(s.topSurfaceWidth),
+    support_line_width: n(s.supportWidth),
+    seam_position: s.seamPosition,
+    // Strength
+    wall_loops: n(s.wallLoops),
+    top_shell_layers: n(s.topLayers),
+    bottom_shell_layers: n(s.bottomLayers),
+    top_shell_thickness: n(s.topThickness),
+    bottom_shell_thickness: n(s.bottomThickness),
+    sparse_infill_density: `${n(s.infillDensity)}%`,
+    sparse_infill_pattern: s.infillPattern,
+    infill_wall_overlap: `${n(s.infillOverlap)}%`,
+    // Speed
+    outer_wall_speed: n(s.outerWallSpeed),
+    inner_wall_speed: n(s.innerWallSpeed),
+    sparse_infill_speed: n(s.infillSpeed),
+    internal_solid_infill_speed: n(s.innerWallSpeed),
+    top_surface_speed: n(s.topSurfaceSpeed),
+    initial_layer_speed: n(s.firstLayerSpeed),
+    initial_layer_infill_speed: n(s.firstLayerSpeed),
+    travel_speed: n(s.travelSpeed),
+    support_speed: n(s.supportSpeed),
+    default_acceleration: n(s.acceleration),
+    // Supports
+    enable_support: b(s.supportEnabled),
+    support_type: s.supportType === "tree" ? "tree(auto)" : "normal(auto)",
+    support_on_build_plate_only: b(s.supportBuildPlateOnly),
+    support_threshold_angle: n(s.supportThreshold),
+    support_base_pattern: s.supportPattern,
+    support_base_pattern_spacing: n(s.supportSpacing),
+    support_interface_top_layers: n(s.supportInterfaceLayers),
+    support_top_z_distance: n(s.supportZDistance),
+    support_object_xy_distance: n(s.supportXYDistance),
+    // Adhesion (one of; "none" turns everything off)
+    skirt_loops: adhesion === "skirt" ? n(s.skirtLoops) : "0",
+    skirt_distance: n(s.skirtDistance),
+    brim_type: adhesion === "brim" ? "outer_only" : "no_brim",
+    brim_width: n(s.brimWidth),
+    raft_layers: adhesion === "raft" ? n(s.raftLayers) : "0",
+    // Cooling
+    fan_min_speed: n(s.fanMin),
+    fan_max_speed: n(s.fanMax),
+    close_fan_the_first_x_layers: n(s.noCoolingFirstLayers),
+    overhang_fan_speed: n(s.overhangFan),
+    // Advanced
+    retraction_length: n(s.retractionLength),
+    retraction_speed: n(s.retractionSpeed),
+    deretraction_speed: n(s.retractionSpeed),
+    z_hop: n(s.zHop),
+    reduce_crossing_wall: b(s.avoidCrossingWalls),
+    // Printer facts that must agree with the profile (checked by the engine tests).
+    printable_height: n(printer.maxZ),
+    nozzle_diameter: n(printer.nozzleMm),
+  };
+}
+
+/** Upstream profile chain for a slice: machine, process, filament (base first). */
+export function orcaProfileChain(s: PrintSettings, printer: SlicingPrinterProfile): string[] {
+  const p = ORCAWASM.profiles;
+  const key = printer.engineProfile.orcawasm;
+  return [...p.machine[key], ...p.process[key], ...p.filament[MATERIAL_PRESETS[s.materialType].engineBase]];
+}
+
+/** Removes preset identity keys from an upstream profile file before it is applied. */
+export function profileFragment(raw: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  const drop = new Set<string>(ORCAWASM.profiles.metadataKeys);
+  for (const [k, v] of Object.entries(raw)) if (!drop.has(k)) out[k] = v;
+  return out;
+}
+
+/** Binary STL of a triangle soup (no normals; the engine recomputes them). */
+export function stlBytes(positions: Float32Array): Uint8Array {
+  const tris = positions.length / 9;
+  const buf = new ArrayBuffer(84 + tris * 50);
+  const dv = new DataView(buf);
+  new Uint8Array(buf, 0, 80).set(new TextEncoder().encode("spoolroom"));
+  dv.setUint32(80, tris, true);
+  let o = 84;
+  for (let t = 0; t < tris; t++) {
+    o += 12;
+    for (let k = 0; k < 9; k++) {
+      dv.setFloat32(o, positions[t * 9 + k], true);
+      o += 4;
+    }
+    o += 2;
+  }
+  return new Uint8Array(buf);
+}
+
+/** Column-major (Three.js) 4×4 → row-major with column vectors (one-slicer-api 0.7 manifest). */
+export function rowMajor(m: number[]): number[] {
+  return [m[0], m[4], m[8], m[12], m[1], m[5], m[9], m[13], m[2], m[6], m[10], m[14], m[3], m[7], m[11], m[15]];
+}
+
+/**
+ * One blob + manifest for the whole plate: one mesh per distinct asset (shared geometry is
+ * sent once), one object + instance per plate object, each with its own placement. No
+ * re-centring, merging or arranging — transforms are applied by the engine exactly once.
+ */
+export function orcaProject(objects: SliceObject[]) {
+  const meshes: { id: string; format: "stl"; dataRange: { offset: number; length: number } }[] = [];
+  const chunks: Uint8Array[] = [];
+  const meshOf = new Map<string, string>();
+  let offset = 0;
+  for (const o of objects) {
+    if (meshOf.has(o.assetId)) continue;
+    const bytes = stlBytes(o.positions);
+    const id = `mesh-${meshes.length}`;
+    meshes.push({ id, format: "stl", dataRange: { offset, length: bytes.length } });
+    chunks.push(bytes);
+    meshOf.set(o.assetId, id);
+    offset += bytes.length;
+  }
+  const blob = new Uint8Array(offset);
+  let at = 0;
+  for (const c of chunks) {
+    blob.set(c, at);
+    at += c.length;
+  }
+  const manifest = {
+    schemaVersion: "0.7.0",
+    plates: [{ id: "plate-0", index: 0 }],
+    meshes,
+    objects: objects.map((o, i) => ({ id: `object-${i}`, meshId: meshOf.get(o.assetId)! })),
+    instances: objects.map((o, i) => ({ id: `instance-${i}`, objectId: `object-${i}`, plateId: "plate-0", transform: { matrix: rowMajor(o.matrix) } })),
+    modifierVolumes: [],
+  };
+  return { blob, manifest };
+}

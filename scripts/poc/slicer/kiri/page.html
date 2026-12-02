@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>kiri poc</title>
+<script type="module">
+import { Engine } from '/lib/kiri/run/engine.js';
+window.slice = async (stlUrl, profile) => {
+  const events = []; const t0 = performance.now();
+  const buf = await (await fetch(stlUrl)).arrayBuffer();
+  const eng = new Engine().setListener(m => events.push(Object.keys(m)[0]));
+  await eng.parse(buf);
+  await eng.setDevice(profile.device); await eng.setProcess(profile.process); await eng.setMode("FDM");
+  const tParsed = performance.now();
+  await eng.slice(); const tSliced = performance.now();
+  await eng.prepare(); const tPrepared = performance.now();
+  const gcode = await eng.export(); const tDone = performance.now();
+  return { gcode, ms: { parse: tParsed - t0, slice: tSliced - tParsed, prepare: tPrepared - tSliced, export: tDone - tPrepared, total: tDone - t0 }, events: [...new Set(events)] };
+};
+window.ready = true;
+</script>

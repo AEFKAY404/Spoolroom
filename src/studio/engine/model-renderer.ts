@@ -1,0 +1,246 @@
+import * as THREE from "three";
+import type { MeshAsset, Vec3 } from "@/lib/mesh/types";
+
+/**
+ * Draws Prepare-mode models. One BufferGeometry per *asset* (shared by every instance —
+ * duplicates never copy vertex buffers), one Mesh per entity carrying only its own matrix.
+ * Everything lives in a group whose matrix maps printer coordinates (X right, Y back, Z up)
+ * to the scene (X, Z, −Y) — the same mapping the toolpath shaders use — so entity transforms
+ * are plain printer-space TRS.
+ *
+ * Geometry is position-only; flat shading derives face normals in the fragment shader (no
+ * normal buffer: saves 36 bytes per triangle). Selection is shown with a tint and a bounds
+ * box, never by modifying the mesh.
+ */
+export type Appearance = "solid" | "wireframe" | "xray" | "normals";
+
+export interface ModelInstance {
+  id: string;
+  assetId: string;
+  matrix: THREE.Matrix4;
+  color: string;
+  visible: boolean;
+  selected: boolean;
+  /** Plate issue on this object: draws its bounds box in red/amber. */
+  issue: "error" | "warn" | null;
+  /** Exact transformed bounds (printer coordinates) for the bounds box. */
+  bounds: { min: Vec3; max: Vec3 };
+}
+
+export interface ModelHit {
+  entityId: string;
+  /** Hit point in printer coordinates (mm). */
+  point: Vec3;
+  /** The hit point in the mesh's own (untransformed) coordinates — stays valid when the object moves. */
+  localPoint: Vec3;
+  /** Face normal in the mesh's own coordinates (unit). */
+  localNormal: Vec3;
+  /** Face normal in printer coordinates (unit). */
+  normal: Vec3;
+  /** The hit triangle's three corners in printer coordinates (for highlighting). */
+  triangle: [Vec3, Vec3, Vec3];
+}
+
+export const PRINTER_TO_WORLD = new THREE.Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1);
+
+export class ModelRenderer {
+  readonly group = new THREE.Group();
+  private readonly geometries = new Map<string, THREE.BufferGeometry>();
+  private readonly meshes = new Map<string, { mesh: THREE.Mesh; box: THREE.Box3Helper; instance: ModelInstance }>();
+  private readonly materials = new Map<string, THREE.Material>();
+  private appearance: Appearance = "solid";
+  private readonly marker: THREE.Mesh;
+  private readonly measure: THREE.Group;
+  /** Triangles currently drawn (preview where used). */
+  drawnTriangles = 0;
+
+  constructor() {
+    this.group.matrixAutoUpdate = false;
+    this.group.matrix.copy(PRINTER_TO_WORLD);
+    this.group.name = "prepare-models";
+    // Face highlight (place on face) — one triangle, updated in place.
+    const hg = new THREE.BufferGeometry();
+    hg.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(9), 3));
+    this.marker = new THREE.Mesh(hg, new THREE.MeshBasicMaterial({ color: "#ff4f12", transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthTest: false }));
+    this.marker.visible = false;
+    this.marker.renderOrder = 10;
+    this.marker.frustumCulled = false;
+    this.measure = new THREE.Group();
+    this.group.add(this.marker, this.measure);
+  }
+
+  addAsset(asset: MeshAsset) {
+    if (this.geometries.has(asset.id)) return;
+    const g = new THREE.BufferGeometry();
+    // The display copy: the preview when the mesh exceeds the budget, else the mesh itself
+    // (same typed array, no copy).
+    g.setAttribute("position", new THREE.BufferAttribute(asset.preview ?? asset.positions, 3));
+    g.computeBoundingSphere();
+    g.computeBoundingBox();
+    this.geometries.set(asset.id, g);
+  }
+
+  removeAsset(id: string) {
+    const g = this.geometries.get(id);
+    if (!g) return;
+    for (const [eid, r] of this.meshes) if (r.instance.assetId === id) this.removeInstance(eid);
+    g.dispose();
+    this.geometries.delete(id);
+  }
+
+  private material(color: string, selected: boolean): THREE.Material {
+    const key = `${this.appearance}|${color}|${selected}`;
+    let m = this.materials.get(key);
+    if (!m) {
+      const base = new THREE.Color(color);
+      if (this.appearance === "normals") m = new THREE.MeshNormalMaterial({ flatShading: true });
+      else
+        m = new THREE.MeshStandardMaterial({
+          color: base, flatShading: true, roughness: 0.62, metalness: 0.04,
+          emissive: selected ? new THREE.Color("#ff4f12") : new THREE.Color(0), emissiveIntensity: selected ? 0.22 : 0,
+          wireframe: this.appearance === "wireframe",
+          transparent: this.appearance === "xray", opacity: this.appearance === "xray" ? 0.35 : 1, depthWrite: this.appearance !== "xray",
+          side: this.appearance === "xray" ? THREE.DoubleSide : THREE.FrontSide,
+        });
+      this.materials.set(key, m);
+    }
+    return m;
+  }
+
+  setAppearance(a: Appearance) {
+    if (a === this.appearance) return;
+    this.appearance = a;
+    for (const m of this.materials.values()) m.dispose();
+    this.materials.clear();
+    for (const r of this.meshes.values()) r.mesh.material = this.material(r.instance.color, r.instance.selected);
+  }
+
+  /** Reconciles drawn objects with the given instances (adds, updates, removes). */
+  sync(instances: ModelInstance[]) {
+    const seen = new Set<string>();
+    let tris = 0;
+    for (const inst of instances) {
+      const g = this.geometries.get(inst.assetId);
+      if (!g) continue;
+      seen.add(inst.id);
+      let r = this.meshes.get(inst.id);
+      if (!r) {
+        const mesh = new THREE.Mesh(g, this.material(inst.color, inst.selected));
+        mesh.matrixAutoUpdate = false;
+        mesh.userData.entityId = inst.id;
+        mesh.castShadow = false;
+        const box = new THREE.Box3Helper(new THREE.Box3(), new THREE.Color("#ff4f12"));
+        (box.material as THREE.LineBasicMaterial).depthTest = false;
+        box.renderOrder = 6;
+        this.group.add(mesh, box);
+        r = { mesh, box, instance: inst };
+        this.meshes.set(inst.id, r);
+      }
+      r.instance = inst;
+      r.mesh.matrix.copy(inst.matrix);
+      r.mesh.matrixWorldNeedsUpdate = true;
+      r.mesh.visible = inst.visible;
+      r.mesh.material = this.material(inst.color, inst.selected);
+      r.box.box.set(new THREE.Vector3(...inst.bounds.min), new THREE.Vector3(...inst.bounds.max));
+      r.box.visible = inst.visible && (inst.selected || inst.issue !== null);
+      (r.box.material as THREE.LineBasicMaterial).color.set(inst.issue === "error" ? "#dc2626" : inst.issue === "warn" ? "#d97706" : "#ff4f12");
+      if (inst.visible) tris += (g.getAttribute("position").count / 3) | 0;
+    }
+    for (const id of [...this.meshes.keys()]) if (!seen.has(id)) this.removeInstance(id);
+    this.drawnTriangles = tris;
+  }
+
+  private removeInstance(id: string) {
+    const r = this.meshes.get(id);
+    if (!r) return;
+    r.mesh.removeFromParent();
+    r.box.removeFromParent();
+    r.box.geometry.dispose();
+    (r.box.material as THREE.Material).dispose();
+    this.meshes.delete(id);
+  }
+
+  /** Raycasts visible models (on demand — clicks and throttled hovers, never every frame). */
+  pick(raycaster: THREE.Raycaster): ModelHit | null {
+    const targets = [...this.meshes.values()].filter((r) => r.mesh.visible).map((r) => r.mesh);
+    const hit = raycaster.intersectObjects(targets, false)[0];
+    if (!hit || !hit.face) return null;
+    const mesh = hit.object as THREE.Mesh;
+    const toPrinter = new THREE.Matrix4().copy(PRINTER_TO_WORLD).invert();
+    const p = hit.point.clone().applyMatrix4(toPrinter);
+    const inv = mesh.matrix.clone().invert();
+    const local = p.clone().applyMatrix4(inv);
+    const pos = (mesh.geometry.getAttribute("position") as THREE.BufferAttribute);
+    const corner = (i: number) => new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i));
+    const a = corner(hit.face.a), b = corner(hit.face.b), c = corner(hit.face.c);
+    const ln = new THREE.Vector3().crossVectors(b.clone().sub(a), c.clone().sub(a)).normalize();
+    const nm = new THREE.Matrix3().getNormalMatrix(mesh.matrix);
+    const wn = ln.clone().applyMatrix3(nm).normalize();
+    const tri = [a, b, c].map((v) => v.applyMatrix4(mesh.matrix).toArray() as Vec3) as [Vec3, Vec3, Vec3];
+    return { entityId: mesh.userData.entityId, point: p.toArray() as Vec3, localPoint: local.toArray() as Vec3, localNormal: ln.toArray() as Vec3, normal: wn.toArray() as Vec3, triangle: tri };
+  }
+
+  /** Highlights a triangle (printer coordinates), or hides the highlight. */
+  highlight(tri: [Vec3, Vec3, Vec3] | null) {
+    if (!tri) {
+      this.marker.visible = false;
+      return;
+    }
+    const attr = this.marker.geometry.getAttribute("position") as THREE.BufferAttribute;
+    // Nudge slightly along the normal so it isn't z-fighting with the surface.
+    const [a, b, c] = tri.map((v) => new THREE.Vector3(...v));
+    const n = new THREE.Vector3().crossVectors(b.clone().sub(a), c.clone().sub(a)).normalize().multiplyScalar(0.05);
+    [a, b, c].forEach((v, i) => attr.setXYZ(i, v.x + n.x, v.y + n.y, v.z + n.z));
+    attr.needsUpdate = true;
+    this.marker.geometry.computeBoundingSphere();
+    this.marker.visible = true;
+  }
+
+  /** Draws measurement points and the line between them (printer coordinates). */
+  setMeasure(points: Vec3[]) {
+    for (const c of [...this.measure.children]) {
+      c.removeFromParent();
+      const o = c as THREE.Mesh | THREE.Line;
+      o.geometry.dispose();
+      (o.material as THREE.Material).dispose();
+    }
+    const mat = () => new THREE.MeshBasicMaterial({ color: "#ff4f12", depthTest: false });
+    for (const p of points) {
+      const s = new THREE.Mesh(new THREE.SphereGeometry(0.9, 16, 12), mat());
+      s.position.set(...p);
+      s.renderOrder = 11;
+      this.measure.add(s);
+    }
+    if (points.length === 2) {
+      const g = new THREE.BufferGeometry().setFromPoints(points.map((p) => new THREE.Vector3(...p)));
+      const line = new THREE.Line(g, new THREE.LineBasicMaterial({ color: "#ff4f12", depthTest: false }));
+      line.renderOrder = 11;
+      this.measure.add(line);
+    }
+  }
+
+  /** The Object3D for an entity (the transform gizmo attaches to it). */
+  object(id: string): THREE.Mesh | null {
+    return this.meshes.get(id)?.mesh ?? null;
+  }
+
+  get geometryBytes() {
+    let n = 0;
+    for (const g of this.geometries.values()) n += (g.getAttribute("position") as THREE.BufferAttribute).array.byteLength;
+    return n;
+  }
+  get instanceCount() {
+    return this.meshes.size;
+  }
+
+  dispose() {
+    for (const id of [...this.meshes.keys()]) this.removeInstance(id);
+    for (const g of this.geometries.values()) g.dispose();
+    this.geometries.clear();
+    for (const m of this.materials.values()) m.dispose();
+    this.materials.clear();
+    this.setMeasure([]);
+    this.marker.geometry.dispose();
+    (this.marker.material as THREE.Material).dispose();
+  }
+}

@@ -1,0 +1,68 @@
+# Changelog
+
+All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
+
+## 1.2.0
+
+The first public source release.
+
+**Model preparation (Studio → Prepare)**
+- STL (binary/ASCII), OBJ and 3MF (geometry) import in a Web Worker, with hard size,
+  triangle and archive limits, SHA-256 and mesh analysis (holes, flipped and non-manifold
+  edges, components, volume).
+- Move, rotate and scale numerically or with a gizmo; place on face, drop to plate,
+  duplicate with shared geometry, arrange, measure; undo/redo; STL export.
+- Plate checks: outside the volume, too tall, floating, bounding-box overlaps.
+
+**Local slicing (experimental)**
+- OrcaSlicer 2.4.2 compiled to WebAssembly (OrcaWasm `wasm-v2.4.2-patch29-multithreaded`):
+  - pinned by SHA-256 and verified in the browser;
+  - downloaded only when you slice;
+  - runs in a Web Worker on a cross-origin-isolated page.
+- An engine-neutral settings schema with Basic/Advanced views and PLA/PLA+/PETG/TPU/ABS/ASA
+  and Fine/Standard/Draft presets. Settings are validated against the printer and the engine.
+- Generated G-code is checked (homing, heating, bounds, forbidden firmware commands, layers,
+  temperatures) and opens in Studio's preview. Slices can be compared.
+- Registering a sliced print stores its settings (never the model or G-code), and History
+  can restore them in Studio.
+- **Physical-validation gate:**
+  - printer-ready download stays locked until supervised test prints pass;
+  - two reviewed validation prints (first-layer patch, 20 mm cube) can be downloaded after
+    reading an inspection sheet.
+- **Browser gating:**
+  - desktop Chromium is supported;
+  - other desktop browsers may slice if they pass the runtime checks, and are told it's
+    untested;
+  - phones and tablets can't slice and never contact the engine.
+
+**Open source**
+- Licensed AGPL-3.0-or-later.
+- `/open-source` shows the version, the source link, the engine build and its corresponding
+  source.
+- The engine's complete corresponding source is a release of this repository. GMP and MPFR
+  are signature-verified.
+- The licence texts of every engine component are served at `/licenses/engine/`.
+- A release check ties engine distribution to the published source.
+
+**Database**
+- `20261204000100_slice_config`: `submit_print` accepts optional, validated print settings
+  for Spoolroom-generated G-code. No table or data changes.
+
+## 1.1.0
+
+- **Studio:** an interactive 3D G-code viewer.
+  - Colour by material, feature, speed, layer or extrusion.
+  - Layer ranges, Fast/Detailed rendering, picking, playback, bounds warnings.
+  - Progressive loading with cancellation.
+- Printer profiles with bed origin and validated build volume
+  (`20261203000100_printer_profiles`).
+
+## 1.0.0
+
+- Households, invitations and roles; a double-entry filament ledger with equal, gram and
+  percentage allocations.
+- Membership-aware redistribution, transfers, requests, reservations, reconciliation by
+  weighing, and purchase splitting.
+- Local G-code analysis (Cura, PrusaSlicer, SuperSlicer, OrcaSlicer, Bambu Studio,
+  Simplify3D, generic Marlin/Klipper). Only metadata and a SHA-256 are stored.
+- Print queue and history, with source links and repeat printing.

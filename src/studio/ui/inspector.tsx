@@ -1,0 +1,228 @@
+"use client";
+
+import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
+import { cn } from "@/components/ui/cn";
+import { duration, grams } from "@/lib/format";
+import { estimateMassMg, toStoredAnalysis, type GcodeAnalysis } from "@/lib/gcode";
+import { type BoundsIssue, type PrinterProfile } from "@/lib/printers/profile";
+import { FEATURES, GROUP_LABEL, type FeatureGroup } from "@/lib/toolpath/features";
+import type { LayerInfo, ToolpathSummary } from "@/lib/toolpath/types";
+import type { ColorMode } from "../engine/toolpath-renderer";
+import type { EngineStats, PickInfo } from "../engine/engine";
+
+export interface StudioSpool {
+  id: string;
+  name: string;
+  material: string;
+  colorHex: string;
+  diameterMm: number;
+  density: number;
+  availableMg: number;
+  eligible: boolean;
+}
+
+const GROUP_ORDER: FeatureGroup[] = ["walls", "infill", "support", "adhesion", "purge", "other"];
+const GROUP_COLOR: Record<FeatureGroup, string> = { walls: "#ff8a1f", infill: "#9b5de5", support: "#4ade80", adhesion: "#0ea5e9", purge: "#f43f5e", other: "#9c9a93" };
+
+export function Section({ title, children, aside }: { title: string; children: React.ReactNode; aside?: React.ReactNode }) {
+  return (
+    <section className="border-b border-line px-4 py-3.5 last:border-b-0">
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <h3 className="font-mono text-[10.5px] font-medium tracking-[0.14em] text-muted uppercase">{title}</h3>
+        {aside}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Row({ k, v, mono = true, testId }: { k: string; v: React.ReactNode; mono?: boolean; testId?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 py-[3px] text-[13px]">
+      <dt className="text-muted">{k}</dt>
+      <dd className={cn("text-right text-ink", mono && "num")} data-testid={testId}>{v ?? "—"}</dd>
+    </div>
+  );
+}
+
+const mm = (n: number | undefined, dp = 1) => (n === undefined || !Number.isFinite(n) ? undefined : `${n.toFixed(dp)} mm`);
+
+export function PrintInfo({ analysis, summary, spool, printer }: { analysis: GcodeAnalysis | null; summary: ToolpathSummary | null; spool: StudioSpool | null; printer: PrinterProfile | null }) {
+  if (!analysis) return <p className="text-[13px] text-muted">Open a G-code file to see its details.</p>;
+  const est = spool ? estimateMassMg(toStoredAnalysis(analysis), spool.diameterMm, spool.density) : null;
+  const d = analysis.dimensionsMm;
+  const temps = [analysis.nozzleTempC && `${analysis.nozzleTempC} °C nozzle`, analysis.bedTempC && `${analysis.bedTempC} °C bed`].filter(Boolean).join(" · ");
+  const after = spool && est?.massMg != null ? spool.availableMg - est.massMg : null;
+  return (
+    <dl>
+      <Row k="Filament" v={est?.massMg != null ? grams(est.massMg) : "needs a manual weight"} testId="inspector-weight" />
+      <Row k="Length" v={analysis.filamentLengthMm ? `${(analysis.filamentLengthMm / 1000).toFixed(2)} m` : undefined} />
+      <Row k="Print time" v={analysis.durationS ? `${duration(analysis.durationS)} (slicer)` : summary ? `~${duration(summary.timeS)} (commanded)` : undefined} />
+      <Row k="Size" v={d ? `${d.x.toFixed(1)} × ${d.y.toFixed(1)} × ${d.z.toFixed(1)} mm` : undefined} />
+      <Row k="Layers" v={summary ? `${summary.layers}${summary.layerSource === "inferred" ? " (inferred)" : ""}` : analysis.layerCount} testId="inspector-layers" />
+      <Row k="Layer height" v={mm(analysis.layerHeightMm, 2)} />
+      <Row k="Slicer" v={[analysis.slicerName, analysis.slicerVersion].filter(Boolean).join(" ") || undefined} mono={false} />
+      <Row k="Material" v={analysis.material} mono={false} />
+      <Row k="Nozzle" v={mm(analysis.nozzleDiameterMm ?? printer?.nozzleMm, 2)} />
+      <Row k="Temperatures" v={temps || undefined} mono={false} />
+      {spool && est?.massMg != null && (
+        <div className="mt-2.5 rounded-lg bg-surface-2 px-3 py-2 text-[12.5px]">
+          On <span className="font-medium">{spool.name}</span>: you have <span className="num">{grams(spool.availableMg)}</span>
+          {spool.eligible ? (
+            after! >= 0 ? <>, leaving <span className="num">{grams(after)}</span>.</> : <> — <span className="font-medium text-danger">{grams(-after!)} short</span>.</>
+          ) : <> — you&apos;re not on this spool.</>}
+          <span className="mt-1 block text-muted">Nothing is reserved until you register the print.</span>
+        </div>
+      )}
+    </dl>
+  );
+}
+
+/** Geometry-derived split of extruded filament by feature group, reconciled with the net total. */
+export function MaterialBreakdown({ summary, spool }: { summary: ToolpathSummary; spool: StudioSpool | null }) {
+  const area = Math.PI * ((spool?.diameterMm ?? 1.75) / 2) ** 2;
+  const density = spool?.density ?? 1.24;
+  const toMg = (mmLen: number) => mmLen * area * density;
+  const groups = GROUP_ORDER.map((g) => ({
+    g,
+    mm: summary.featureMm.reduce((s, v, i) => (FEATURES[i]?.group === g ? s + v : s), 0),
+  })).filter((x) => x.mm > 0);
+  const deposited = groups.reduce((s, x) => s + x.mm, 0);
+  if (deposited <= 0) return <p className="text-[13px] text-muted">No extrusion to break down.</p>;
+  const diff = summary.netMm - deposited;
+  return (
+    <div className="flex flex-col gap-2.5">
+      <div className="flex h-2.5 overflow-hidden rounded-full bg-sunken" aria-hidden>
+        {groups.map((x) => <span key={x.g} style={{ width: `${(x.mm / deposited) * 100}%`, background: GROUP_COLOR[x.g] }} />)}
+      </div>
+      <dl>
+        {groups.map((x) => (
+          <div key={x.g} className="flex items-baseline justify-between gap-3 py-[3px] text-[13px]">
+            <dt className="flex items-center gap-2 text-muted"><span className="size-2 rounded-full" style={{ background: GROUP_COLOR[x.g] }} />{GROUP_LABEL[x.g]}</dt>
+            <dd className="num">{grams(toMg(x.mm))} <span className="text-faint">{((x.mm / deposited) * 100).toFixed(0)}%</span></dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-[11.5px] leading-snug text-muted">
+        From the toolpath on {spool ? spool.name : "PLA 1.75 mm"}: {grams(toMg(deposited))} laid down along moves. The toolpath&apos;s net filament is {grams(toMg(summary.netMm))}
+        {Math.abs(diff) > 0.5 ? <> ({diff > 0 ? "+" : "−"}{grams(toMg(Math.abs(diff)))} retracted/primed without moving)</> : null}. This breakdown is for understanding the print; the filament charged uses the estimate above.
+      </p>
+    </div>
+  );
+}
+
+export function Legend({ mode, summary, mask, onToggle, analysis }: {
+  mode: ColorMode; summary: ToolpathSummary | null; mask: number; onToggle: (id: number) => void; analysis: GcodeAnalysis | null;
+}) {
+  if (!summary) return null;
+  if (mode === "feature" || mode === "material") {
+    const present = FEATURES.filter((f) => summary.featureMm[f.id] > 0);
+    return (
+      <div className="flex flex-col gap-1" role="group" aria-label="Feature visibility">
+        {mode === "material" && <p className="mb-1 text-[12px] text-muted">Toggle what&apos;s drawn. Switch to Features to colour by type.</p>}
+        {present.map((f) => {
+          const on = ((mask >> f.id) & 1) === 1;
+          return (
+            <label key={f.id} className={cn("flex cursor-pointer items-center gap-2.5 rounded-md px-1.5 py-1 text-[13px] hover:bg-surface-2", !on && "opacity-45")}>
+              <input type="checkbox" className="peer sr-only" checked={on} onChange={() => onToggle(f.id)} aria-label={f.label} />
+              <span className="size-3 rounded-[3px] ring-1 ring-black/10 peer-focus-visible:ring-2 peer-focus-visible:ring-accent" style={{ background: mode === "feature" ? f.color : "var(--muted)" }} />
+              <span className="flex-1">{f.label}</span>
+            </label>
+          );
+        })}
+        {present.length === 0 && <p className="text-[12px] text-muted">No feature labels in this file.</p>}
+        {summary.featureMm[0] > 0 && <p className="mt-1 text-[11.5px] text-muted">“Unlabelled” is extrusion the slicer didn&apos;t tag; it isn&apos;t guessed.</p>}
+      </div>
+    );
+  }
+  const scale = mode === "speed"
+    ? { lo: summary.speed.p05, hi: summary.speed.p95, unit: "mm/s", note: "Commanded feed rate (F). The printer's real speed is lower in corners and short moves because of acceleration and firmware limits." }
+    : mode === "flow"
+      ? { lo: summary.flow.p05, hi: summary.flow.p95, unit: "mm/mm", note: "Filament fed per mm of path. A relative indicator of extrusion — not a measured flow rate or bead width." }
+      : { lo: 1, hi: summary.layers, unit: "layer", note: analysis?.layerHeightMm ? `Layer ${analysis.layerHeightMm} mm` : "Colour by print height." };
+  return (
+    <div>
+      <div className="h-2.5 rounded-full" style={{ background: "linear-gradient(90deg, rgb(41,48,140), rgb(26,140,179), rgb(77,189,89), rgb(250,184,36), rgb(227,46,38))" }} />
+      <div className="num mt-1.5 flex justify-between text-[12px] text-muted">
+        <span>{fmtScale(scale.lo, mode)} {scale.unit}</span>
+        <span>{fmtScale(scale.hi, mode)} {scale.unit}</span>
+      </div>
+      <p className="mt-2 text-[11.5px] leading-snug text-muted">{scale.note}{mode !== "layer" && " Range: 5th–95th percentile."}</p>
+    </div>
+  );
+}
+const fmtScale = (v: number, mode: ColorMode) => (mode === "flow" ? v.toFixed(4) : Math.round(v).toString());
+
+export function LayerDetails({ layer, total }: { layer: LayerInfo | null; total: number }) {
+  if (!layer) return <p className="text-[13px] text-muted">—</p>;
+  const feats = FEATURES.filter((f) => (layer.features >> f.id) & 1);
+  return (
+    <dl>
+      <Row k="Layer" v={layer.kind === "startup" ? "Start-up (before layer 1)" : `${layer.number} of ${total}`} testId="active-layer" />
+      <Row k="Z" v={`${layer.z.toFixed(2)} mm`} testId="active-z" />
+      <Row k="Height" v={`${layer.height.toFixed(2)} mm`} />
+      <Row k="Boundary" v={layer.source === "comment" ? "slicer comment" : layer.source === "inferred" ? "inferred from Z" : "height band (spiral)"} mono={false} />
+      <div className="mt-2 flex flex-wrap gap-1">
+        {feats.map((f) => (
+          <span key={f.id} className="inline-flex items-center gap-1.5 rounded-full border border-line px-2 py-0.5 text-[11.5px]"><span className="size-1.5 rounded-full" style={{ background: f.color }} />{f.label}</span>
+        ))}
+      </div>
+    </dl>
+  );
+}
+
+export function Warnings({ issues, summary, analysis }: { issues: BoundsIssue[]; summary: ToolpathSummary | null; analysis: GcodeAnalysis | null }) {
+  const items: { tone: "danger" | "warn" | "info"; text: string; id: string }[] = [];
+  for (const i of issues) items.push({ tone: i.scope === "model" ? "danger" : "warn", text: i.message, id: `b-${i.scope}-${i.axis}-${i.side}` });
+  for (const w of summary?.warnings ?? []) items.push({ tone: w.code === "truncated" || w.code === "sampled" ? "warn" : "info", text: w.message, id: `t-${w.code}` });
+  for (const w of analysis?.warnings ?? []) if (w.severity !== "info") items.push({ tone: w.severity === "error" ? "danger" : "warn", text: w.message, id: `a-${w.code}` });
+  if (!items.length) {
+    return summary ? <p className="flex items-center gap-2 text-[13px] text-ok"><CheckCircle2 size={14} /> Fits the build volume; no visualisation warnings.</p> : null;
+  }
+  return (
+    <ul className="flex flex-col gap-2" data-testid="studio-warnings">
+      {items.map((it) => (
+        <li key={it.id} className={cn("flex gap-2 text-[12.5px] leading-snug", it.tone === "danger" ? "text-danger" : it.tone === "warn" ? "text-warn" : "text-muted")}>
+          {it.tone === "info" ? <Info size={14} className="mt-0.5 shrink-0" /> : <AlertTriangle size={14} className="mt-0.5 shrink-0" />}
+          <span>{it.text}</span>
+        </li>
+      ))}
+      {issues.length > 0 && <li className="text-[11.5px] text-muted">The virtual printer is a visual aid — it can&apos;t guarantee the print is safe to run.</li>}
+    </ul>
+  );
+}
+
+export function PickCard({ pick, onClose }: { pick: PickInfo; onClose: () => void }) {
+  return (
+    <div className="pointer-events-auto rounded-xl border border-line bg-surface/95 p-3 text-[12.5px] shadow-[var(--shadow)] backdrop-blur" role="status" data-testid="pick-card">
+      <div className="mb-1 flex items-center justify-between gap-4">
+        <span className="font-medium">{pick.feature}</span>
+        <button type="button" onClick={onClose} className="text-muted hover:text-ink" aria-label="Close segment details">×</button>
+      </div>
+      <dl className="num grid grid-cols-[auto_1fr] gap-x-3 text-muted">
+        <dt>Z</dt><dd className="text-ink">{pick.z.toFixed(2)} mm</dd>
+        <dt>Feed</dt><dd className="text-ink">{pick.speed.toFixed(0)} mm/s</dd>
+        <dt>E/mm</dt><dd className="text-ink">{pick.flow.toFixed(4)}</dd>
+        <dt>From</dt><dd className="text-ink">{pick.start.map((v) => v.toFixed(1)).join(", ")}</dd>
+        <dt>To</dt><dd className="text-ink">{pick.end.map((v) => v.toFixed(1)).join(", ")}</dd>
+      </dl>
+    </div>
+  );
+}
+
+export function Performance({ stats, basis, firstMs, parseMs, summary }: { stats: EngineStats | null; basis: string; firstMs: number | null; parseMs: number | null; summary: ToolpathSummary | null }) {
+  if (!stats) return null;
+  return (
+    <dl data-testid="perf">
+      <Row k="Segments drawn" v={`${stats.extrudeSegments.toLocaleString()} + ${stats.travelSegments.toLocaleString()} travel`} />
+      {summary && summary.merged > 0 && <Row k="Merged (collinear)" v={summary.merged.toLocaleString()} />}
+      <Row k="Draw calls" v={stats.drawCalls} />
+      <Row k="Geometry memory" v={`${(stats.gpuBytes / 1048576).toFixed(1)} MB`} />
+      <Row k="Frame" v={stats.fps ? `${stats.frameMs} ms (~${stats.fps} fps)` : "idle"} />
+      <Row k="Resolution" v={`${stats.pixelRatio.toFixed(2)}×`} />
+      {firstMs !== null && <Row k="First geometry" v={`${(firstMs / 1000).toFixed(2)} s`} />}
+      {parseMs !== null && <Row k="Full pass" v={`${(parseMs / 1000).toFixed(2)} s`} />}
+      <Row k="Budget" v={basis} mono={false} />
+    </dl>
+  );
+}

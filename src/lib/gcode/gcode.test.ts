@@ -1,0 +1,338 @@
+import { describe, expect, it } from "vitest";
+import { curaFile, orcaFile, prusaFile, simplify3dFile, toolpath } from "./__fixtures__/builders";
+import { GcodeAnalyzer, analyzeText, estimateMassMg, toStoredAnalysis } from "./index";
+import { tokenize } from "./extrusion";
+import { massFromLength, parseDuration } from "./units";
+
+const codes = (a: { warnings: { code: string }[] }) => a.warnings.map((w) => w.code);
+
+describe("weight formula", () => {
+  it("matches π·(d/2)²·L·ρ/1000", () => {
+    // 1 m of 1.75 mm PLA ≈ 2.98 g
+    expect(massFromLength(1000, 1.75, 1.24)).toBeCloseTo(2.9825, 3);
+    expect(massFromLength(4157.4, 1.75, 1.24)).toBeCloseTo(12.4, 1);
+    expect(massFromLength(1000, 2.85, 1.24)).toBeCloseTo(7.9104, 3);
+  });
+});
+
+describe("slicer metadata adapters", () => {
+  it("reads Ultimaker Cura (metres, seconds, bounding box, SETTING_3)", () => {
+    const tp = toolpath({ relative: false, layers: 20, perLayerMm: 200 });
+    const a = analyzeText(curaFile({ lengthM: tp.netMm / 1000, tp }));
+    expect(a.slicer).toBe("cura");
+    expect(a.slicerName).toBe("Ultimaker Cura");
+    expect(a.slicerVersion).toBe("5.7.1");
+    expect(a.method).toBe("metadata_length");
+    expect(a.confidence).toBe("high");
+    expect(a.filamentLengthMm).toBeCloseTo(tp.netMm, 1);
+    expect(a.extrusionLengthMm).toBeCloseTo(tp.netMm, 3);
+    expect(a.durationS).toBe(3723);
+    expect(a.layerHeightMm).toBe(0.2);
+    expect(a.layerCount).toBe(20);
+    expect(a.infillPercent).toBe(20);
+    expect(a.supports).toBe("enabled (buildplate)");
+    expect(a.nozzleTempC).toBe(210);
+    expect(a.bedTempC).toBe(60);
+    expect(a.nozzleDiameterMm).toBe(0.4);
+    expect(a.dimensionsMm).toEqual({ x: 29.6, y: 29.6, z: 19.8, source: "metadata" });
+    expect(a.requiresReview).toBe(false);
+    expect(codes(a)).not.toContain("metadata_extrusion_mismatch");
+  });
+
+  it("recognises Sovol Cura", () => {
+    const tp = toolpath({ relative: false, layers: 2, perLayerMm: 100 });
+    const a = analyzeText(curaFile({ lengthM: tp.netMm / 1000, tp, sovol: true }));
+    expect(a.slicerName).toBe("Sovol Cura");
+    expect(a.slicer).toBe("cura");
+  });
+
+  it("reads PrusaSlicer (relative E, grams, durations, config footer, thumbnail)", () => {
+    const tp = toolpath({ relative: true, layers: 30, perLayerMm: 150 });
+    const a = analyzeText(prusaFile({ lengthMm: tp.netMm, massG: 12.4, tp }));
+    expect(a.slicer).toBe("prusaslicer");
+    expect(a.slicerVersion).toBe("2.7.1+win64");
+    expect(a.method).toBe("metadata_mass");
+    expect(a.reportedMassG).toBe(12.4);
+    expect(a.durationS).toBe(1 * 3600 + 23 * 60 + 45);
+    expect(a.material).toBe("PLA");
+    expect(a.infillPercent).toBe(15);
+    expect(a.supports).toBe("none");
+    expect(a.nozzleTempC).toBe(215);
+    expect(a.layerCount).toBe(30);
+    expect(a.extrusionLengthMm).toBeCloseTo(tp.netMm, 3);
+    expect(a.thumbnail).toMatchObject({ width: 16, height: 16, format: "png" });
+    expect(codes(a)).not.toContain("ambiguous_g90_after_m83");
+  });
+
+  it("reads SuperSlicer through the Prusa adapter", () => {
+    const tp = toolpath({ relative: true, layers: 3, perLayerMm: 100 });
+    const a = analyzeText(prusaFile({ lengthMm: tp.netMm, massG: 1, tp, slicer: "SuperSlicer 2.5.59.6" }));
+    expect(a.slicer).toBe("superslicer");
+  });
+
+  it("reads OrcaSlicer, disambiguating the header's mm³-labelled-cm³ volume and ignoring Klipper macros", () => {
+    const tp = toolpath({ relative: true, layers: 10, perLayerMm: 300 });
+    const a = analyzeText(orcaFile({ lengthMm: tp.netMm, massG: 9.1, tp }));
+    expect(a.slicer).toBe("orcaslicer");
+    expect(a.slicerVersion).toBe("2.1.1");
+    expect(a.method).toBe("metadata_mass");
+    expect(a.reportedMassG).toBe(9.1);
+    expect(a.filamentVolumeMm3).toBeCloseTo(tp.netMm * Math.PI * 0.875 ** 2, 0);
+    expect(a.durationS).toBe(1 * 3600 + 23 * 60 + 31);
+    expect(a.layerCount).toBe(100);
+    expect(a.material).toBe("PETG");
+    expect(a.supports).toBe("enabled (tree(auto))");
+    expect(a.bedTempC).toBe(70);
+    expect(a.stats.malformedLines).toBe(0);
+  });
+
+  it("reads Bambu Studio", () => {
+    const tp = toolpath({ relative: true, layers: 4, perLayerMm: 200 });
+    const a = analyzeText(orcaFile({ lengthMm: tp.netMm, massG: 3.3, tp, bambu: true }));
+    expect(a.slicer).toBe("bambustudio");
+    expect(a.slicerVersion).toBe("01.08.04.51");
+    expect(a.reportedMassG).toBe(3.3);
+  });
+
+  it("reads Simplify3D length and ignores its zero weight", () => {
+    const tp = toolpath({ relative: false, layers: 5, perLayerMm: 120 });
+    const a = analyzeText(simplify3dFile({ lengthMm: tp.netMm, tp }));
+    expect(a.slicer).toBe("simplify3d");
+    expect(a.method).toBe("metadata_length");
+    expect(a.reportedMassG).toBeUndefined();
+    expect(a.durationS).toBe(3720);
+    expect(a.infillPercent).toBe(25);
+  });
+
+  it("tolerates capitalisation and whitespace variations", () => {
+    const text = [";  generated by PrusaSlicer 2.8.0", "G1 X1 E1", ";   FILAMENT USED [MM]   =   1234.5  ", ";Total Filament Used [G]=3.7"].join("\r\n");
+    const a = analyzeText(text);
+    expect(a.filamentLengthMm).toBe(1234.5);
+    expect(a.reportedMassG).toBe(3.7);
+  });
+});
+
+describe("extrusion engine", () => {
+  it("handles absolute extrusion with retractions without double counting", () => {
+    const tp = toolpath({ relative: false, layers: 10, perLayerMm: 100, retract: 5 });
+    const a = analyzeText(tp.text);
+    expect(a.method).toBe("extrusion");
+    expect(a.confidence).toBe("medium");
+    expect(a.extrusionLengthMm).toBeCloseTo(tp.netMm, 4);
+    expect(a.stats.extrusion.retractions).toBeGreaterThanOrEqual(10);
+  });
+
+  it("handles relative extrusion identically", () => {
+    const abs = analyzeText(toolpath({ relative: false, layers: 7, perLayerMm: 80 }).text);
+    const rel = analyzeText(toolpath({ relative: true, layers: 7, perLayerMm: 80 }).text);
+    expect(rel.extrusionLengthMm).toBeCloseTo(abs.extrusionLengthMm!, 4);
+  });
+
+  it("applies G92 coordinate resets and priming", () => {
+    const text = ["M82", "G92 E0", "G1 X10 E20 ; prime", "G92 E0", "G1 X20 E5", "G1 X30 E10", "G92 E100", "G1 X40 E103", "G92", "G1 X50 E1"].join("\n");
+    const a = analyzeText(text);
+    // 20 (prime) + 10 + 3 + 1
+    expect(a.extrusionLengthMm).toBeCloseTo(34, 6);
+    expect(a.stats.extrusion.g92Resets).toBe(4);
+  });
+
+  it("follows G90/G91 interactions with E (Marlin semantics)", () => {
+    const text = ["G90", "M82", "G1 X1 E10", "G91", "G1 X1 E2", "G90", "G1 X2 E12"].join("\n");
+    // abs 10, rel +2 (E=12), back to abs E12 → 0 delta
+    expect(analyzeText(text).extrusionLengthMm).toBeCloseTo(12, 6);
+  });
+
+  it("flags G90 after M83 when extrusion follows (Marlin vs Klipper ambiguity)", () => {
+    const text = ["M83", "G1 X1 E1", "G90", "G1 X2 E2", "G1 X3 E3"].join("\n");
+    const a = analyzeText(text);
+    expect(codes(a)).toContain("ambiguous_g90_after_m83");
+    expect(a.confidence).toBe("low");
+    // Marlin: after G90 E is absolute → 1 + 1 + 1
+    expect(a.extrusionLengthMm).toBeCloseTo(3, 6);
+  });
+
+  it("uses Klipper semantics when the flavor says so", () => {
+    const text = [";FLAVOR:Klipper", ";TIME:1", "M83", "G1 X1 E1", "G90", "G1 X2 E2", "G1 X3 E3"].join("\n");
+    expect(analyzeText(text).extrusionLengthMm).toBeCloseTo(6, 6);
+  });
+
+  it("counts G2/G3 arc extrusion", () => {
+    const text = ["M83", "G1 X10 Y10 E1", "G2 X20 Y20 I5 J5 E2.5", "G3 X10 Y10 R7 E2.5"].join("\n");
+    const a = analyzeText(text);
+    expect(a.extrusionLengthMm).toBeCloseTo(6, 6);
+    expect(a.stats.extrusion.arcMoves).toBe(2);
+  });
+
+  it("treats balanced firmware retraction as neutral and flags imbalance", () => {
+    const balanced = analyzeText(["M83", "G1 X1 E5", "G10", "G0 X5", "G11", "G1 X6 E5"].join("\n"));
+    expect(balanced.extrusionLengthMm).toBe(10);
+    expect(codes(balanced)).toContain("firmware_retraction");
+    const unbalanced = analyzeText(["M83", "G1 X1 E5", "G10", "G1 X5 E1"].join("\n"));
+    expect(codes(unbalanced)).toContain("firmware_retraction_unbalanced");
+    expect(unbalanced.confidence).toBe("low");
+  });
+
+  it("converts volumetric extrusion (M200 D) and reports volume when no diameter is known", () => {
+    const area = Math.PI * 0.875 ** 2;
+    const vol = analyzeText(["M83", "M200 D1.75", "G1 X1 E100", "G1 X2 E50", "M200 D0", "G1 X3 E10"].join("\n"));
+    expect(vol.extrusionLengthMm).toBeCloseTo(10 + 150 / area, 1);
+    expect(codes(vol)).toContain("volumetric_extrusion");
+    const noDia = analyzeText(["M83", "M200 S1", "G1 X1 E100"].join("\n"));
+    expect(noDia.extrusionLengthMm).toBe(100); // S1 without a diameter cannot enable volumetric mode
+  });
+
+  it("detects multi-tool extrusion and M600 colour changes and requires review", () => {
+    const multi = analyzeText(["M83", "T0", "G1 X1 E10", "T1", "G1 X2 E10"].join("\n"));
+    expect(multi.toolCount).toBe(2);
+    expect(multi.requiresReview).toBe(true);
+    expect(codes(multi)).toContain("multi_tool");
+    const swap = analyzeText(["M83", "G1 X1 E10", "M600", "G1 X2 E10"].join("\n"));
+    expect(swap.requiresReview).toBe(true);
+    expect(codes(swap)).toContain("filament_change");
+    const tp = toolpath({ relative: true, layers: 2, perLayerMm: 50 });
+    const mmu = analyzeText(prusaFile({ lengthMm: tp.netMm, massG: 2, tp, extra: [] }).replace(/; filament used \[mm\] = [\d.]+/, "; filament used [mm] = 120.00, 80.00"));
+    expect(mmu.requiresReview).toBe(true);
+    // A tool select that never extrudes is not multi-material.
+    expect(analyzeText(["T0", "M83", "G1 X1 E1"].join("\n")).requiresReview).toBe(false);
+  });
+
+  it("applies M221 flow overrides", () => {
+    const a = analyzeText(["M83", "M221 S90", "G1 X1 E10"].join("\n"));
+    expect(a.extrusionLengthMm).toBeCloseTo(9, 6);
+    expect(codes(a)).toContain("flow_override");
+  });
+
+  it("parses compact, lowercase, numbered and checksummed lines", () => {
+    expect(tokenize("G1X10.5Y-2E.123")).toEqual([["G", 1], ["X", 10.5], ["Y", -2], ["E", 0.123]]);
+    expect(tokenize("g1 x1 e2")).toEqual([["G", 1], ["X", 1], ["E", 2]]);
+    expect(tokenize("N10 G1 X1 E2*71")).toEqual([["G", 1], ["X", 1], ["E", 2]]);
+    expect(tokenize("PRINT_START BED=60")).toEqual([]);
+    expect(tokenize("M117 Printing 50%")?.[0]).toEqual(["M", 117]);
+    expect(tokenize("G1 X1 $$")).toBeNull();
+  });
+});
+
+describe("robustness", () => {
+  it("ignores CuraEngine's unprocessed header placeholders (standalone engine output)", () => {
+    // Header as written by CuraEngine without the Cura front end (seen from cura-wasm 1.5.2).
+    const head = [";FLAVOR:Marlin", ";TIME:6666", ";Filament used: 0m", ";Layer height: 0.2",
+      ";MINX:2.14748e+06", ";MINY:2.14748e+06", ";MINZ:2.14748e+06", ";MAXX:-2.14748e+06", ";MAXY:-2.14748e+06", ";MAXZ:-2.14748e+06",
+      ";Generated with Cura_SteamEngine master", "M82", "G92 E0", ";LAYER:0", "G1 Z0.2 F600", "G1 X0 Y0", "G1 X20 Y0 E1", "G1 X20 Y20 E2", "M84"];
+    const a = analyzeText(head.join("\n"));
+    expect(a.durationS).toBeUndefined();
+    expect(a.dimensionsMm?.source).toBe("toolpath");
+    expect(a.dimensionsMm!.x).toBeGreaterThanOrEqual(0);
+    expect(a.lengthSource).toBe("extrusion");
+  });
+
+  it("never reports inverted or absurd metadata dimensions", () => {
+    const a = analyzeText([";FLAVOR:Marlin", ";MINX:50", ";MINY:50", ";MINZ:0", ";MAXX:10", ";MAXY:60", ";MAXZ:5", ";Generated with Cura_SteamEngine 5.0", "M82", "G1 Z0.2", "G1 X0 Y0", "G1 X5 Y0 E1"].join("\n"));
+    expect(a.dimensionsMm?.source).not.toBe("metadata");
+  });
+
+  it("rejects binary files and non-G-code", () => {
+    expect(codes(analyzeText("GCDE\u0001\u0000\u0000binary"))).toContain("binary_file");
+    const notGcode = analyzeText("hello world\nthis is not gcode\n");
+    expect(notGcode.method).toBe("none");
+    expect(notGcode.requiresReview).toBe(true);
+  });
+
+  it("returns no estimate instead of inventing one when metadata and extrusion are missing", () => {
+    const a = analyzeText(["G28", "G1 X10 Y10 F3000", "M84"].join("\n"));
+    expect(a.method).toBe("none");
+    expect(a.filamentLengthMm).toBeUndefined();
+    expect(a.reportedMassG).toBeUndefined();
+    expect(a.durationS).toBeUndefined();
+    expect(a.requiresReview).toBe(true);
+  });
+
+  it("ignores and reports malformed lines", () => {
+    const lines = ["M83"];
+    for (let i = 0; i < 100; i++) lines.push("G1 X1 E1", "G1 X@@ E1");
+    const a = analyzeText(lines.join("\n"));
+    expect(a.stats.malformedLines).toBe(100);
+    expect(codes(a)).toContain("malformed_lines");
+    expect(a.extrusionLengthMm).toBe(100);
+  });
+
+  it("produces identical results regardless of chunk boundaries", () => {
+    const tp = toolpath({ relative: false, layers: 25, perLayerMm: 90 });
+    const text = prusaFile({ lengthMm: tp.netMm, massG: 7.7, tp });
+    const whole = analyzeText(text, text.length);
+    const a = new GcodeAnalyzer();
+    for (let i = 0; i < text.length; i += 7) a.push(text.slice(i, i + 7));
+    const chunked = a.finish();
+    expect(chunked.extrusionLengthMm).toBe(whole.extrusionLengthMm);
+    expect(chunked.reportedMassG).toBe(whole.reportedMassG);
+    expect(chunked.thumbnail?.base64).toBe(whole.thumbnail?.base64);
+  });
+
+  it("handles a large (~30 MB) file in a reasonable time", () => {
+    const line = "G1 X120.512 Y100.233 E0.03421\n";
+    const body = line.repeat(1_000_000);
+    const text = "M83\n" + body;
+    const t0 = performance.now();
+    const a = analyzeText(text, 1 << 20);
+    const ms = performance.now() - t0;
+    expect(a.extrusionLengthMm).toBeCloseTo(34210, 0);
+    expect(text.length).toBeGreaterThan(29_000_000);
+    expect(ms).toBeLessThan(10_000);
+  });
+});
+
+describe("durations", () => {
+  it("parses slicer duration formats", () => {
+    expect(parseDuration("1d 2h 3m 4s")).toBe(93784);
+    expect(parseDuration("83m 12s")).toBe(4992);
+    expect(parseDuration("1 hours 2 minutes")).toBe(3720);
+    expect(parseDuration("01:02:03")).toBe(3723);
+    expect(parseDuration("5025")).toBe(5025);
+    expect(parseDuration("soon")).toBeUndefined();
+  });
+});
+
+describe("mass estimate (mirror of the database function)", () => {
+  const base = { method: "metadata_mass", length_source: "metadata" as const, filament_volume_mm3: null };
+  it("prefers slicer mass when consistent with the spool", () => {
+    expect(estimateMassMg({ ...base, filament_length_mm: 4157.4, reported_mass_mg: 12400 }, 1.75, 1.24)).toEqual({
+      massMg: 12400, method: "metadata_mass", flags: [],
+    });
+  });
+  it("recalculates and flags when the spool material differs materially", () => {
+    const e = estimateMassMg({ ...base, filament_length_mm: 4157.4, reported_mass_mg: 12400 }, 1.75, 1.5);
+    expect(e.flags).toEqual(["slicer_mass_mismatch"]);
+    expect(e.massMg).toBe(Math.round(3.14159265358979 * 0.875 ** 2 * 4157.4 * 1.5));
+  });
+  it("falls back to length, then volume, then nothing", () => {
+    expect(estimateMassMg({ ...base, method: "extrusion", length_source: "extrusion", filament_length_mm: 1000, reported_mass_mg: null }, 1.75, 1.24).method).toBe("extrusion");
+    expect(estimateMassMg({ ...base, method: "metadata_volume", length_source: null, filament_length_mm: null, filament_volume_mm3: 1000, reported_mass_mg: null }, 1.75, 1.24)).toEqual({
+      massMg: 1240, method: "metadata_volume", flags: [],
+    });
+    expect(estimateMassMg({ ...base, method: "none", length_source: null, filament_length_mm: null, reported_mass_mg: null }, 1.75, 1.24).massMg).toBeNull();
+  });
+  it("round-trips analyzer output through the stored shape", () => {
+    const tp = toolpath({ relative: true, layers: 5, perLayerMm: 100 });
+    const a = analyzeText(prusaFile({ lengthMm: tp.netMm, massG: 1.6, tp }));
+    const stored = toStoredAnalysis(a);
+    expect(stored.reported_mass_mg).toBe(1600);
+    expect(stored.length_source).toBe("metadata");
+  });
+});
+
+describe("submitted metadata", () => {
+  it("only contains server-allowed keys, drops missing values and keeps methods honest", async () => {
+    const { toSubmittedAnalysis } = await import("./submission");
+    const tp = toolpath({ relative: true, layers: 10, perLayerMm: 100 });
+    const s = toSubmittedAnalysis(analyzeText(prusaFile({ lengthMm: tp.netMm, massG: 3.1, tp })));
+    const allowed = ["parser_version", "method", "confidence", "slicer_name", "slicer_version", "printer_profile", "filament_length_mm", "length_source", "filament_volume_mm3", "extrusion_length_mm", "reported_mass_g", "reported_diameter_mm", "reported_density_g_cm3", "estimated_duration_s", "material", "layer_height_mm", "layer_count", "nozzle_temp_c", "bed_temp_c", "nozzle_diameter_mm", "infill_percent", "infill_pattern", "supports", "adhesion", "dimensions_mm", "tool_count", "requires_review", "warnings"];
+    for (const k of Object.keys(s)) expect(allowed).toContain(k);
+    expect(s).toMatchObject({ method: "metadata_mass", reported_mass_g: 3.1, slicer_name: "PrusaSlicer", tool_count: 1, requires_review: false });
+    expect(Object.values(s)).not.toContain(undefined);
+    expect("thumbnail" in s).toBe(false);
+    // No metadata at all: nothing invented.
+    const bare = toSubmittedAnalysis(analyzeText("G28\nG1 X1 Y1\n"));
+    expect(bare.method).toBe("none");
+    expect(bare.reported_mass_g).toBeUndefined();
+    expect(bare.estimated_duration_s).toBeUndefined();
+  });
+});

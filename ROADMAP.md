@@ -1,0 +1,83 @@
+# Roadmap
+
+Spoolroom's goal is one shared, exact, local-first workflow for a printer used by several
+people:
+
+> import a model → prepare → slice → estimate filament → reserve quota → print → monitor →
+> settle consumption automatically.
+
+Releases are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## Done
+
+### Shared filament workspace (v1.0)
+
+- [x] Households, invitations, roles and ownership; Supabase Auth; row-level security and
+      least-privilege grants throughout.
+- [x] Spools with a double-entry, append-only filament ledger:
+  - equal, gram and percentage allocations;
+  - membership-aware redistribution, with a transfer-preserving policy and admin review when
+    it's infeasible;
+  - exclusions, transfers, requests, reservations;
+  - physical weighing reconciliation, idempotency and locking.
+- [x] G-code analysis on the user's device: a streaming parser with slicer adapters, run in a
+      Web Worker with a streaming SHA-256. Only metadata is submitted, and print files are
+      never stored.
+- [x] Print queue and history:
+  - lifecycle (start, complete, fail, cancel);
+  - duplicate detection, repeat printing and source links.
+- [x] Responsive, mobile-first UI with dark mode and reduced motion.
+
+### Studio: 3D G-code viewer (v1.1)
+
+- [x] A Three.js toolpath engine built from the same single analyzer pass:
+  - arcs, relative and absolute extrusion, vase mode, variable layers;
+  - progressive loading with cancel and retry.
+- [x] Colour modes, feature toggles, layer ranges, Fast/Detailed rendering, picking, bounds
+      warnings, playback.
+- [x] Printer profiles with bed origin and build volume; diagnostics, lifecycle and leak
+      tests; benchmarks.
+
+### Model preparation and local slicing (v1.2)
+
+- [x] Prepare:
+  - STL, OBJ and 3MF import in a worker, with hard limits and mesh analysis;
+  - transforms, place on face, duplicate, arrange, measure, undo/redo, STL export.
+- [x] Slicing in the browser: OrcaSlicer 2.4.2 via OrcaWasm, pinned and verified, lazily
+      loaded, cross-origin isolated, cancellable.
+- [x] An engine-neutral print-settings schema (Basic and Advanced), material and quality
+      presets, validation, and local user presets.
+- [x] Generated G-code is validated and previewed. Comparison between slices, explicit
+      registration, and settings stored with registered prints and restorable from history.
+- [x] Physical-validation gate: printer-ready download stays locked until supervised test
+      prints pass; two reviewed validation prints come with inspection sheets.
+- [x] Open source:
+  - AGPL-3.0-or-later;
+  - complete corresponding source of the engine, signature-verified;
+  - licence texts served with the engine;
+  - a release check that ties engine distribution to the published source.
+
+## Next
+
+- **Physical validation** of the Sovol SV06 + PLA profile (first-layer patch, 20 mm cube),
+  then further materials one at a time ([docs/PRINTER_VALIDATION.md](docs/PRINTER_VALIDATION.md)).
+- **Real-browser runs:** desktop Safari and Firefox slicing, and a hardware-GPU and
+  physical-phone pass for Studio ([docs/VIEWER_COMPATIBILITY.md](docs/VIEWER_COMPATIBILITY.md)).
+- **More slicer exports in the validation corpus:** Ultimaker Cura, Sovol Cura,
+  OrcaSlicer desktop.
+- **More reviewed printer profiles**, beyond the original SV06.
+- **Household-shared print presets** (the settings schema is versioned).
+- Worker-built BVH picking; an optional mesh-repair provider.
+- **Accessibility:** a manual screen-reader pass (VoiceOver, TalkBack).
+- **Optional email notifications** for requests and invitations (needs SMTP).
+
+## Later: connected printers
+
+- A provider abstraction for OctoPrint, Moonraker/Klipper and a dial-out local agent
+  (`printers.provider` already exists).
+- Send locally held or freshly sliced G-code straight to the printer on the local network,
+  with no cloud file storage. Live status, temperatures, progress and webcam;
+  start/pause/cancel.
+- Automatic settlement through `complete_print_job` / `fail_print_job`, using
+  provider-reported usage and provider job IDs as idempotency keys.
+- Maintenance tracking: nozzle hours, belts, lubrication.

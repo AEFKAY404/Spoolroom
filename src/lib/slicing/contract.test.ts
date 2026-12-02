@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+import { importModel } from "@/lib/mesh/import";
+import { writeBinaryStl } from "@/lib/mesh/stl";
+import type { MeshAsset } from "@/lib/mesh/types";
+import { SLICING_CONTRACT_VERSION, settingsHash, sliceObjectFrom, validateSliceRequest, type SliceRequest } from "./contract";
+import { orcaCapabilities } from "./engines/orcawasm/host";
+import { orcaProject, rowMajor, stlBytes, toOrcaSettings } from "./engines/orcawasm/mapping";
+import { defaultSettings, SV06_SLICING } from "./settings/presets";
+
+const CAPS = orcaCapabilities("browser-worker");
+
+function cube(size = 20): MeshAsset {
+  const v = [[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]].map((p) => p.map((c) => c * size));
+  const f = [[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,1,5],[0,5,4],[1,2,6],[1,6,5],[2,3,7],[2,7,6],[3,0,4],[3,4,7]];
+  const pos = new Float32Array(f.flatMap((t) => t.flatMap((i) => v[i])));
+  const r = importModel(writeBinaryStl(pos), "cube.stl", { displayTriangles: 1_000_000, maxTriangles: 2_000_000, maxFileBytes: 1 << 30 });
+  return { id: "m1", fileName: r.fileName, sha256: r.sha256, ...r.parts[0] } as MeshAsset;
+}
+const at = (asset: MeshAsset, p: [number, number, number], rot: [number, number, number] = [0, 0, 0], s = 1) =>
+  sliceObjectFrom(asset, { position: p, rotationDeg: rot, scale: [s, s, s] }, "a", "Cube");
+
+function request(objects: SliceRequest["objects"], over: Partial<SliceRequest["settings"]> = {}): SliceRequest {
+  return { contractVersion: SLICING_CONTRACT_VERSION, printer: SV06_SLICING, settings: { ...defaultSettings(), ...over }, objects };
+}
+const errors = (r: SliceRequest, isolated = true) => validateSliceRequest(r, CAPS, { crossOriginIsolated: isolated }).filter((i) => i.severity === "error").map((i) => i.code);
+
+describe("slicing contract", () => {
+  it("accepts a valid SV06 request built from the full mesh", () => {
+    const asset = cube();
+    const o = at(asset, [110, 110, 10]);
+    expect(o.positions).toBe(asset.positions);
+    expect(errors(request([o]))).toEqual([]);
+  });
+
+  it("refuses a decimated display copy instead of slicing it", () => {
+    const asset = cube();
+    const o = { ...at(asset, [110, 110, 10]), positions: asset.positions.slice(0, 9 * 6) };
+    expect(errors(request([o]))).toEqual(["mesh_mismatch"]);
+  });
+
+  it("checks placement with the exact transformed mesh: outside, below, floating, too tall", () => {
+    const asset = cube();
+    expect(errors(request([at(asset, [5, 110, 10], [0, 0, 45])]))).toEqual(["outside_plate"]);
+    expect(errors(request([at(asset, [110, 110, 5])]))).toEqual(["below_plate"]);
+    expect(errors(request([at(asset, [110, 110, 15])]))).toEqual(["floating"]);
+    expect(errors(request([at(asset, [110, 110, 140], [0, 0, 0], 14)]))).toEqual(["outside_plate", "too_tall"]);
+  });
+
+  it("needs cross-origin isolation for OrcaWasm, and refuses unsupported option values", () => {
+    const o = at(cube(), [110, 110, 10]);
+    expect(errors(request([o]), false)).toEqual(["cross_origin_isolation"]);
+    const caps = { ...CAPS, settings: { ...CAPS.settings, options: { ...CAPS.settings.options, infillPattern: ["grid"] } } };
+    expect(validateSliceRequest(request([o], { infillPattern: "gyroid" }), caps, { crossOriginIsolated: true }).map((i) => i.code)).toContain("unsupported_option");
+  });
+
+  it("hashes settings without geometry or placement, independent of key order", () => {
+    const a = request([at(cube(), [110, 110, 10])]);
+    const b = request([]);
+    b.settings = Object.fromEntries(Object.entries(b.settings).reverse()) as SliceRequest["settings"];
+    expect(settingsHash(a, CAPS.engine)).toBe(settingsHash(b, CAPS.engine));
+    expect(settingsHash(a, CAPS.engine)).toMatch(/^[0-9a-f]{64}$/);
+    expect(settingsHash(request([], { infillDensity: 25 }), CAPS.engine)).not.toBe(settingsHash(a, CAPS.engine));
+  });
+});
+
+describe("OrcaWasm adapter mapping", () => {
+  it("sends each distinct mesh once and one instance per object, with row-major placements", () => {
+    const asset = cube();
+    const a = at(asset, [60, 60, 10]);
+    const b = { ...at(asset, [160, 160, 10]), id: "b" };
+    const { blob, manifest } = orcaProject([a, b]);
+    expect(manifest.meshes).toHaveLength(1);
+    expect(manifest.instances).toHaveLength(2);
+    expect(blob.length).toBe(84 + 12 * 50);
+    expect(manifest.instances[1].transform.matrix.slice(0, 4)).toEqual([1, 0, 0, 160]);
+    expect(rowMajor(a.matrix)[11]).toBe(10);
+  });
+
+  it("writes binary STL the engine reads", () => {
+    const bytes = stlBytes(cube().positions);
+    expect(new DataView(bytes.buffer).getUint32(80, true)).toBe(12);
+  });
+
+  it("maps adhesion to exactly one native mechanism", () => {
+    const s = defaultSettings();
+    const m = (adhesion: typeof s.adhesion) => toOrcaSettings({ ...s, adhesion }, SV06_SLICING);
+    expect([m("none").skirt_loops, m("none").brim_type, m("none").raft_layers]).toEqual(["0", "no_brim", "0"]);
+    expect([m("skirt").skirt_loops, m("skirt").brim_type, m("skirt").raft_layers]).toEqual(["2", "no_brim", "0"]);
+    expect([m("brim").skirt_loops, m("brim").brim_type]).toEqual(["0", "outer_only"]);
+    expect(m("raft").raft_layers).toBe("3");
+  });
+
+  it("refuses to send non-finite numbers", () => {
+    expect(() => toOrcaSettings({ ...defaultSettings(), infillDensity: Number.POSITIVE_INFINITY }, SV06_SLICING)).toThrow(/non-finite/);
+  });
+});

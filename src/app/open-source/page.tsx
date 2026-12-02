@@ -1,0 +1,53 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Brand } from "@/components/shell/brand";
+import { openSourceInfo } from "@/lib/open-source";
+
+export const metadata: Metadata = { title: "Open source" };
+
+/**
+ * Public (no sign-in): every user of this deployment can get its source (AGPL-3.0 §13) and the
+ * slicing engine's corresponding source (§6). Kept short; linked from Settings, the sign-in
+ * screen and Studio's slicing panel.
+ */
+export default function OpenSourcePage() {
+  const o = openSourceInfo();
+  const row = (k: string, v: React.ReactNode) => (
+    <div className="grid grid-cols-[9rem_1fr] gap-3 border-b border-line py-2.5 text-[13.5px] last:border-b-0">
+      <dt className="text-muted">{k}</dt>
+      <dd className="min-w-0 break-words">{v}</dd>
+    </div>
+  );
+  const a = (href: string, text: string) => <a className="underline underline-offset-4" href={href} target="_blank" rel="noreferrer">{text}</a>;
+  return (
+    <main className="mx-auto max-w-2xl px-5 py-10" data-testid="open-source">
+      <Link href="/" aria-label="Spoolroom home"><Brand /></Link>
+      <h1 className="mt-8 text-[26px] font-semibold tracking-tight">Open source</h1>
+      <p className="mt-2 text-[14px] text-ink-2">
+        Spoolroom is free software. You can use, study, change and share it under the {o.license}. If you use
+        this deployment, you&apos;re entitled to its source code — including the slicing engine it sends to your browser.
+      </p>
+
+      <h2 className="label mt-8 mb-1">Spoolroom</h2>
+      <dl className="panel px-4">
+        {row("Version", <span className="num">{o.version || "—"}</span>)}
+        {row("Source code", <>{a(o.sourceForThisVersion, o.sourceRef ? `${o.repository.replace("https://github.com/", "")} @ ${o.sourceRef.length === 40 ? o.sourceRef.slice(0, 12) : o.sourceRef}` : o.repository)}</>)}
+        {o.commit && row("Build", <span className="font-mono text-[12px]" title="Identifies this build">{o.commit.slice(0, 12)}</span>)}
+        {row("Licence", <>{a(o.licenseUrl, "AGPL-3.0-or-later")} · no warranty</>)}
+        {row("Third-party notices", <>{a(o.noticesUrl, "THIRD_PARTY_NOTICES.md")} · <a className="underline underline-offset-4" href={o.dependencyLicenses}>dependency licence texts</a></>)}
+      </dl>
+
+      <h2 className="label mt-8 mb-1">Slicing engine</h2>
+      <dl className="panel px-4" data-testid="open-source-engine">
+        {row("Engine", <>{o.engine.name} {o.engine.version} — built on {a(o.engine.orcaslicer, "OrcaSlicer")} (SoftFever and contributors; PrusaSlicer, Slic3r and Bambu Studio lineage) via {a(o.engine.upstream, "OrcaWasm")}</>)}
+        {row("Build", <span className="font-mono text-[12px]">{o.engine.build}</span>)}
+        {row("Licence", <>AGPL-3.0, with LGPL, GPL, MPL, Apache, BSL, BSD, MIT, zlib, libpng and IJG components — <a className="underline underline-offset-4" href={o.engineLicenses}>licence texts</a></>)}
+        {row("Corresponding source", <>{a(o.engine.correspondingSource, "Complete source of this exact engine build")} — engine, patches, build scripts and every dependency</>)}
+        {row("Integrity", <span className="font-mono text-[11px] break-all">slicer-mt.wasm SHA-256 {o.engine.sha256.wasm}</span>)}
+      </dl>
+      <p className="mt-3 text-[12.5px] text-muted">
+        The engine is downloaded only when you slice, and runs on your device. Your models and G-code are never uploaded.
+      </p>
+    </main>
+  );
+}

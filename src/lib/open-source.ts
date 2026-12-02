@@ -1,0 +1,41 @@
+import release from "../../release/engine-release.json";
+import { ORCAWASM } from "./slicing/engines/orcawasm/manifest";
+
+/**
+ * Where users of this deployment get its source (AGPL-3.0 §13) and the slicing engine's
+ * corresponding source (§6). Self-hosters point these at their own fork with
+ * NEXT_PUBLIC_SOURCE_REPOSITORY / NEXT_PUBLIC_ENGINE_SOURCE_RELEASE (docs/CORRESPONDING_SOURCE.md).
+ */
+export function openSourceInfo() {
+  const repo = (process.env.NEXT_PUBLIC_SOURCE_REPOSITORY || release.sourceRepository).replace(/\/$/, "");
+  const commit = process.env.NEXT_PUBLIC_COMMIT_SHA || "";
+  const version = process.env.NEXT_PUBLIC_APP_VERSION ?? "";
+  // The deployment's source: the public repository at this version's tag (the default), or at
+  // the deployed commit when that commit is itself public (a self-hosted fork).
+  const refMode = process.env.NEXT_PUBLIC_SOURCE_REF || release.applicationSourceRef;
+  const ref = refMode === "commit" ? commit : version ? `v${version}` : "";
+  return {
+    name: "Spoolroom",
+    version,
+    /** Identifies the build; with `version-tag` it is not necessarily a public commit. */
+    commit,
+    license: "GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later)",
+    repository: repo,
+    sourceRef: ref,
+    sourceForThisVersion: ref ? `${repo}/tree/${ref}` : repo,
+    licenseUrl: `${repo}/blob/${ref || "HEAD"}/LICENSE`,
+    noticesUrl: `${repo}/blob/${ref || "HEAD"}/THIRD_PARTY_NOTICES.md`,
+    dependencyLicenses: "/licenses/THIRD-PARTY-LICENSES.txt",
+    engineLicenses: "/licenses/engine/README.txt",
+    engine: {
+      name: ORCAWASM.name,
+      version: ORCAWASM.engineVersion,
+      build: ORCAWASM.build,
+      license: "AGPL-3.0",
+      upstream: ORCAWASM.source,
+      orcaslicer: ORCAWASM.upstreamSource,
+      correspondingSource: process.env.NEXT_PUBLIC_ENGINE_SOURCE_RELEASE || release.engineSourceRelease,
+      sha256: { js: ORCAWASM.artifacts.js.sha256, wasm: ORCAWASM.artifacts.wasm.sha256 },
+    },
+  };
+}

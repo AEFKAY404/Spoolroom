@@ -1,0 +1,2 @@
+# Never deploy locally fetched slicing engines (docs/SLICER_LICENSING.md)
+public/engines

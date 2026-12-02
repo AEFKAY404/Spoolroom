@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>orca poc</title>
+<script>
+window.slice = (stlUrl, config) => new Promise(async (res) => {
+  const stl = new Uint8Array(await (await fetch(stlUrl)).arrayBuffer());
+  const w = new Worker('/poc/worker.js'); const prog = []; w.onmessage = (e) => { if (!('ok' in e.data)) { prog.push(e.data.stage); return; } w.terminate(); res({ ...e.data, stages: [...new Set(prog)].length }); }; w.onerror = (e) => res({ ok: false, error: e.message });
+  w.postMessage({ stl, config, tx: 100, ty: 100 });
+});
+window.ready = true;
+</script>

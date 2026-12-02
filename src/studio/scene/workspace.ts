@@ -1,0 +1,204 @@
+/**
+ * Studio's workspace model: modes, entities on the plate, selection and an undoable command
+ * history. Pure data + logic, no Three.js and no React, so it is unit-tested and driven from
+ * the UI, the engine and (later) a slicer alike.
+ *
+ * Mesh entities reference an immutable, shared geometry asset by id (held in memory by
+ * src/studio/prepare/store.ts) and carry only their own transform, so moving, duplicating or
+ * undoing never copies vertex buffers. Nothing here is uploaded or persisted.
+ */
+
+export type WorkspaceMode = "prepare" | "preview" | "print";
+
+export const WORKSPACE_MODES: { id: WorkspaceMode; label: string; available: boolean; note: string }[] = [
+  { id: "prepare", label: "Prepare", available: true, note: "Import and arrange 3D models (STL, OBJ, 3MF) on the plate" },
+  { id: "preview", label: "Preview", available: true, note: "Inspect G-code toolpaths" },
+  { id: "print", label: "Print", available: false, note: "Printer control arrives with direct connectivity (Phase 3)" },
+];
+
+export type Vec3 = [number, number, number];
+
+/** Millimetres / degrees / unit scale; applied scale → rotate (XYZ) → translate, in printer coordinates. */
+export interface Transform {
+  position: Vec3;
+  rotationDeg: Vec3;
+  scale: Vec3;
+}
+
+export const IDENTITY: Transform = { position: [0, 0, 0], rotationDeg: [0, 0, 0], scale: [1, 1, 1] };
+
+interface EntityBase {
+  id: string;
+  name: string;
+  visible: boolean;
+  locked: boolean;
+}
+
+/** A G-code toolpath (what Preview shows today). Not transformable: G-code is already placed. */
+export interface ToolpathEntity extends EntityBase {
+  kind: "toolpath";
+  sha256: string | null;
+}
+
+/** A model on the plate: an instance of a shared mesh asset with its own transform. */
+export interface MeshEntity extends EntityBase {
+  kind: "mesh";
+  format: "stl" | "3mf" | "obj";
+  /** Shared, immutable geometry (several entities may point at the same asset). */
+  assetId: string;
+  transform: Transform;
+  /** Axis-aligned size before transform (mm), known once the mesh is parsed locally. */
+  sizeMm: Vec3 | null;
+}
+
+export type Entity = ToolpathEntity | MeshEntity;
+
+export interface WorkspaceState {
+  mode: WorkspaceMode;
+  entities: Entity[];
+  selection: string[];
+}
+
+export const emptyWorkspace = (): WorkspaceState => ({ mode: "preview", entities: [], selection: [] });
+
+/** Every change is a reversible command, so undo/redo is uniform across tools. */
+export interface Command {
+  label: string;
+  apply(s: WorkspaceState): WorkspaceState;
+  revert(s: WorkspaceState): WorkspaceState;
+  /** Geometry assets this command can bring back (kept alive while it is in the history). */
+  assets?: string[];
+}
+
+export class History {
+  private done: Command[] = [];
+  private undone: Command[] = [];
+  constructor(private limit = 100) {}
+
+  run(state: WorkspaceState, cmd: Command): WorkspaceState {
+    this.done.push(cmd);
+    if (this.done.length > this.limit) this.done.shift();
+    this.undone = [];
+    return cmd.apply(state);
+  }
+  undo(state: WorkspaceState): WorkspaceState {
+    const c = this.done.pop();
+    if (!c) return state;
+    this.undone.push(c);
+    return c.revert(state);
+  }
+  redo(state: WorkspaceState): WorkspaceState {
+    const c = this.undone.pop();
+    if (!c) return state;
+    this.done.push(c);
+    return c.apply(state);
+  }
+  get canUndo() { return this.done.length > 0; }
+  get canRedo() { return this.undone.length > 0; }
+  get nextUndo() { return this.done.at(-1)?.label ?? null; }
+  get nextRedo() { return this.undone.at(-1)?.label ?? null; }
+  /** Asset ids any command in the history could restore. */
+  referencedAssets(): Set<string> {
+    const out = new Set<string>();
+    for (const c of [...this.done, ...this.undone]) for (const a of c.assets ?? []) out.add(a);
+    return out;
+  }
+  clear() {
+    this.done = [];
+    this.undone = [];
+  }
+}
+
+const meshAssets = (es: Entity[]) => es.flatMap((e) => (e.kind === "mesh" ? [e.assetId] : []));
+
+/** Adds several entities at once (an import, a duplicate) — one undo step. */
+export const addEntities = (es: Entity[], label = es.length === 1 ? `Add ${es[0].name}` : `Add ${es.length} objects`): Command => {
+  const ids = new Set(es.map((e) => e.id));
+  return {
+    label,
+    assets: meshAssets(es),
+    apply: (s) => ({ ...s, entities: [...s.entities, ...es], selection: es.map((e) => e.id) }),
+    revert: (s) => ({ ...s, entities: s.entities.filter((x) => !ids.has(x.id)), selection: s.selection.filter((id) => !ids.has(id)) }),
+  };
+};
+
+/** Removes several entities — one undo step; undo restores them at their original positions in the list. */
+export const removeEntities = (s0: WorkspaceState, idList: string[]): Command => {
+  const ids = new Set(idList);
+  const removed = s0.entities.map((e, i) => ({ e, i })).filter(({ e }) => ids.has(e.id));
+  return {
+    label: removed.length === 1 ? `Delete ${removed[0].e.name}` : `Delete ${removed.length} objects`,
+    assets: meshAssets(removed.map((r) => r.e)),
+    apply: (s) => ({ ...s, entities: s.entities.filter((x) => !ids.has(x.id)), selection: s.selection.filter((x) => !ids.has(x)) }),
+    revert: (s) => {
+      const out = [...s.entities];
+      for (const { e, i } of removed) out.splice(Math.min(i, out.length), 0, e);
+      return { ...s, entities: out };
+    },
+  };
+};
+
+/**
+ * Sets transforms of several meshes at once (a gesture, a numeric edit, arrange, drop to
+ * plate) — one undo step however many objects or intermediate drag positions were involved.
+ */
+export const setTransforms = (s0: WorkspaceState, next: Map<string, Transform>, label = "Move / rotate / scale"): Command => {
+  const prev = new Map<string, Transform>();
+  for (const e of s0.entities) if (e.kind === "mesh" && next.has(e.id) && !e.locked) prev.set(e.id, e.transform);
+  const put = (m: Map<string, Transform>) => (s: WorkspaceState): WorkspaceState => ({
+    ...s,
+    entities: s.entities.map((x) => (x.kind === "mesh" && m.has(x.id) && !x.locked ? { ...x, transform: m.get(x.id)! } : x)),
+  });
+  return { label, apply: put(next), revert: put(prev) };
+};
+
+export const patchEntity = (s0: WorkspaceState, id: string, patch: Partial<Pick<EntityBase, "name" | "visible" | "locked">>, label: string): Command => {
+  const e = s0.entities.find((x) => x.id === id);
+  const before: Partial<EntityBase> = {};
+  if (e) for (const k of Object.keys(patch) as (keyof typeof patch)[]) (before as Record<string, unknown>)[k] = e[k];
+  const put = (p: Partial<EntityBase>) => (s: WorkspaceState): WorkspaceState => ({
+    ...s,
+    entities: s.entities.map((x) => (x.id === id ? ({ ...x, ...p } as Entity) : x)),
+    selection: p.visible === false ? s.selection.filter((x) => x !== id) : s.selection,
+  });
+  return { label, apply: put(patch), revert: put(before) };
+};
+
+export const addEntity = (e: Entity): Command => ({
+  label: `Add ${e.name}`,
+  apply: (s) => ({ ...s, entities: [...s.entities, e] }),
+  revert: (s) => ({ ...s, entities: s.entities.filter((x) => x.id !== e.id), selection: s.selection.filter((id) => id !== e.id) }),
+});
+
+export const removeEntity = (s0: WorkspaceState, id: string): Command => {
+  const index = s0.entities.findIndex((e) => e.id === id);
+  const e = s0.entities[index];
+  return {
+    label: `Remove ${e?.name ?? id}`,
+    apply: (s) => ({ ...s, entities: s.entities.filter((x) => x.id !== id), selection: s.selection.filter((x) => x !== id) }),
+    revert: (s) => (e ? { ...s, entities: [...s.entities.slice(0, index), e, ...s.entities.slice(index)] } : s),
+  };
+};
+
+/** Transforms apply to unlocked mesh entities only. */
+export const setTransform = (s0: WorkspaceState, id: string, next: Transform): Command => {
+  const e = s0.entities.find((x) => x.id === id);
+  const prev = e?.kind === "mesh" ? e.transform : null;
+  const put = (t: Transform) => (s: WorkspaceState): WorkspaceState => ({
+    ...s,
+    entities: s.entities.map((x) => (x.id === id && x.kind === "mesh" && !x.locked ? { ...x, transform: t } : x)),
+  });
+  return { label: "Move / rotate / scale", apply: put(next), revert: prev ? put(prev) : (s) => s };
+};
+
+/** Selection is view state, not a document change, so it is not put on the undo history. */
+export function select(s: WorkspaceState, id: string | null, additive = false): WorkspaceState {
+  if (id === null) return additive ? s : { ...s, selection: [] };
+  if (!s.entities.some((e) => e.id === id && e.visible && !e.locked)) return s;
+  if (!additive) return { ...s, selection: [id] };
+  return { ...s, selection: s.selection.includes(id) ? s.selection.filter((x) => x !== id) : [...s.selection, id] };
+}
+
+export function selectAll(s: WorkspaceState): WorkspaceState {
+  return { ...s, selection: s.entities.filter((e) => e.kind === "mesh" && e.visible && !e.locked).map((e) => e.id) };
+}

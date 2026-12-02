@@ -1,0 +1,31 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never attach your models, G-code or household data** — describe them instead, or use the test fixtures. Security issues: see SECURITY.md (don't file them here).
+  - type: textarea
+    id: what
+    attributes: { label: What happened?, description: And what did you expect instead? }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: Steps to reproduce }
+    validations: { required: true }
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Filament accounting, G-code analysis, Studio viewer, Prepare (models), Slicing, Print queue / history, Sign-in / household, Self-hosting, Other]
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Spoolroom version and commit, description: "Shown at /open-source" }
+  - type: input
+    id: browser
+    attributes: { label: Browser and device, placeholder: "Chrome 140 on macOS 15, Safari on iPhone 15…" }
+  - type: textarea
+    id: diagnostics
+    attributes: { label: Diagnostics (optional), description: "Studio → Alt+Shift+D → Export JSON. It contains no file names or contents." }

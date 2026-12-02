@@ -1,0 +1,216 @@
+/**
+ * Engine-neutral slicing provider contract (docs/SLICER_ARCHITECTURE.md).
+ *
+ * The UI talks only to this contract; engine adapters (src/lib/slicing/engines/*) translate it
+ * into native settings. Boundaries every adapter must respect:
+ *
+ *  - **Exact geometry only.** Objects are built from a mesh asset's full-resolution
+ *    `positions`, never its decimated `preview` (`sliceObjectFrom`); `validateSliceRequest`
+ *    refuses a mesh whose triangle count disagrees with the asset's analysis.
+ *  - **Local and transient.** Geometry and G-code live in memory on the user's device for the
+ *    duration of a job. Nothing here persists, uploads or caches them; `settingsHash` covers
+ *    settings only, never geometry.
+ *  - **Capabilities, not assumptions.** An engine declares which settings it maps (and which
+ *    enum values it accepts). Unsupported values are refused before the engine runs; settings it
+ *    doesn't support are not shown, so nothing is silently ignored.
+ *  - **Engine output is untrusted and experimental.** The G-code is validated
+ *    (gcode-validate.ts) and analysed by Spoolroom's own analyzer; engine-reported statistics are
+ *    labelled as such and never used for accounting.
+ */
+import { Matrix4 } from "three";
+import { Sha256 } from "@/lib/hash/sha256";
+import { matrixOf, transformedBounds, type Transform } from "@/lib/mesh/transform";
+import type { MeshAsset } from "@/lib/mesh/types";
+import type { SlicingPrinterProfile } from "./settings/presets";
+import type { PrintSettings } from "./settings/schema";
+import { validateSettings, type SettingIssue, type SettingsSupport } from "./settings/validate";
+
+export type { InfillPattern, SupportType, AdhesionType, MaterialType, PrintSettings, SettingId } from "./settings/schema";
+
+export const SLICING_CONTRACT_VERSION = 2;
+
+export type Support = "supported" | "partial" | "unsupported";
+export type GcodeFlavor = "marlin" | "klipper" | "reprap";
+
+/** What an engine adapter declares about itself. Values come from running the engine, not its marketing. */
+export interface SlicerCapabilities {
+  contractVersion: typeof SLICING_CONTRACT_VERSION;
+  engine: { id: string; name: string; version: string; build: string; license: string; source: string };
+  runtime: {
+    /** Where the adapter runs. Spoolroom only runs engines on the user's device. */
+    environment: "browser-worker" | "node";
+    /** Needs COOP/COEP (SharedArrayBuffer for threads). */
+    requiresCrossOriginIsolation: boolean;
+    threads: boolean;
+    /** One-time download (bytes), and the engine's initial WebAssembly memory. */
+    downloadBytes: number;
+    initialMemoryBytes: number;
+  };
+  input: {
+    /** Several independent objects in one slice, each with its own placement. */
+    multiObject: Support;
+    objectTransforms: Support;
+    modifierVolumes: Support;
+  };
+  settings: SettingsSupport;
+  output: {
+    flavors: GcodeFlavor[];
+    featureComments: boolean;
+    layerComments: boolean;
+    header: "full" | "partial" | "placeholders";
+  };
+  cancellation: Support;
+  progress: Support;
+}
+
+/** An object to slice: exact geometry in its local frame plus its placement on the plate. */
+export interface SliceObject {
+  id: string;
+  name: string;
+  /** Mesh identity: objects sharing an asset share geometry (the engine gets it once). */
+  assetId: string;
+  /** Full-resolution triangle soup (mm, 9 floats per triangle). Never a display preview. */
+  positions: Float32Array;
+  triangleCount: number;
+  /** SHA-256 of the source file the geometry came from, for provenance only. */
+  sourceSha256: string;
+  /** Local → plate (printer mm, origin per profile), column-major as Three.js stores it. */
+  matrix: number[];
+}
+
+export interface SliceRequest {
+  contractVersion: typeof SLICING_CONTRACT_VERSION;
+  printer: SlicingPrinterProfile;
+  settings: PrintSettings;
+  objects: SliceObject[];
+}
+
+/** Real engine stages; `fraction` is null whenever the engine doesn't report one. */
+export interface SliceProgress {
+  phase: "download" | "initialize" | "prepare" | "slice" | "finish";
+  message: string;
+  fraction: number | null;
+  bytes?: number;
+  totalBytes?: number;
+}
+
+export interface SliceResult {
+  /** G-code bytes, in memory only. The caller hands them to the analyzer/viewer and lets them go. */
+  gcode: Uint8Array;
+  engine: SlicerCapabilities["engine"];
+  /** Hash of the canonical settings (no geometry): identifies "same settings" across runs. */
+  settingsHash: string;
+  /** Always true until an engine and profile are validated on real hardware. */
+  experimental: true;
+  /** What the engine itself reported — informational, never used for accounting. */
+  engineReported: { printTimeS?: number; filamentLengthMm?: number; filamentMassG?: number; filamentVolumeCm3?: number };
+  warnings: string[];
+  stages: string[];
+  timings: { sliceMs: number; totalMs: number };
+}
+
+export interface SlicingProvider {
+  readonly id: string;
+  /** Downloads/initialises the engine. Rejects with an AbortError when `signal` aborts. */
+  init(opts: { signal?: AbortSignal; onProgress?: (p: SliceProgress) => void }): Promise<SlicerCapabilities>;
+  slice(req: SliceRequest, opts: { signal?: AbortSignal; onProgress?: (p: SliceProgress) => void }): Promise<SliceResult>;
+  /** Frees the engine (worker, WASM memory). */
+  dispose(): void;
+}
+
+/** Builds a slice object from a Prepare asset and placement — always the full mesh, never `preview`. */
+export function sliceObjectFrom(asset: MeshAsset, t: Transform, id: string, name: string): SliceObject {
+  return {
+    id,
+    name,
+    assetId: asset.id,
+    positions: asset.positions,
+    triangleCount: asset.analysis.triangles,
+    sourceSha256: asset.sha256,
+    matrix: matrixOf(t).toArray(),
+  };
+}
+
+export interface RequestIssue {
+  severity: "error" | "warning";
+  code: string;
+  message: string;
+  objectId?: string;
+  field?: SettingIssue["field"];
+}
+
+const TOL = 0.05;
+
+/** Checks a request against an engine's capabilities and the printer, before any engine runs. */
+export function validateSliceRequest(req: SliceRequest, caps: SlicerCapabilities, env: { crossOriginIsolated: boolean }): RequestIssue[] {
+  const issues: RequestIssue[] = [];
+  const err = (code: string, message: string, objectId?: string) => issues.push({ severity: "error", code, message, objectId });
+  if (req.contractVersion !== SLICING_CONTRACT_VERSION || caps.contractVersion !== SLICING_CONTRACT_VERSION) err("contract_version", "Request and engine adapter use different contract versions.");
+  if (caps.runtime.requiresCrossOriginIsolation && !env.crossOriginIsolated) err("cross_origin_isolation", `${caps.engine.name} needs a cross-origin-isolated page (COOP/COEP) for its threads.`);
+  if (req.objects.length === 0) err("no_objects", "There is nothing on the plate to slice.");
+  if (req.objects.length > 1 && caps.input.multiObject === "unsupported") err("multi_object_unsupported", `${caps.engine.name} slices one object at a time.`);
+  if (!caps.output.flavors.includes(req.printer.flavor)) err("flavor_unsupported", `${caps.engine.name} doesn't write ${req.printer.flavor} G-code.`);
+  for (const i of validateSettings(req.settings, req.printer, caps.settings)) issues.push({ ...i });
+
+  const m = new Matrix4();
+  const p = req.printer;
+  for (const o of req.objects) {
+    if (o.positions.length !== o.triangleCount * 9 || o.triangleCount === 0) {
+      err("mesh_mismatch", `${o.name}: the geometry doesn't match the imported model (a reduced display copy can't be sliced).`, o.id);
+      continue;
+    }
+    if (o.matrix.length !== 16 || !o.matrix.every(Number.isFinite)) {
+      err("not_finite", `${o.name}: invalid placement.`, o.id);
+      continue;
+    }
+    m.fromArray(o.matrix);
+    const b = boundsUnder(o.positions, m);
+    if (!b) {
+      err("not_finite", `${o.name}: geometry has invalid coordinates.`, o.id);
+      continue;
+    }
+    if (b.min[0] < -TOL || b.max[0] > p.bedX + TOL || b.min[1] < -TOL || b.max[1] > p.bedY + TOL) err("outside_plate", `${o.name} extends outside the printable area.`, o.id);
+    if (b.min[2] < -TOL) err("below_plate", `${o.name} goes below the build plate.`, o.id);
+    if (b.max[2] > p.maxZ + TOL) err("too_tall", `${o.name} is taller than the build volume.`, o.id);
+    if (b.min[2] > TOL) err("floating", `${o.name} floats ${b.min[2].toFixed(2)} mm above the plate. Drop it to the plate first.`, o.id);
+  }
+  return issues;
+}
+
+function boundsUnder(pos: Float32Array, m: Matrix4) {
+  const e = m.elements;
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < pos.length; i += 3) {
+    const x = pos[i], y = pos[i + 1], z = pos[i + 2];
+    const w = [e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]];
+    for (let k = 0; k < 3; k++) {
+      if (!Number.isFinite(w[k])) return null;
+      if (w[k] < min[k]) min[k] = w[k];
+      if (w[k] > max[k]) max[k] = w[k];
+    }
+  }
+  return { min, max };
+}
+
+/** Stable JSON: keys sorted, numbers as written. */
+export function canonical(v: unknown): string {
+  if (v === null || typeof v !== "object") return JSON.stringify(v);
+  if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
+  const o = v as Record<string, unknown>;
+  return `{${Object.keys(o).filter((k) => o[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${canonical(o[k])}`).join(",")}}`;
+}
+
+/**
+ * Hash of what determines the output apart from geometry and placement: printer profile,
+ * settings and engine identity. Safe to store as metadata (it reveals nothing about the model).
+ */
+export function settingsHash(req: Pick<SliceRequest, "printer" | "settings">, engine: SlicerCapabilities["engine"]): string {
+  const doc = canonical({ engine: { id: engine.id, version: engine.version, build: engine.build }, printer: req.printer.id, settings: req.settings });
+  return new Sha256().update(new TextEncoder().encode(doc)).digestHex();
+}
+
+/** Exact plate bounds of an object as it would be sliced (for UI previews of a request). */
+export function sliceBounds(asset: MeshAsset, t: Transform) {
+  return transformedBounds(asset.hull, t);
+}

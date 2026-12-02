@@ -1,0 +1,18 @@
+name: Feature request
+description: Suggest an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes: { label: What problem would this solve? }
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes: { label: What would you like to happen? }
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Fits Spoolroom's principles
+      options:
+        - label: Keeps models and G-code on the user's device (local-first)
+        - label: Needs no paid service or secret key
