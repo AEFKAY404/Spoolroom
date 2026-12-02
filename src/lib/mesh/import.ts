@@ -1,7 +1,7 @@
 import { Sha256 } from "@/lib/hash/sha256";
 import { analyzeMesh, decimateForDisplay, dropInvalid, recentre } from "./analysis";
 import { parseObj } from "./obj";
-import { MeshParseError, parseStl } from "./stl";
+import { MeshParseError, looksLikeAsciiStl, parseStl } from "./stl";
 import { parse3mf } from "./threemf";
 import type { MeshAnalysis, MeshFormat, ParseResult, SourceUnit, Vec3 } from "./types";
 
@@ -45,8 +45,8 @@ export function detectFormat(fileName: string, bytes: Uint8Array): MeshFormat | 
   if (ext === "3mf") return "3mf";
   // Sniff when the extension is missing or odd.
   if (bytes[0] === 0x50 && bytes[1] === 0x4b) return "3mf";
+  if (looksLikeAsciiStl(bytes)) return "stl";
   const head = new TextDecoder("latin1").decode(bytes.subarray(0, 256));
-  if (/^\s*solid/.test(head)) return "stl";
   if (/^\s*(#|v |o |g |mtllib)/m.test(head)) return "obj";
   if (bytes.byteLength >= 84 && 84 + new DataView(bytes.buffer, bytes.byteOffset).getUint32(80, true) * 50 === bytes.byteLength) return "stl";
   return null;
@@ -57,9 +57,9 @@ export const ACCEPTED_EXTENSIONS = [".stl", ".obj", ".3mf"];
 export function importModel(bytes: Uint8Array, fileName: string, budget: MeshBudget, onPhase?: (phase: string) => void): ImportResult {
   const t0 = performance.now();
   if (bytes.byteLength === 0) throw new MeshParseError("That file is empty.");
-  if (bytes.byteLength > budget.maxFileBytes) throw new MeshParseError(`That file is ${Math.round(bytes.byteLength / 1048576)} MB — larger than this device can open (${Math.round(budget.maxFileBytes / 1048576)} MB).`);
+  if (bytes.byteLength > budget.maxFileBytes) throw new MeshParseError(`That file is ${Math.round(bytes.byteLength / 1048576)} MB — larger than this device can open (${Math.round(budget.maxFileBytes / 1048576)} MB).`, "too-large");
   const format = detectFormat(fileName, bytes);
-  if (!format) throw new MeshParseError("Unsupported file type. Open an STL, OBJ or 3MF model.");
+  if (!format) throw new MeshParseError("Unsupported file type. Open an STL, OBJ or 3MF model.", "unsupported-format");
   onPhase?.("hashing");
   const h = new Sha256();
   h.update(bytes);
@@ -74,7 +74,7 @@ export function importModel(bytes: Uint8Array, fileName: string, budget: MeshBud
   onPhase?.("analysing");
   const total = parsed.parts.reduce((s, p) => s + p.positions.length / 9, 0);
   if (total > budget.maxTriangles) {
-    throw new MeshParseError(`This model has ${total.toLocaleString("en")} triangles — more than this device can hold at full detail (${budget.maxTriangles.toLocaleString("en")}). Simplify it in a mesh tool first; Spoolroom won't silently use a reduced copy.`);
+    throw new MeshParseError(`This model has ${total.toLocaleString("en")} triangles — more than this device can hold at full detail (${budget.maxTriangles.toLocaleString("en")}). Simplify it in a mesh tool first; Spoolroom won't silently use a reduced copy.`, "too-large");
   }
   const a0 = performance.now();
   // Display budget is shared across the parts of this file in proportion to their size.

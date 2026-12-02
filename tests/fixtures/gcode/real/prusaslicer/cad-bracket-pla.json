@@ -1,0 +1,12 @@
+{
+  "provenance": "real-slicer-ci",
+  "provenanceNote": "Exported by running PrusaSlicer-2.7.2+UNKNOWN CLI with the bundled Sovol SV06 vendor profile in the Spoolroom CI container.",
+  "slicer": "PrusaSlicer",
+  "printer": "Sovol SV06 (0.4 mm nozzle)",
+  "printProfile": "0.20mm QUALITY @SV06",
+  "filamentProfile": "Generic PLA @SOVOL",
+  "material": "PLA",
+  "diameterMm": 1.75,
+  "densityGcm3": 1.24,
+  "features": ["CAD part","holes","fillet"]
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { FailureDetails } from "@/studio/ui/failure-details";
 import { ArrowDownToLine, Boxes, Copy, Download, Eye, EyeOff, FileUp, LayoutGrid, Lock, MousePointer2, Move3d, PanelBottom, Redo2, Rotate3d, Ruler, Scaling, Trash2, Undo2, Unlock, X } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Euler, Quaternion, Vector3 } from "three";
@@ -208,7 +209,7 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark 
     const ok = files.filter((f) => ACCEPTED_EXTENSIONS.some((x) => f.name.toLowerCase().endsWith(x)));
     const bad = files.filter((f) => !ok.includes(f));
     if (ok.length) store.import(ok, meshBudgetFor(budget));
-    if (bad.length) store.notify("warn", `${bad.map((f) => f.name).join(", ")}: not a supported model file. Prepare opens STL, OBJ and 3MF (G-code opens in Preview).`);
+    if (bad.length) store.notify("warn", `Unsupported file format — ${bad.map((f) => f.name).join(", ")}: not a supported model file. Prepare opens STL, OBJ and 3MF (G-code opens in Preview).`);
     return bad.map((f) => f.name);
   }, [store, budget]);
 
@@ -365,7 +366,7 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark 
                 <span className="truncate font-medium">{j.fileName}</span>
                 <button type="button" className="shrink-0 text-muted underline underline-offset-4" onClick={() => (j.error ? store?.dismissJob(j.id) : store?.cancelImport(j.id))}>{j.error ? "Dismiss" : "Cancel"}</button>
               </div>
-              {j.error ? <p className="mt-1 text-danger" role="alert">{j.error}</p> : <p className="mt-1 text-muted">{j.phase === "queued" ? "Waiting…" : `${j.phase[0].toUpperCase()}${j.phase.slice(1)} on this device…`} · {(j.bytes / 1048576).toFixed(1)} MB</p>}
+              {j.error ? (j.failure ? <div className="mt-1"><FailureDetails failure={j.failure} file={{ name: j.fileName, size: j.bytes }} workflow="model-import" /></div> : <p className="mt-1 text-danger" role="alert">{j.error}</p>) : <p className="mt-1 text-muted">{j.phase === "queued" ? "Waiting…" : `${j.phase[0].toUpperCase()}${j.phase.slice(1)} on this device…`} · {(j.bytes / 1048576).toFixed(1)} MB</p>}
             </div>
           ))}
           {snap.notice && (

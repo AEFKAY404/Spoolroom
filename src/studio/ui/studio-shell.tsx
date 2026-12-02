@@ -1,5 +1,6 @@
 "use client";
 
+import { FailureDetails } from "./failure-details";
 import { useWakeLock } from "@/lib/use-wake-lock";
 import { WORKSPACE_MODES } from "@/studio/scene/workspace";
 import {
@@ -709,7 +710,7 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
               )}
               {tp.phase === "error" && (
                 <div className="rounded-xl border border-danger/40 bg-surface p-3 text-[13px] shadow-[var(--shadow)]" role="alert">
-                  <p className="text-danger">{tp.error}</p>
+                  {tp.failure && file ? <FailureDetails failure={tp.failure} file={{ name: file.name, size: file.size }} workflow="gcode-preview" /> : <p className="text-danger">{tp.error}</p>}
                   <button type="button" className="mt-2 font-medium underline underline-offset-4" onClick={() => file && openFile(file, early)}>Retry</button>
                 </div>
               )}

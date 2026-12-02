@@ -7,8 +7,9 @@ same base name.
 
 | Folder | Status |
 |---|---|
-| `prusaslicer/` | 9 files produced by running PrusaSlicer 2.7.2's CLI with the official Sovol SV06 profile (`provenance: real-slicer-ci`). Regenerate with `scripts/realworld/generate_prusaslicer_fixtures.sh`. |
-| `cura/`, `sovol-cura/`, `orcaslicer/` | **Waiting for your exports** — see below. |
+| `prusaslicer/` | 11 files produced by running PrusaSlicer 2.7.2's CLI with the official Sovol SV06 profile (`provenance: real-slicer-ci`), including a CAD bracket and a Blender model from `tests/fixtures/models/realworld/`. Regenerate with `scripts/realworld/generate_prusaslicer_fixtures.sh`. |
+| `orcaslicer/` | 2 files sliced by OrcaSlicer 2.4.2 — the OrcaWasm engine Spoolroom serves — with Spoolroom's SV06 Standard PLA settings (`provenance: real-slicer-ci`). Regenerate with `npx tsx scripts/realworld/generate_orcaslicer_fixtures.ts`. |
+| `cura/`, `sovol-cura/` | **Waiting for your exports** — see below. |
 
 ## Quick check in the live app (no code, 2 minutes)
 

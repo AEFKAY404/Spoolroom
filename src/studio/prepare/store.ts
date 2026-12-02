@@ -1,4 +1,5 @@
 import { findFreeSpot, shelfPacker, type ArrangeProvider, type Rect } from "@/lib/mesh/arrange";
+import { type ProcessingFailure, workerStartFailure } from "@/lib/diagnostics/processing";
 import type { ImportResult, MeshBudget } from "@/lib/mesh/import";
 import { type Transform, dropToPlate, matrixOf, placeOnFace, transformedBounds } from "@/lib/mesh/transform";
 import type { Bounds, MeshAnalysis, MeshAsset, Vec3 } from "@/lib/mesh/types";
@@ -21,6 +22,8 @@ export interface ImportJob {
   bytes: number;
   phase: string;
   error: string | null;
+  /** Why it failed (category, stage, sanitisable detail), for the diagnostic report. */
+  failure?: ProcessingFailure | null;
 }
 
 export interface PrepareSnapshot {
@@ -176,6 +179,7 @@ export class PrepareStore {
       this.jobs = [...this.jobs, { id, fileName: file.name, bytes: file.size, phase: "queued", error: null }];
       const w = this.makeWorker();
       this.workers.set(id, w);
+      let heard = false;
       const update = (patch: Partial<ImportJob>) => {
         this.jobs = this.jobs.map((j) => (j.id === id ? { ...j, ...patch } : j));
         this.emit();
@@ -183,19 +187,33 @@ export class PrepareStore {
       w.onmessage = (e: MessageEvent<MeshWorkerOut>) => {
         const m = e.data;
         if (m.jobId !== id || this.disposed) return;
+        heard = true;
         if (m.type === "phase") update({ phase: m.phase });
         else if (m.type === "error") {
           this.finishJob(id);
-          update({ phase: "error", error: m.message });
+          update({ phase: "error", error: m.message, failure: { category: m.category, message: m.message, stage: m.stage, detail: m.detail } });
         } else {
           this.finishJob(id);
           this.jobs = this.jobs.filter((j) => j.id !== id);
           this.adopt(m.result);
         }
       };
-      w.onerror = () => {
+      // An error before the worker's first message means its script never ran (blocked or
+      // failed to load): that's not the file's fault and must not be reported as if it were.
+      w.onerror = (ev: ErrorEvent | Event) => {
+        if (this.disposed) return;
         this.finishJob(id);
-        update({ phase: "error", error: "This file couldn't be read as a 3D model." });
+        const detail = "message" in ev && ev.message ? `ErrorEvent: ${ev.message}` : `${ev.type} event without message (script blocked or failed to load)`;
+        const failure: ProcessingFailure = heard
+          ? { category: "internal", stage: "processing", detail, message: "Spoolroom's model importer stopped unexpectedly. The technical details below can help us find out why." }
+          : workerStartFailure("worker-start", detail);
+        update({ phase: "error", error: failure.message, failure });
+      };
+      w.onmessageerror = () => {
+        if (this.disposed) return;
+        this.finishJob(id);
+        const failure: ProcessingFailure = { category: "internal", stage: "transferring", detail: "messageerror: the result couldn't be transferred from the worker", message: "The model was read but couldn't be handed to the 3D view. The technical details below can help us find out why." };
+        update({ phase: "error", error: failure.message, failure });
       };
       w.postMessage({ jobId: id, file, budget });
     }

@@ -2,6 +2,35 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.2.2
+
+**Fix: Studio couldn't import models or preview G-code in browsers that had used Studio before
+1.2.0.**
+- **Cause:** Studio runs its file processing in background workers that all start from one
+  small bootstrap script. That script is identical in every build, so its URL never changes,
+  and it is cached for a year. Version 1.1.0 served it without the cross-origin isolation
+  header. Since 1.2.0, Studio is cross-origin isolated, and the browser refuses to start a
+  worker from that old cached copy. Every model import and G-code preview then failed with a
+  misleading "couldn't be read" message. Fresh browsers, including every automated test, were
+  never affected.
+- **Repair:** the first time Studio loads in a browser, Spoolroom clears this site's HTTP cache
+  once (`Clear-Site-Data: "cache"`). Sign-in, settings and your files are untouched. A
+  "Repair and reload Studio" action does the same on demand. No security header was relaxed.
+- **Clearer errors:** file errors now name their category: unsupported format, invalid or
+  truncated file, too large, the file processor couldn't start, parsing failed, not enough
+  memory, or an unexpected error. A copyable diagnostic report holds the app version, browser
+  capabilities, file type and size, processing stage and a sanitised technical detail, and
+  never the file, its name or account data.
+- **STL detection:** binary or ASCII is now decided by file structure. ASCII files with a byte
+  order mark or in upper case are read correctly. Text that isn't an STL is refused instead of
+  being read as garbage geometry.
+- **Tests:**
+  - an upgrade test that keeps one browser profile across versions;
+  - a real-file corpus: Blender and OpenSCAD exports, binary and ASCII, including a model that
+    needs repair;
+  - real PrusaSlicer 2.7.2 and OrcaSlicer 2.4.2 G-code;
+  - import and preview tests that assert geometry, layers and metadata.
+
 ## 1.2.1
 
 **Local slicing activated (experimental, desktop Chromium).**

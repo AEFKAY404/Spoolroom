@@ -1,0 +1,58 @@
+{
+  "provenance": "real-exporter-ci",
+  "note": "Written by the tools named in `exporter` in the Spoolroom CI container (scripts/realworld/generate_cad_corpus.sh).",
+  "models": [
+    {
+      "file": "blender-suzanne-ascii.stl",
+      "exporter": "Blender 4.0.2",
+      "format": "ascii",
+      "headerStartsWithSolid": true,
+      "triangles": 968,
+      "sizeMm": [
+        54.688,
+        34.062,
+        39.375
+      ],
+      "needsRepair": true
+    },
+    {
+      "file": "blender-suzanne-subsurf2-binary.stl",
+      "exporter": "Blender 4.0.2",
+      "format": "binary",
+      "headerStartsWithSolid": false,
+      "triangles": 15744,
+      "sizeMm": [
+        53.127,
+        32.014,
+        38.221
+      ],
+      "needsRepair": true
+    },
+    {
+      "file": "openscad-bracket-ascii.stl",
+      "exporter": "OpenSCAD version 2021.01",
+      "format": "ascii",
+      "headerStartsWithSolid": true,
+      "triangles": 2428,
+      "sizeMm": [
+        60.0,
+        30.0,
+        30.0
+      ],
+      "needsRepair": false
+    },
+    {
+      "file": "openscad-bracket-binary.stl",
+      "exporter": "OpenSCAD version 2021.01",
+      "format": "binary",
+      "headerStartsWithSolid": false,
+      "triangles": 2428,
+      "sizeMm": [
+        60.0,
+        30.0,
+        30.0
+      ],
+      "needsRepair": false
+    }
+  ]
+}

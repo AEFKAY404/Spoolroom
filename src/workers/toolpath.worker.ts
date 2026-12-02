@@ -50,6 +50,9 @@ self.onmessage = async (e: MessageEvent<ToolpathWorkerIn>) => {
     if (current !== jobId) return post({ type: "cancelled", jobId });
     post({ type: "done", jobId, summary: res.summary, analysis, sha256: res.sha256, bytes: res.bytes, ms: res.timings.totalMs, timings: res.timings, thumbnail });
   } catch (err) {
-    post({ type: "error", jobId, message: err instanceof Error ? err.message : "Could not read the file." });
+    const detail = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    if (err instanceof RangeError) post({ type: "error", jobId, category: "out-of-memory", stage: "parsing", detail, message: "This G-code needs more memory than this device has available. Close other tabs, or switch the preview to Fast." });
+    else if (err instanceof DOMException && /NotReadable|NotFound/.test(err.name)) post({ type: "error", jobId, category: "invalid-file", stage: "reading", detail, message: "The file couldn't be read from your device (it may have been moved or changed). Choose it again." });
+    else post({ type: "error", jobId, category: "parse-failed", stage: "parsing", detail, message: "The G-code couldn't be turned into a 3D preview. The technical details below can help us find out why." });
   }
 };

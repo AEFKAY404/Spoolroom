@@ -66,8 +66,8 @@ export class ZipReader {
     const count = dv.getUint16(eocd + 10, true);
     const cdSize = dv.getUint32(eocd + 12, true);
     const cdOffset = dv.getUint32(eocd + 16, true);
-    if (count === 0xffff || cdOffset === 0xffffffff) throw new MeshParseError("ZIP64 3MF packages aren't supported.");
-    if (count > limits.maxEntries) throw new MeshParseError(`This 3MF package has ${count} entries (limit ${limits.maxEntries}).`);
+    if (count === 0xffff || cdOffset === 0xffffffff) throw new MeshParseError("ZIP64 3MF packages aren't supported.", "unsupported-format");
+    if (count > limits.maxEntries) throw new MeshParseError(`This 3MF package has ${count} entries (limit ${limits.maxEntries}).`, "too-large");
     if (cdOffset + cdSize > bytes.length) throw new MeshParseError("This 3MF package is truncated.");
     let p = cdOffset;
     for (let i = 0; i < count; i++) {
@@ -83,7 +83,7 @@ export class ZipReader {
       const localOffset = dv.getUint32(p + 42, true);
       const name = new TextDecoder().decode(bytes.subarray(p + 46, p + 46 + nameLen));
       p += 46 + nameLen + extraLen + commentLen;
-      if (flags & 1) throw new MeshParseError("Encrypted 3MF packages aren't supported.");
+      if (flags & 1) throw new MeshParseError("Encrypted 3MF packages aren't supported.", "unsupported-format");
       if (!safePath(name)) throw new MeshParseError("This 3MF package contains an unsafe file path.");
       if (name.endsWith("/")) continue;
       this.entries.set(name.replace(/^\/+/, "").toLowerCase(), { name, method, compressed, size, crc, localOffset });
@@ -98,9 +98,9 @@ export class ZipReader {
   read(path: string): Uint8Array {
     const e = this.entries.get(path.replace(/^\/+/, "").toLowerCase());
     if (!e) throw new MeshParseError(`The 3MF package is missing ${path}.`);
-    if (e.size > this.limits.maxEntryBytes) throw new MeshParseError(`${e.name} is too large to open here (${Math.round(e.size / 1048576)} MB).`);
+    if (e.size > this.limits.maxEntryBytes) throw new MeshParseError(`${e.name} is too large to open here (${Math.round(e.size / 1048576)} MB).`, "too-large");
     if (e.method === 8 && e.compressed > 0 && e.size / e.compressed > this.limits.maxRatio) throw new MeshParseError(`${e.name} has an implausible compression ratio — refusing to unpack it.`);
-    if (this.readBytes + e.size > this.limits.maxTotalBytes) throw new MeshParseError("This 3MF package unpacks to more data than can be opened here.");
+    if (this.readBytes + e.size > this.limits.maxTotalBytes) throw new MeshParseError("This 3MF package unpacks to more data than can be opened here.", "too-large");
     const dv = new DataView(this.bytes.buffer, this.bytes.byteOffset, this.bytes.byteLength);
     const lh = e.localOffset;
     if (lh + 30 > this.bytes.length || dv.getUint32(lh, true) !== 0x04034b50) throw new MeshParseError("This 3MF package is damaged.");
@@ -110,7 +110,7 @@ export class ZipReader {
     let out: Uint8Array;
     if (e.method === 0) out = raw.slice();
     else if (e.method === 8) out = inflateSync(raw, { out: new Uint8Array(e.size) });
-    else throw new MeshParseError(`${e.name} uses an unsupported compression method.`);
+    else throw new MeshParseError(`${e.name} uses an unsupported compression method.`, "unsupported-format");
     if (out.length !== e.size || crc32(out) !== e.crc) throw new MeshParseError(`${e.name} failed its integrity check (corrupt or tampered package).`);
     this.readBytes += e.size;
     return out;

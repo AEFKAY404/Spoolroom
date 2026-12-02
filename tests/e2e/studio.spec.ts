@@ -294,7 +294,11 @@ test.describe("Studio", () => {
     await page.waitForLoadState("networkidle");
     await page.route(/toolpath\.worker|worker/, () => new Promise(() => {}));
     await page.getByTestId("studio-file-input").setInputFiles({ name: "x.gcode", mimeType: "text/plain", buffer: real(CUBE) });
-    await expect(page.getByText("The 3D preview didn't start on this device")).toBeVisible({ timeout: 45_000 });
+    // A worker that never answers is a start failure (not a file problem), with a repair action.
+    const failure = page.getByTestId("processing-failure");
+    await expect(failure).toHaveAttribute("data-category", "worker-start", { timeout: 45_000 });
+    await expect(failure).toContainText("File processor couldn't start");
+    await expect(failure.getByTestId("repair-studio")).toBeVisible();
     await page.unroute(/toolpath\.worker|worker/);
     await page.getByRole("button", { name: "Retry" }).click();
     await expect(page.getByTestId("register-print")).toBeEnabled({ timeout: 60_000 });

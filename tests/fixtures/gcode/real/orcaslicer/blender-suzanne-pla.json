@@ -1,0 +1,15 @@
+{
+  "provenance": "real-slicer-ci",
+  "provenanceNote": "Sliced by OrcaSlicer 2.4.2 (OrcaWasm wasm-v2.4.2-patch29-multithreaded, the engine Spoolroom serves) in the Spoolroom CI container, Sovol SV06 settings from Spoolroom's Standard PLA preset.",
+  "slicer": "OrcaSlicer",
+  "printer": "Sovol SV06 (0.4 mm nozzle)",
+  "printProfile": "Spoolroom Standard (0.20 mm)",
+  "filamentProfile": "Spoolroom PLA",
+  "material": "PLA",
+  "diameterMm": 1.75,
+  "densityGcm3": 1.24,
+  "features": [
+    "organic mesh",
+    "open edges"
+  ]
+}

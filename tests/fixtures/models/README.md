@@ -10,3 +10,11 @@
 None of these were downloaded from model sites; they are generated so their exact
 dimensions are known. OrcaSlicer/Bambu-style 3MF (`p:path` components) and malformed or
 malicious packages are built inside the unit tests.
+
+## `realworld/` — real exporter output
+
+Written by `scripts/realworld/generate_cad_corpus.sh` with **Blender 4.0.2** (its STL exporter,
+binary and ASCII; Suzanne, whose open eyes make her a "needs repair" model) and **OpenSCAD
+2021.01** (a CAD bracket with holes and a fillet, binary and ASCII). `manifest.json` records
+each file's exporter, format, triangle count and size, read back from the written file; the
+import tests assert them exactly.

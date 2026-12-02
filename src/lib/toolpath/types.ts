@@ -126,7 +126,7 @@ export type ToolpathWorkerOut =
       thumbnail: { mime: string; base64: string } | null;
     }
   | { type: "cancelled"; jobId: number }
-  | { type: "error"; jobId: number; message: string };
+  | { type: "error"; jobId: number; message: string; category: import("@/lib/diagnostics/processing").ProcessingCategory; stage: string; detail?: string };
 
 export interface GeometryBudget {
   /** Maximum drawn extrusion segments. */

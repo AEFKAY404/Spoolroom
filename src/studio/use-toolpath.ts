@@ -5,6 +5,7 @@ import type { GcodeAnalysis } from "@/lib/gcode";
 import type { JobTimings } from "@/lib/toolpath/job";
 import type { GeometryBudget, LayerInfo, SegmentChunk, ToolpathSummary, ToolpathWorkerOut } from "@/lib/toolpath/types";
 import { remainingSeconds } from "@/lib/eta";
+import { type ProcessingFailure, workerStartFailure } from "@/lib/diagnostics/processing";
 
 const START_TIMEOUT_MS = 30_000;
 
@@ -48,7 +49,8 @@ export function useToolpath(handlers: ToolpathHandlers) {
   const [phase, setPhase] = useState<LoadPhase>("idle");
   const [progress, setProgress] = useState({ bytes: 0, total: 0, eta: null as number | null });
   const [result, setResult] = useState<ToolpathResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ProcessingFailure | null>(null);
+  const error = failure?.message ?? null;
   const [firstGeometryMs, setFirstGeometryMs] = useState<number | null>(null);
   const worker = useRef<Worker | null>(null);
   const metrics = useRef<LoadMetrics | null>(null);
@@ -78,7 +80,7 @@ export function useToolpath(handlers: ToolpathHandlers) {
       h.current.onReset();
       setPhase("loading");
       setResult(null);
-      setError(null);
+      setFailure(null);
       setFirstGeometryMs(null);
       setProgress({ bytes: 0, total: file.size, eta: null });
       const t0 = performance.now();
@@ -91,12 +93,14 @@ export function useToolpath(handlers: ToolpathHandlers) {
         if (job.current !== id) return;
         stop();
         pending.current = null;
-        setError("The 3D preview didn't start on this device. Choose the file again to retry.");
+        setFailure(workerStartFailure("worker-start", `no message from the preview worker within ${START_TIMEOUT_MS / 1000} s`));
         setPhase("error");
       }, START_TIMEOUT_MS);
+      let heard = false;
       w.onmessage = (e: MessageEvent<ToolpathWorkerOut>) => {
         const m = e.data;
         if (m.jobId !== id || job.current !== id) return; // stale
+        heard = true;
         if (watchdog.current) {
           clearTimeout(watchdog.current);
           watchdog.current = null;
@@ -126,17 +130,27 @@ export function useToolpath(handlers: ToolpathHandlers) {
           if (worker.current === w) worker.current = null;
         } else if (m.type === "error") {
           pending.current = null;
-          setError(m.message);
+          setFailure({ category: m.category, message: m.message, stage: m.stage, detail: m.detail });
           setPhase("error");
           w.terminate();
           if (worker.current === w) worker.current = null;
         }
       };
-      w.onerror = () => {
+      // Before the worker's first message, an error means its script never ran (blocked or
+      // failed to load): report that as a start failure, not as a problem with the file.
+      w.onerror = (ev: ErrorEvent | Event) => {
         if (job.current !== id) return;
         pending.current = null;
         stop();
-        setError("The 3D preview couldn't read this file.");
+        const detail = "message" in ev && ev.message ? `ErrorEvent: ${ev.message}` : `${ev.type} event without message (script blocked or failed to load)`;
+        setFailure(heard ? { category: "internal", stage: "processing", detail, message: "The 3D preview stopped unexpectedly. The technical details below can help us find out why." } : workerStartFailure("worker-start", detail));
+        setPhase("error");
+      };
+      w.onmessageerror = () => {
+        if (job.current !== id) return;
+        pending.current = null;
+        stop();
+        setFailure({ category: "internal", stage: "transferring", detail: "messageerror: geometry couldn't be transferred from the worker", message: "The preview geometry couldn't be handed to the 3D view. The technical details below can help us find out why." });
         setPhase("error");
       };
       w.postMessage({ type: "start", file, budget, nominalLayerHeight: layerHeight, jobId: id });
@@ -161,5 +175,5 @@ export function useToolpath(handlers: ToolpathHandlers) {
 
   const getMetrics = useCallback(() => (metrics.current ? { ...metrics.current } : null), []);
 
-  return { phase, progress, result, error, firstGeometryMs, start, cancel, getMetrics };
+  return { phase, progress, result, error, failure, firstGeometryMs, start, cancel, getMetrics };
 }

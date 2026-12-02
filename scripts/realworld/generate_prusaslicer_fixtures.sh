@@ -50,5 +50,9 @@ slice cylinder-petg-brim "Generic PETG @SOVOL" 1.27 "0.20mm QUALITY @SV06" "--br
 slice cylinder-vase-pla "Generic PLA @SOVOL" 1.24 "0.20mm QUALITY @SV06" "--spiral-vase --perimeters 1 --top-solid-layers 0 --fill-density 0% --center 110,110" '["spiral vase","no retractions"]' "$M/cylinder30x40.stl"
 slice multi-object-pla "Generic PLA @SOVOL" 1.24 "0.20mm QUALITY @SV06" "--fill-density 15% --merge" '["multiple objects","travel between objects"]' "$M/cube20.stl" "$M/cylinder30x40.stl" "$M/plate_60x40x3.stl"
 slice cylinder-pla-gyroid "Generic PLA @SOVOL" 1.24 "0.20mm QUALITY @SV06" "--fill-density 20% --fill-pattern gyroid --center 110,110" '["gyroid infill","curved perimeters"]' "$M/cylinder30x40.stl"
+# A real CAD part (OpenSCAD) and an organic Blender mesh with open edges (repair needed).
+CAD="$ROOT/tests/fixtures/models/realworld"
+slice cad-bracket-pla "Generic PLA @SOVOL" 1.24 "0.20mm QUALITY @SV06" "--fill-density 20% --center 110,110" '["CAD part","holes","fillet"]' "$CAD/openscad-bracket-binary.stl"
+slice blender-suzanne-pla-supports "Generic PLA @SOVOL" 1.24 "0.20mm QUALITY @SV06" "--support-material --support-material-auto --fill-density 15% --center 110,110" '["organic mesh","open edges","supports"]' "$CAD/blender-suzanne-subsurf2-binary.stl"
 slice plate-tpu "Generic FLEX @SOVOL" 1.21 "0.20mm QUALITY @SV06" "--fill-density 20% --center 110,110" '["TPU","flexible filament"]' "$M/plate_60x40x3.stl"
 rm -rf "$WORK"

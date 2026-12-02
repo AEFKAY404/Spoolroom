@@ -5,21 +5,67 @@ import type { ParseResult } from "./types";
  * convention, and offers an explicit unit correction afterwards. Facet normals in the file
  * are ignored (often wrong); winding defines orientation.
  */
-export class MeshParseError extends Error {}
+export class MeshParseError extends Error {
+  /** What kind of problem this is (src/lib/diagnostics/processing.ts). */
+  readonly category: "invalid-file" | "unsupported-format" | "too-large";
+  constructor(message: string, category: "invalid-file" | "unsupported-format" | "too-large" = "invalid-file") {
+    super(message);
+    this.name = "MeshParseError";
+    this.category = category;
+  }
+}
 
 const enc = new TextDecoder("latin1");
 
+/** Skips a UTF-8 byte-order mark (some Windows tools write one before "solid"). */
+function textStart(bytes: Uint8Array) {
+  return bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? 3 : 0;
+}
+
+/**
+ * Binary or ASCII, decided by the file's structure, never by the header text alone:
+ *  1. an exact size match (84 + 50 × declared triangles) is binary — many binary exporters
+ *     (SolidWorks, some Blender versions) start the 80-byte header with "solid";
+ *  2. otherwise it's ASCII only if it is text that starts with "solid" (any case, after an
+ *     optional BOM and whitespace) AND has ASCII facet/vertex structure near the start;
+ *  3. anything else is treated as binary (with a declared/actual count mismatch reported).
+ */
 export function isBinaryStl(bytes: Uint8Array): boolean {
-  if (bytes.byteLength < 84) return false;
-  const n = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(80, true);
-  if (84 + n * 50 === bytes.byteLength) return true;
-  // Some exporters write "solid" into binary headers; the size check above is authoritative.
-  const head = enc.decode(bytes.subarray(0, Math.min(512, bytes.byteLength))).trimStart();
-  return !(head.startsWith("solid") && /facet|endsolid/.test(enc.decode(bytes.subarray(0, Math.min(4096, bytes.byteLength)))));
+  if (bytes.byteLength >= 84) {
+    const n = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(80, true);
+    if (84 + n * 50 === bytes.byteLength) return true;
+  }
+  return !looksLikeAsciiStl(bytes) && bytes.byteLength >= 84;
+}
+
+/**
+ * Binary triangle data (IEEE floats plus a 16-bit attribute per triangle, usually 0) is never
+ * almost entirely printable text; a text file is. Checks the bytes after the 84-byte header.
+ */
+function bodyIsText(bytes: Uint8Array): boolean {
+  const body = bytes.subarray(84, Math.min(bytes.byteLength, 84 + 4096));
+  if (body.length < 50) return false;
+  let printable = 0;
+  for (const b of body) if ((b >= 0x20 && b < 0x7f) || b === 0x09 || b === 0x0a || b === 0x0d) printable++;
+  return printable / body.length > 0.97;
+}
+
+export function looksLikeAsciiStl(bytes: Uint8Array): boolean {
+  const start = textStart(bytes);
+  const head = enc.decode(bytes.subarray(start, Math.min(start + 65536, bytes.byteLength)));
+  if (!/^\s*solid\b/i.test(head)) return false;
+  // Text, not binary floats: no NUL bytes in the first kilobyte.
+  if (bytes.subarray(start, Math.min(start + 1024, bytes.byteLength)).includes(0)) return false;
+  return /\b(facet|vertex|endsolid)\b/i.test(head);
 }
 
 export function parseStl(bytes: Uint8Array, name: string): ParseResult {
-  return isBinaryStl(bytes) ? parseBinary(bytes, name) : parseAscii(bytes, name);
+  if (!isBinaryStl(bytes)) return parseAscii(bytes, name);
+  const exact = 84 + new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(80, true) * 50 === bytes.byteLength;
+  // Not an exact binary layout and not ASCII STL: only accept it as a (truncated or padded)
+  // binary STL if its body is binary data, never by reading text as floats.
+  if (!exact && bodyIsText(bytes)) throw new MeshParseError("This doesn't look like an STL file (neither binary nor ASCII STL).");
+  return parseBinary(bytes, name);
 }
 
 function parseBinary(bytes: Uint8Array, name: string): ParseResult {
@@ -43,9 +89,9 @@ function parseBinary(bytes: Uint8Array, name: string): ParseResult {
 }
 
 function parseAscii(bytes: Uint8Array, name: string): ParseResult {
-  const text = enc.decode(bytes);
+  const text = enc.decode(bytes.subarray(textStart(bytes)));
   if (!/^\s*solid/i.test(text)) throw new MeshParseError("This doesn't look like an STL file (neither binary nor ASCII STL).");
-  const re = /vertex\s+([-+\d.eE]+)\s+([-+\d.eE]+)\s+([-+\d.eE]+)/g;
+  const re = /vertex\s+([-+\d.eE]+)\s+([-+\d.eE]+)\s+([-+\d.eE]+)/gi;
   const vals: number[] = [];
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) vals.push(+m[1], +m[2], +m[3]);
