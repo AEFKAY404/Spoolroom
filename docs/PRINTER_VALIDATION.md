@@ -70,11 +70,40 @@ If anything else happens, stop and report it.
 Until a printer + material has passed these stages, Studio:
 - slices and previews any plate;
 - compares slices and registers prints;
-- **doesn't offer an ordinary printer-ready download**. The download button is locked, with
-  an explanation.
+- offers the generated G-code only as an **experimental download**
+  (`src/lib/slicing/export.ts`).
 
-The only downloads offered are the reviewed validation prints. In Studio → Prepare → Print
-settings → **Physical validation**:
+**Experimental download.** After a successful slice, **Download G-code (experimental)** in
+Preview opens a confirmation. It shows:
+- printer profile and material;
+- nozzle and bed temperatures, and the highest commanded in the file;
+- estimated time and filament;
+- layer count and model size;
+- the validation status, and every warning from the automatic checks and the engine.
+
+You must tick an acknowledgement before the file is saved. The acknowledgement says you'll
+review the file and supervise the print. **It isn't a validation**, and it changes nothing in
+`PROFILE_VALIDATION`.
+
+Each download is:
+- named after the model (`Bracket.gcode`) or the plate (`Bracket and 2 more.gcode`);
+- saved on your device: exactly the bytes Preview shows, nothing uploaded or stored;
+- free of accounting: no reservation, job, spool or ledger change. Register the print
+  separately.
+
+**Hard blocks** apply to every download, validated profile or not. A file that fails any
+automatic check can't be downloaded, and Studio lists the failed checks with what to change.
+That covers:
+- no homing or heating before extrusion;
+- temperatures above the printer's limits;
+- moves or printed lines outside the machine;
+- firmware-changing or safety-overriding commands (`M500`–`M502`, `M303`, `M302`, `M211`, …);
+- tool changes on a single extruder;
+- invalid numbers in coordinates or temperatures;
+- corrupted or truncated output;
+- an out-of-date slice.
+
+**Validation prints.** In Studio → Prepare → Print settings → **Physical validation**:
 
 1. **Load** stage 1 (first-layer patch) or stage 2 (20 mm cube). This replaces the plate with
    the reviewed model, served by Spoolroom (`public/validation/`), and sets the reviewed SV06
@@ -84,7 +113,7 @@ settings → **Physical validation**:
    - every setting equals the reviewed one. Filament diameter and density may differ: they
      come from your spool.
 
-   Change anything and it's an ordinary, locked slice again.
+   Change anything and it's an ordinary (experimental) slice again.
 3. **Review the inspection sheet**, tick that you've checked it and will supervise the print,
    then download: `spoolroom-validation-<stage>-…_sv06-pla_<settings hash>.gcode`.
 4. **Print it yourself** from the printer's SD card or your usual sender. Spoolroom never
@@ -92,9 +121,9 @@ settings → **Physical validation**:
 
 The logic is in `src/lib/slicing/validation.ts`. Its `PROFILE_VALIDATION` table is changed only
 when you report passed supervised results:
-- after **stages 1 and 2 pass**, `sovol-sv06:PLA` becomes `initially-validated`, which unlocks
-  ordinary download for SV06 + PLA only;
-- every other material and printer stays locked and Experimental until it has its own results.
+- after **stages 1 and 2 pass**, `sovol-sv06:PLA` becomes `initially-validated`. Downloads for
+  SV06 + PLA then skip the experimental confirmation; the hard blocks still apply;
+- every other material and printer stays Experimental until it has its own results.
 
 ### Inspection sheets: stages 1 and 2
 

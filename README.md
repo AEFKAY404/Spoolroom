@@ -118,9 +118,14 @@ Details: [docs/SLICER_ARCHITECTURE.md](docs/SLICER_ARCHITECTURE.md) ·
 
 > **Experimental:** Spoolroom-generated G-code hasn't yet passed physical validation on an
 > SV06 ([docs/PRINTER_VALIDATION.md](docs/PRINTER_VALIDATION.md)). You can slice, preview,
-> compare and register. Ordinary printer-ready download is locked until supervised test
-> prints pass. Meanwhile Studio offers two reviewed **validation prints** (a first-layer patch
-> and a 20 mm cube), each with an inspection sheet.
+> compare and register.
+>
+> Downloading G-code is **experimental**. You confirm the print's facts and acknowledge it's
+> unvalidated before each download. Files that fail the automatic safety checks can't be
+> downloaded.
+>
+> Studio also offers two reviewed **validation prints** (a first-layer patch and a 20 mm
+> cube), each with an inspection sheet.
 
 ## Getting started (local development)
 
@@ -230,8 +235,9 @@ Full guide: [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md).
 ## Known limitations
 
 - **Slicing:**
-  - it hasn't been physically validated, so printer-ready download is locked; only the
-    validation prints can be downloaded;
+  - it hasn't been physically validated, so G-code downloads are experimental and need an
+    explicit acknowledgement; automatic checks block unsafe output but can't prove a file is
+    safe for your printer;
   - it's available for the original SV06 only;
   - it's verified only in desktop Chromium.
 - **Phones and tablets** can't slice. They can prepare models, view G-code and register prints.

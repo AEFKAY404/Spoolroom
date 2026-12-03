@@ -93,6 +93,8 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   const index = useRef(new PlaybackIndex());
   const budgetRef = useRef<DeviceBudget | null>(null);
   const metricsRef = useRef<(() => LoadMetrics | null) | null>(null);
+  /** What Preview is showing: the SHA-256 its worker computed over the displayed file. */
+  const previewRef = useRef<{ sha256: string; bytes: number; fileName: string } | null>(null);
   const [budget, setBudget] = useState<DeviceBudget | null>(null);
   const [glError, setGlError] = useState<string | null>(null);
   const [lost, setLost] = useState(false);
@@ -191,7 +193,7 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
     });
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     const w = window as unknown as { __spoolroomStudio?: unknown };
-    w.__spoolroomStudio = { engine, index: index.current, metrics: () => metricsRef.current?.() ?? null };
+    w.__spoolroomStudio = { engine, index: index.current, metrics: () => metricsRef.current?.() ?? null, preview: () => previewRef.current };
     // Only re-render when a shown number actually changed (idle Studio stays idle).
     const statsTimer = setInterval(() => {
       const next = engine.stats();
@@ -238,7 +240,8 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   });
   useEffect(() => {
     metricsRef.current = tp.getMetrics;
-  }, [tp.getMetrics]);
+    previewRef.current = tp.result ? { sha256: tp.result.sha256, bytes: tp.result.bytes, fileName: tp.result.fileName } : null;
+  }, [tp.getMetrics, tp.result]);
   // Diagnostics: Alt+Shift+D (e.code, so it works with any keyboard layout and on macOS Option).
   useEffect(() => {
     const k = (e: KeyboardEvent) => {

@@ -1,10 +1,11 @@
 /**
- * Physical-validation gate for generated G-code (docs/PRINTER_VALIDATION.md).
+ * Physical-validation status of printer profiles, and the reviewed validation prints
+ * (docs/PRINTER_VALIDATION.md).
  *
- * Until a printer profile + material has passed supervised test prints, Spoolroom doesn't
- * offer its generated G-code as an ordinary printer-ready download. The only exports allowed
- * are the reviewed validation prints: an exact reviewed model with exactly the reviewed
- * settings. Slicing, preview, comparison and registration stay available.
+ * Until a printer profile + material has passed supervised test prints, its G-code downloads
+ * are experimental: allowed only after an explicit acknowledgement, which is never a
+ * validation (src/lib/slicing/export.ts). The reviewed validation prints — an exact reviewed
+ * model with exactly the reviewed settings — have their own inspection-sheet flow.
  *
  * Changing a status here is a release decision. It is made only after the owner reports the
  * supervised results, and is recorded in docs/PRINTER_VALIDATION.md.

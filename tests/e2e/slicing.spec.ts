@@ -79,10 +79,12 @@ test.describe("local slicing", () => {
     // Slicing changed nothing in the books.
     expect(await books("Slicer Flat")).toEqual(before);
 
-    // Printer-ready download is locked until physical validation. This plate is exactly the
-    // reviewed 20 mm cube with the reviewed settings, so it's offered as validation print 2 —
-    // only after the inspection sheet is acknowledged.
-    await expect(page.getByTestId("download-gcode")).toHaveCount(0);
+    // The profile isn't physically validated: the ordinary download is experimental (with a
+    // confirmation; tests/e2e/gcode-export.spec.ts). This plate is exactly the reviewed 20 mm
+    // cube with the reviewed settings, so it's also offered as validation print 2 — only after
+    // the inspection sheet is acknowledged.
+    await expect(page.getByTestId("download-gcode")).toContainText("experimental");
+    await expect(page.getByTestId("download-gcode")).toBeEnabled();
     await expect(page.getByTestId("validation-export")).toContainText("Validation print 2");
     await page.getByTestId("validation-review").click();
     await expect(page.getByTestId("validation-sheet")).toContainText("M420 S1");
@@ -107,10 +109,10 @@ test.describe("local slicing", () => {
     const cmp = page.getByTestId("slice-compare");
     await expect(cmp).toContainText("Infill density 15% → 30%");
     await expect(cmp).toContainText(/Filament\s*[\d.]+ g → [\d.]+ g \(\+\d+%\)/);
-    // Not a reviewed validation print: preview, compare and register, but no printer-ready download.
+    // Not a reviewed validation print: no validation export, but the experimental download is offered.
     await expect(page.getByTestId("validation-export")).toHaveCount(0);
-    await expect(page.getByTestId("download-gcode")).toBeDisabled();
-    await expect(page.getByTestId("download-locked")).toBeVisible();
+    await expect(page.getByTestId("download-gcode")).toBeEnabled();
+    await expect(page.getByTestId("export-status")).toContainText("Experimental");
 
     // Moving the object outdates the result too; download and registration are then blocked.
     await page.getByTestId("back-to-prepare").click();
@@ -122,6 +124,7 @@ test.describe("local slicing", () => {
     await page.getByRole("tab", { name: "Preview" }).click();
     await expect(page.getByTestId("result-outdated")).toBeVisible();
     await expect(page.getByTestId("download-gcode")).toBeDisabled();
+    await expect(page.getByTestId("download-blocked")).toContainText("Slice again");
     await page.getByRole("tab", { name: "Prepare" }).click();
     await sliceAndWait(page);
 
@@ -197,7 +200,7 @@ test.describe("local slicing", () => {
     await gotoStudio(page, "/studio?mode=prepare");
     await expect.poll(() => page.evaluate(() => crossOriginIsolated)).toBe(true);
     await page.getByTestId("prep-tab-print").click();
-    await expect(page.getByTestId("validation-prints")).toContainText("printer-ready download is locked");
+    await expect(page.getByTestId("validation-prints")).toContainText("downloads are experimental");
     await page.getByTestId("set-infillDensity").fill("40"); // a customisation the stage must replace
     await page.getByTestId("set-infillDensity").press("Enter");
     await page.getByTestId("validation-load-first-layer").click();
@@ -212,14 +215,14 @@ test.describe("local slicing", () => {
     const gcode = readFileSync((await dl.path())!, "utf8");
     expect(gcode).toMatch(/^M420 S1/m);
     expect(gcode).not.toMatch(/^M50[0-2]\b/m);
-    // Changing anything turns it back into an ordinary (locked) slice.
+    // Changing anything turns it back into an ordinary (experimental) slice.
     await page.getByTestId("back-to-prepare").click();
     await page.getByTestId("prep-tab-print").click();
     await page.getByTestId("set-infillDensity").fill("25");
     await page.getByTestId("set-infillDensity").press("Enter");
     await sliceAndWait(page);
     await expect(page.getByTestId("validation-export")).toHaveCount(0);
-    await expect(page.getByTestId("download-gcode")).toBeDisabled();
+    await expect(page.getByTestId("download-gcode")).toContainText("experimental");
     expect(await books("Validator Flat")).toEqual(before);
   });
 

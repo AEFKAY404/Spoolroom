@@ -48,6 +48,14 @@ const FORBIDDEN: Record<string, string> = {
 
 const TOL = 0.5; // mm
 
+/** Parameters that must be finite numbers, per command. */
+const NUMERIC_PARAMS: Record<string, string[]> = {
+  G0: ["X", "Y", "Z", "E", "F"], G1: ["X", "Y", "Z", "E", "F"], G2: ["X", "Y", "Z", "E", "F", "I", "J", "R"], G3: ["X", "Y", "Z", "E", "F", "I", "J", "R"],
+  G92: ["X", "Y", "Z", "E"], M104: ["S"], M109: ["S", "R"], M140: ["S"], M190: ["S", "R"], M106: ["S"], M220: ["S"], M221: ["S"],
+};
+/** NUL and other C0 controls except tab/CR, and U+FFFD (bytes that weren't valid text). */
+const CORRUPT = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFD]/;
+
 export function validateGeneratedGcode(text: string, printer: SlicingPrinterProfile, settings: PrintSettings): GcodeValidation {
   const commands: Record<string, number> = {};
   let abs = true;
@@ -73,11 +81,21 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
   let heatersOffAt = -1, bedOffAt = -1;
   let m600 = 0;
   let lines = 0;
+  // Integrity: control characters or decoding replacement characters mean corrupted output;
+  // a non-numeric value where a coordinate, feed rate or temperature belongs is an invalid
+  // coordinate or setting (and would slip past range checks, since NaN compares false).
+  let corruptLines = 0;
+  let invalidNumbers = 0;
+  let firstInvalid = "";
+  let execStart = false, execEnd = false;
 
   const src = text.split("\n");
   for (let li = 0; li < src.length; li++) {
     const raw = src[li];
     lines++;
+    if (CORRUPT.test(raw)) corruptLines++;
+    if (raw.startsWith("; EXECUTABLE_BLOCK_START")) execStart = true;
+    else if (raw.startsWith("; EXECUTABLE_BLOCK_END")) execEnd = true;
     if (raw.startsWith(";LAYER_CHANGE")) {
       printing = true;
       continue;
@@ -105,6 +123,16 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
       const p = parts.find((q) => q[0]?.toUpperCase() === k);
       return p ? Number(p.slice(1)) : undefined;
     };
+    if (NUMERIC_PARAMS[cmd]) {
+      for (const q of parts.slice(1)) {
+        if (!NUMERIC_PARAMS[cmd].includes(q[0]?.toUpperCase())) continue;
+        const v = q.slice(1);
+        if (v === "" || !Number.isFinite(Number(v))) {
+          invalidNumbers++;
+          firstInvalid ||= `line ${li + 1}: ${line.slice(0, 60)}`;
+        }
+      }
+    }
     switch (cmd) {
       case "G90": abs = true; break;
       case "G91": abs = false; break;
@@ -187,6 +215,10 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
   add("unknown", "Only reviewed commands", unknown.size === 0 ? "pass" : "warn", unknown.size === 0 ? "Every command is one the SV06 profile is known to use." : `Not reviewed: ${[...unknown].map(([c, k]) => `${c} ×${k}`).join(", ")}.`);
   const off = heatersOffAt > lastExtrudeLine && bedOffAt > lastExtrudeLine;
   add("end", "Heaters off at the end", off ? "pass" : "warn", off ? "Nozzle and bed are turned off after the last extrusion." : "The end G-code doesn't turn both heaters off after printing.");
+  add("integrity", "Output intact", corruptLines === 0 && (!execStart || execEnd) ? "pass" : "fail",
+    corruptLines ? `${corruptLines} line(s) contain control or undecodable characters: the output is corrupted.` : execStart && !execEnd ? "The G-code ends before the slicer's end-of-file marker: the output is truncated." : "The file is complete text with the slicer's end-of-file marker.");
+  add("numbers", "Valid coordinates and values", invalidNumbers === 0 ? "pass" : "fail",
+    invalidNumbers ? `${invalidNumbers} value(s) aren't valid numbers (first: ${firstInvalid}).` : "Every coordinate, feed rate and temperature is a valid number.");
   add("filament", "Extrudes filament", extruded > 0 ? "pass" : "fail", `${(extruded / 1000).toFixed(2)} m of filament commanded (relative E).`);
 
   return {

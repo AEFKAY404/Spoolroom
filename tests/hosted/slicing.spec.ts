@@ -172,7 +172,7 @@ test("H4. lazy: filament, G-code viewing, preparing and settings never download 
   await page.context().close();
 });
 
-test("H5. slice, preview, locked export, re-slice + compare, cancel; private; no accounting", async ({ browser }) => {
+test("H5. slice, preview, experimental export (confirmed, exact bytes), re-slice + compare, cancel; private; no accounting", async ({ browser }) => {
   test.skip(!ENGINE_ON, DEFERRED);
   test.setTimeout(900_000);
   const before = await books();
@@ -185,8 +185,17 @@ test("H5. slice, preview, locked export, re-slice + compare, cancel; private; no
   await sliceAndWait(page);
   await expect(page.getByTestId("studio")).toHaveAttribute("data-mode", "preview");
   await expect(page.getByTestId("result-checks-toggle")).toContainText(/All \d+ checks passed/);
-  await expect(page.getByTestId("download-gcode")).toBeDisabled();
-  await expect(page.getByTestId("download-locked")).toBeVisible();
+  // Experimental export: confirmation with the unvalidated status, then exactly the bytes Preview shows.
+  await expect(page.getByTestId("download-gcode")).toContainText("experimental");
+  await expect(page.getByTestId("studio")).toHaveAttribute("data-phase", "ready", { timeout: 60_000 });
+  const shown = await page.evaluate(() => (window as unknown as { __spoolroomStudio: { preview(): { sha256: string } | null } }).__spoolroomStudio.preview());
+  await page.getByTestId("download-gcode").click();
+  await expect(page.getByTestId("export-validation")).toHaveText("Not physically validated on the Sovol SV06 with PLA");
+  await expect(page.getByTestId("export-confirm")).toBeDisabled();
+  await page.getByTestId("export-ack").check();
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-confirm").click()]);
+  expect(dl.suggestedFilename()).toBe("cube20-binary.gcode");
+  expect(createHash("sha256").update(readFileSync((await dl.path())!)).digest("hex")).toBe(shown!.sha256);
   await page.getByTestId("back-to-prepare").click();
   await page.getByTestId("prep-tab-print").click();
   await setInfill(page, 30);

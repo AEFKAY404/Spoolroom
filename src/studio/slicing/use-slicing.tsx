@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { AlertTriangle, CheckCircle2, ChevronDown, CircleSlash, ClipboardCheck, Download, FlaskConical, Loader2, Lock, RotateCcw, Scissors, Search, XCircle } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { cn } from "@/components/ui/cn";
@@ -14,7 +15,8 @@ import { defaultSettings, MATERIAL_PRESETS, matchSlicingPrinter, materialFromNam
 import { FIELDS, SECTIONS, SETTINGS_VERSION, type Field, type MaterialType, type PrintSettings, type SettingId } from "@/lib/slicing/settings/schema";
 import { validateSettings, type SettingIssue } from "@/lib/slicing/settings/validate";
 import { buildSliceConfig, type SliceConfig } from "@/lib/slicing/slice-config";
-import { exportUnlocked, VALIDATION_STAGES, validationFileName, validationStageFor, type ValidationStage } from "@/lib/slicing/validation";
+import { exportUnlocked, VALIDATION_STAGES, validationFileName, validationStageFor, validationStatus, type ValidationStage } from "@/lib/slicing/validation";
+import { exportDecision, exportFileName, type ExportDecision } from "@/lib/slicing/export";
 import type { ToolpathSummary } from "@/lib/toolpath/types";
 import type { DeviceBudget } from "../budget";
 import { meshBudgetFor } from "../prepare/budget";
@@ -94,6 +96,10 @@ export interface GeneratedSlice {
   quality: QualityPresetId;
   /** The reviewed validation print this slice is, if it's exactly one (src/lib/slicing/validation.ts). */
   stage: ValidationStage | null;
+  /** The visible objects' names when it was sliced (the download's file name). */
+  names: string[];
+  /** Overall size of the sliced objects on the plate, mm (X, Y, Z). */
+  plateSizeMm: [number, number, number] | null;
 }
 
 const fmtBytes = (b: number) => `${(b / 1048576).toFixed(1)} MB`;
@@ -264,7 +270,16 @@ export function useSlicing({ store, snap, printer, spool, spools, setSpoolId, bu
       }]);
       const plate = store ? visible.map((m) => ({ sha256: store.assets.get(m.assetId)?.sha256 ?? "", scale: m.transform.scale, rotationDeg: m.transform.rotationDeg })) : [];
       const stage = validationStageFor(plate, settings, prefs.quality, match.profile.id);
-      setGenerated({ file, signature, result: meta, validation, summaryId: id, settings, quality: prefs.quality, stage });
+      let plateSizeMm: GeneratedSlice["plateSizeMm"] = null;
+      if (store && visible.length) {
+        const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+        for (const m of visible) {
+          const b = store.boundsOf(m);
+          for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], b.min[k]); hi[k] = Math.max(hi[k], b.max[k]); }
+        }
+        plateSizeMm = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]];
+      }
+      setGenerated({ file, signature, result: meta, validation, summaryId: id, settings, quality: prefs.quality, stage, names: visible.map((m) => m.name), plateSizeMm });
       onGenerated(file);
     } catch (e) {
       const err = e as Error;
@@ -272,19 +287,30 @@ export function useSlicing({ store, snap, printer, spool, spools, setSpoolId, bu
     }
   };
 
-  // Printer-ready export: only once this printer + material has passed physical validation;
-  // until then, only the reviewed validation prints (docs/PRINTER_VALIDATION.md).
+  // Export (src/lib/slicing/export.ts): blocked by any failed safety check or an outdated
+  // slice; a plain download for physically validated profiles; otherwise experimental, after
+  // a confirmation. The bytes are exactly the generated file shown in Preview, saved locally:
+  // nothing is uploaded, and no reservation, job, spool or ledger entry is touched.
   const unlocked = exportUnlocked(match.profile?.id, settings.materialType);
-  const download = () => {
+  const decision: ExportDecision | null = generated
+    ? exportDecision(validationStatus(match.profile?.id, generated.settings.materialType), generated.validation, { outdated, engineWarnings: generated.result.warnings })
+    : null;
+  const save = (name: string) => {
     if (!generated) return;
-    const genUnlocked = exportUnlocked(match.profile?.id, generated.settings.materialType);
-    if (!genUnlocked && !generated.stage) return;
     const url = URL.createObjectURL(generated.file);
     const a = document.createElement("a");
     a.href = url;
-    a.download = genUnlocked ? generated.file.name : validationFileName(generated.stage!, generated.result.settingsHash);
+    a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
+  };
+  const download = () => {
+    if (!generated || !decision || decision.kind === "blocked") return;
+    save(exportFileName(generated.names));
+  };
+  const downloadValidation = () => {
+    if (!generated?.stage || !decision || decision.kind === "blocked") return;
+    save(validationFileName(generated.stage, generated.result.settingsHash));
   };
 
   // A validation print: the reviewed model alone on the plate, with exactly the reviewed settings.
@@ -346,7 +372,7 @@ export function useSlicing({ store, snap, printer, spool, spools, setSpoolId, bu
   const resultPanel: ReactNode = showingGenerated && generated ? (
     <ResultPanel
       g={generated} outdated={outdated} current={current} previous={previous} spool={spool} analysis={previewAnalysis}
-      download={download} reslice={slice} canSlice={canSlice} back={onBackToPrepare} unlocked={exportUnlocked(match.profile?.id, generated.settings.materialType)}
+      download={download} downloadValidation={downloadValidation} decision={decision!} printerName={match.profile?.name ?? printer.name} reslice={slice} canSlice={canSlice} back={onBackToPrepare} unlocked={exportUnlocked(match.profile?.id, generated.settings.materialType)}
       register={(status) => onRegister(status, buildSliceConfig(generated.settings, generated.quality, generated.result.engine, match.profile?.id ?? printer.name))}
     />
   ) : null;
@@ -450,7 +476,7 @@ function SettingsPanel(p: {
         <section className="border-b border-line px-4 py-3" data-testid="validation-prints">
           <h4 className="flex items-center gap-1.5 font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase"><ClipboardCheck size={12} /> Physical validation</h4>
           <p className="mt-1.5 text-[12px] text-muted">
-            Nothing sliced here has been test-printed on a {p.match.profile.name} yet, so printer-ready download is locked. Start with these reviewed prints (PLA, supervised):
+            Nothing sliced here has been test-printed on a {p.match.profile.name} yet, so its G-code downloads are experimental. Start with these reviewed prints (PLA, supervised) to validate the profile:
           </p>
           <div className="mt-2 flex flex-col gap-1.5">
             {VALIDATION_STAGES.filter((s) => s.printerId === p.match.profile!.id).map((s) => (
@@ -609,11 +635,14 @@ function NumInput({ id, value, field, disabled, onCommit }: { id: string; value:
 
 // ---- Result panel -------------------------------------------------------------------------
 
-function ResultPanel({ g, outdated, current, previous, spool, analysis, download, reslice, canSlice, back, register, unlocked }: {
+function ResultPanel({ g, outdated, current, previous, spool, analysis, download, downloadValidation, decision, printerName, reslice, canSlice, back, register, unlocked }: {
   g: GeneratedSlice; outdated: boolean; current: SliceSummary | null; previous: SliceSummary | null; spool: StudioSpool | null; analysis: GcodeAnalysis | null;
-  download: () => void; reslice: () => void; canSlice: boolean; back: () => void; register: (s: "queued" | "completed") => void; unlocked: boolean;
+  download: () => void; downloadValidation: () => void; decision: ExportDecision; printerName: string;
+  reslice: () => void; canSlice: boolean; back: () => void; register: (s: "queued" | "completed") => void; unlocked: boolean;
 }) {
   const [checksOpen, setChecksOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [saved, setSaved] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [ack, setAck] = useState(false);
   const v = g.validation;
@@ -623,16 +652,41 @@ function ResultPanel({ g, outdated, current, previous, spool, analysis, download
   const after = estMg !== null && spool ? spool.availableMg - estMg : null;
   const cmp = current && previous ? compareSummaries(previous, current) : null;
   const btn = "inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-[12.5px] font-medium hover:bg-surface-2 disabled:opacity-40";
+  const blocked = decision.kind === "blocked";
+  const experimental = decision.kind === "experimental";
+  const fileName = exportFileName(g.names);
+  const onDownload = () => {
+    if (blocked) return;
+    if (experimental) return setConfirmOpen(true);
+    download();
+    setSaved((n) => n + 1);
+  };
   return (
     <div className="border-b border-line" data-testid="slice-result">
       <div className="px-4 py-3">
         <div className="flex items-center justify-between">
           <h3 className="font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">Generated G-code</h3>
-          <span className="inline-flex items-center gap-1 rounded-full border border-warn/50 px-2 py-0.5 text-[10.5px] font-medium text-warn"><FlaskConical size={11} /> Experimental</span>
+          {unlocked
+            ? <span className="inline-flex items-center gap-1 rounded-full border border-ok/50 px-2 py-0.5 text-[10.5px] font-medium text-ok" data-testid="export-status"><CheckCircle2 size={11} /> Validated profile</span>
+            : <span className="inline-flex items-center gap-1 rounded-full border border-warn/50 px-2 py-0.5 text-[10.5px] font-medium text-warn" data-testid="export-status"><FlaskConical size={11} /> Experimental</span>}
         </div>
-        <p className="mt-1.5 text-[12px] text-muted">Sliced on this device by {g.result.engine.name} {g.result.engine.version} in {(g.result.timings.totalMs / 1000).toFixed(1)} s. Not yet validated on a real printer — check it before printing (docs/PRINTER_VALIDATION.md).</p>
+        <button type="button" onClick={onDownload} disabled={blocked}
+          className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-accent text-[13.5px] font-semibold text-accent-ink disabled:opacity-40" data-testid="download-gcode"
+          title={blocked ? "Download blocked — see why below" : `Save ${fileName} to this device`}>
+          {blocked ? <Lock size={15} /> : <Download size={15} />} Download G-code{experimental ? " (experimental)" : ""}
+        </button>
+        <p className="mt-1 truncate text-center font-mono text-[10.5px] text-faint" data-testid="download-filename">{fileName} · {fmtBytes(g.file.size)}</p>
+        {saved > 0 && <p className="mt-1 text-center text-[11.5px] text-muted" role="status" data-testid="download-saved">Saved to this device{saved > 1 ? ` (${saved}×)` : ""}. Nothing was reserved or recorded.</p>}
+        {blocked && (
+          <div className="mt-2 rounded-lg border border-danger/40 bg-danger/5 px-2.5 py-2 text-[12px]" role="alert" data-testid="download-blocked">
+            <p className="font-medium text-danger">Download blocked</p>
+            <ul className="mt-1 list-disc pl-4 text-ink">{decision.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+          </div>
+        )}
+        <p className="mt-2 text-[12px] text-muted">Sliced on this device by {g.result.engine.name} {g.result.engine.version} in {(g.result.timings.totalMs / 1000).toFixed(1)} s.{unlocked ? "" : ` Not yet validated on a real ${printerName} — review it before printing.`}</p>
         <p className="mt-1 font-mono text-[10.5px] text-faint" title="Identifies the engine build, printer profile and every setting (not the model)" data-testid="result-settings-hash">{g.result.engine.build} · settings {g.result.settingsHash.slice(0, 12)}</p>
         {outdated && <p className="mt-2 rounded-lg border border-warn/50 bg-warn/5 px-2.5 py-1.5 text-[12px] text-warn" role="alert" data-testid="result-outdated">Out of date: the plate or settings changed after this slice. Slice again before downloading or registering.</p>}
+        {outdated && <button type="button" className={cn(btn, "mt-2")} onClick={reslice} disabled={!canSlice}><Scissors size={14} /> Slice again</button>}
 
         <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12.5px]">
           <dt className="text-muted">Filament</dt><dd className="num text-right font-medium" data-testid="result-weight">{estMg !== null ? g1(estMg) : analysis ? "—" : "analysing…"}</dd>
@@ -690,7 +744,7 @@ function ResultPanel({ g, outdated, current, previous, spool, analysis, download
           <h4 className="flex items-center gap-1.5 font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase"><ClipboardCheck size={12} /> Validation print {g.stage.n}: {g.stage.title}</h4>
           <p className="mt-1.5 text-[12px] text-muted">This is a reviewed test file, for a supervised print that checks the profile. It isn&apos;t a validated, printer-ready file.</p>
           {!sheetOpen ? (
-            <button type="button" className={cn(btn, "mt-2")} onClick={() => setSheetOpen(true)} disabled={outdated || v.blocking} data-testid="validation-review">Review inspection sheet</button>
+            <button type="button" className={cn(btn, "mt-2")} onClick={() => setSheetOpen(true)} disabled={blocked} data-testid="validation-review">Review inspection sheet</button>
           ) : (
             <div className="mt-2 text-[12px]" data-testid="validation-sheet">
               {([["Before printing", g.stage.sheet.before], ["While it prints", g.stage.sheet.during], ["It passes when", g.stage.sheet.pass]] as const).map(([h, items]) => (
@@ -703,29 +757,86 @@ function ResultPanel({ g, outdated, current, previous, spool, analysis, download
                 <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} className="mt-0.5 size-4 accent-[var(--accent)]" data-testid="validation-ack" />
                 <span>I&apos;ve checked the list above. I&apos;ll start this print myself, stay with it, and stop it if anything looks wrong.</span>
               </label>
-              <button type="button" className={cn(btn, "mt-2")} onClick={download} disabled={!ack || outdated || v.blocking} data-testid="download-validation"><Download size={14} /> Download validation file</button>
+              <button type="button" className={cn(btn, "mt-2")} onClick={downloadValidation} disabled={!ack || blocked} data-testid="download-validation"><Download size={14} /> Download validation file</button>
             </div>
           )}
         </div>
       )}
 
       <div className="flex flex-wrap gap-1.5 border-t border-line px-4 py-3">
-        {unlocked ? (
-          <button type="button" className={btn} onClick={download} disabled={outdated || v.blocking} data-testid="download-gcode" title={v.blocking ? "Fix the failed checks first" : undefined}><Download size={14} /> Download G-code</button>
-        ) : !g.stage && (
-          <button type="button" className={btn} disabled data-testid="download-gcode" title="Locked until this printer and material pass physical validation"><Lock size={14} /> Download G-code</button>
-        )}
         <button type="button" className={btn} onClick={back} data-testid="back-to-prepare">Back to Prepare</button>
-        {outdated && <button type="button" className={btn} onClick={reslice} disabled={!canSlice}><Scissors size={14} /> Slice again</button>}
         <button type="button" className={btn} onClick={() => register("queued")} disabled={outdated || v.blocking} data-testid="register-planned">Register planned print</button>
         <button type="button" className={btn} onClick={() => register("completed")} disabled={outdated || v.blocking} data-testid="register-completed">Register completed print</button>
-        {!unlocked && !g.stage && (
-          <p className="w-full text-[11.5px] text-muted" data-testid="download-locked">
-            Printer-ready download unlocks once this printer and material pass supervised test prints. Until then you can preview, compare and register this slice, and download the reviewed validation prints (Print settings → Physical validation).
-          </p>
-        )}
+        <p className="w-full text-[11.5px] text-muted">Downloading doesn&apos;t reserve filament or record a print. Register it when you print it.</p>
       </div>
+      {confirmOpen && (
+        <ExperimentalExportDialog g={g} analysis={analysis} estMg={estMg} spool={spool} printerName={printerName} fileName={fileName} warnings={decision.warnings}
+          onCancel={() => setConfirmOpen(false)}
+          onConfirm={() => { download(); setSaved((n) => n + 1); setConfirmOpen(false); }} />
+      )}
     </div>
+  );
+}
+
+/**
+ * Confirmation before an experimental (not physically validated) download: the print's key
+ * facts, every warning, and an explicit acknowledgement that isn't a certification.
+ */
+function ExperimentalExportDialog({ g, analysis, estMg, spool, printerName, fileName, warnings, onCancel, onConfirm }: {
+  g: GeneratedSlice; analysis: GcodeAnalysis | null; estMg: number | null; spool: StudioSpool | null; printerName: string; fileName: string; warnings: string[];
+  onCancel: () => void; onConfirm: () => void;
+}) {
+  const [ack, setAck] = useState(false);
+  const st = g.validation.stats;
+  const s = g.settings;
+  const lengthMm = analysis?.filamentLengthMm ?? g.result.engineReported.filamentLengthMm ?? null;
+  const durationS = analysis?.durationS ?? g.result.engineReported.printTimeS ?? null;
+  const size = g.plateSizeMm;
+  const rows: [string, string, string][] = [
+    ["Printer profile", printerName, "export-printer"],
+    ["Material", `${s.materialType}${spool ? ` · ${spool.name}` : ""}`, "export-material"],
+    ["Nozzle", `${s.nozzleTempFirstLayer} °C first layer, ${s.nozzleTemp} °C after (highest in file ${st.maxNozzleTemp} °C)`, "export-nozzle"],
+    ["Bed", `${s.bedTempFirstLayer} °C first layer, ${s.bedTemp} °C after (highest in file ${st.maxBedTemp} °C)`, "export-bed"],
+    ["Print time", durationS !== null ? fmtTime(durationS) : "—", "export-time"],
+    ["Filament", [estMg !== null ? g1(estMg) : null, lengthMm !== null ? `${(lengthMm / 1000).toFixed(2)} m` : null].filter(Boolean).join(" · ") || "—", "export-filament"],
+    ["Layers", String(analysis?.layerCount ?? st.layers), "export-layers"],
+    ["Model size", size ? `${size.map((v) => v.toFixed(1)).join(" × ")} mm${g.names.length > 1 ? ` (${g.names.length} objects)` : ""}` : "—", "export-size"],
+    ["Validation", `Not physically validated on the ${printerName} with ${s.materialType}`, "export-validation"],
+  ];
+  // A portal: the inspector panel's backdrop blur makes `fixed` relative to the panel, where
+  // Studio's timeline would cover the dialog. On <body> it overlays the whole page.
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="export-title" data-testid="export-dialog"
+      onKeyDown={(e) => { if (e.key === "Escape") onCancel(); }}>
+      <div className="max-h-[90vh] w-full max-w-md overflow-auto rounded-2xl border border-line bg-surface p-4 text-[12.5px] shadow-[var(--shadow)]">
+        <h2 id="export-title" className="flex items-center gap-1.5 text-[15px] font-semibold"><FlaskConical size={16} className="text-warn" /> Download experimental G-code</h2>
+        <p className="mt-1.5 text-warn" data-testid="export-warning-text">
+          This G-code hasn&apos;t been physically validated on the {printerName}. Spoolroom&apos;s automatic checks passed, but they can&apos;t see your printer, its firmware or its condition.
+        </p>
+        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+          {rows.map(([k, val, id]) => (
+            <div key={k} className="contents"><dt className="text-muted">{k}</dt><dd className="num text-right" data-testid={id}>{val}</dd></div>
+          ))}
+        </dl>
+        <div className="mt-3" data-testid="export-warnings">
+          <p className="font-medium">{warnings.length ? `Warnings (${warnings.length})` : "Warnings"}</p>
+          {warnings.length
+            ? <ul className="mt-0.5 list-disc pl-4 text-warn">{warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+            : <p className="text-muted">The automatic checks found no warnings.</p>}
+        </div>
+        <label className="mt-3 flex items-start gap-2 rounded-lg border border-line bg-sunken p-2.5">
+          <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" data-testid="export-ack" />
+          <span>I understand this file is experimental and not validated for my printer. I&apos;ll review it before printing, start the print myself and stay with it. This doesn&apos;t certify the profile.</span>
+        </label>
+        <div className="mt-3 flex justify-end gap-2">
+          <button type="button" onClick={onCancel} className="h-9 rounded-lg border border-line bg-surface px-3 font-medium" data-testid="export-cancel" autoFocus>Cancel</button>
+          <button type="button" onClick={onConfirm} disabled={!ack} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3 font-semibold text-accent-ink disabled:opacity-40" data-testid="export-confirm">
+            <Download size={14} /> Download {fileName.length > 28 ? "G-code" : fileName}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }
 
