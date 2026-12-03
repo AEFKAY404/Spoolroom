@@ -105,7 +105,7 @@ test("S2. Studio: navigation, genuine export, plate, printer, layers, colours, q
   test.setTimeout(240_000);
   const before = await books();
   const page = await login(browser);
-  await page.goto("/");
+  await page.goto("/dashboard");
   await page.getByRole("link", { name: "Studio" }).first().click();
   await expect(page).toHaveURL(/\/studio/);
   await expect(page.getByTestId("studio-canvas")).toBeVisible();
@@ -185,7 +185,7 @@ test("S4. cancel a large local file, then open another; register from Studio cre
 
   const before = await books();
   await page.getByTestId("register-print").click();
-  await expect(page).toHaveURL(/\/analyze\?from=studio/);
+  await expect(page).toHaveURL(/\/register\?from=studio/);
   expect(await books()).toEqual(before); // nothing until confirmed
   await page.getByRole("button", { name: /Add to queue/ }).dblclick();
   await expect(page).toHaveURL(/\/queue/);

@@ -28,7 +28,7 @@ export function BottomNav({ sheetFooter }: { sheetFooter: React.ReactNode }) {
       </NavLink>
     );
   };
-  const secondary = NAV.filter((n) => !["/", "/filament", "/queue", "/analyze"].includes(n.href));
+  const secondary = NAV.filter((n) => !["/dashboard", "/filament", "/queue", "/register"].includes(n.href));
 
   return (
     <>
@@ -37,7 +37,7 @@ export function BottomNav({ sheetFooter }: { sheetFooter: React.ReactNode }) {
           {item(PRIMARY[0].href, PRIMARY[0].label, PRIMARY[0].icon)}
           {item(PRIMARY[1].href, PRIMARY[1].label, PRIMARY[1].icon)}
           <div className="flex flex-1 items-start justify-center">
-            <Link href="/analyze" aria-label="Analyze G-code" className={cn("-mt-5 flex size-14 items-center justify-center rounded-2xl bg-accent text-accent-ink shadow-[0_10px_24px_-8px_var(--accent)] transition-transform active:scale-95", isActive(pathname, "/analyze") && "ring-2 ring-ink ring-offset-2 ring-offset-bg")}>
+            <Link href="/register" aria-label="Analyze G-code" className={cn("-mt-5 flex size-14 items-center justify-center rounded-2xl bg-accent text-accent-ink shadow-[0_10px_24px_-8px_var(--accent)] transition-transform active:scale-95", isActive(pathname, "/register") && "ring-2 ring-ink ring-offset-2 ring-offset-bg")}>
               <Plus size={26} strokeWidth={2.2} />
             </Link>
           </div>

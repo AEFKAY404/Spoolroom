@@ -6,7 +6,7 @@ test("sign up, create a household, add a spool and see the whole quota", async (
   await expect(page).toHaveURL(/\/onboarding/);
   await createHousehold(page, "E2E Flat");
   await addSpool(page, "E2E Black PLA", 1000);
-  await page.goto("/");
+  await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: /Robin\./ })).toBeVisible();
   await expect(page.getByText("Available to you")).toBeVisible();
   await expect(page.locator("p.num").first()).toContainText("1,000");
@@ -31,12 +31,12 @@ test("an invited member joins and the spool is re-shared equally", async ({ page
   await signup(guest, "Guest", "/join");
   await expect(guest).toHaveURL(/\/join$/);
   await guest.getByRole("button", { name: /Join Invite Flat/ }).click();
-  await expect(guest).toHaveURL(/\/$/);
+  await expect(guest).toHaveURL(/\/dashboard$/);
   await expect(guest.getByText("Available to you")).toBeVisible();
   await expect(guest.locator("p.num").first()).toContainText("500");
 
   // The owner now sees 500 g too.
-  await page.goto("/");
+  await page.goto("/dashboard");
   await expect(page.locator("p.num").first()).toContainText("500");
   await ctx2.close();
 });

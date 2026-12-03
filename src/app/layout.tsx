@@ -19,8 +19,9 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-// Applies the stored theme before first paint to avoid a flash.
-const themeScript = `(function(){try{var t=localStorage.getItem('sr-theme');if(t!=='light'&&t!=='dark'){t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}})()`;
+// Applies the stored theme before first paint to avoid a flash. Without a stored choice, the
+// public tools (/, /analyze, /slice) use the dark workspace; other pages follow the system.
+const themeScript = `(function(){try{var t=localStorage.getItem('sr-theme');if(t!=='light'&&t!=='dark'){t=/^\\/(analyze|slice)?$/.test(location.pathname)||matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='light'}})()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

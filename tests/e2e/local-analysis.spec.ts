@@ -54,7 +54,7 @@ test.describe("files are analysed on the device, never uploaded", () => {
     const sentinel = `SPOOLROOM-SENTINEL-${randomUUID()}`;
     const buffer = Buffer.concat([gunzipSync(readFileSync(REAL)), Buffer.from(`\n; ${sentinel}\n`)]);
 
-    await page.goto("/analyze");
+    await page.goto("/register");
     await expect(page.getByText("Your file stays on your device")).toBeVisible();
     const rec = recordRequests(page);
     await page.getByTestId("file-input").setInputFiles({ name: "tee-pla-supports.gcode", mimeType: "text/plain", buffer });
@@ -95,7 +95,7 @@ test.describe("files are analysed on the device, never uploaded", () => {
     await signup(page, "Bigfile");
     await createHousehold(page, "Big Flat");
     await addSpool(page, "Big PLA", 1000);
-    await page.goto("/analyze");
+    await page.goto("/register");
     await page.waitForLoadState("networkidle");
 
     // Cancellation: stop part-way through; the worker goes away and nothing is submitted.
@@ -133,7 +133,7 @@ test.describe("files are analysed on the device, never uploaded", () => {
     await signup(page, "Leaver");
     await createHousehold(page, "Leave Flat");
     await addSpool(page, "Leave PLA", 1000);
-    await page.goto("/analyze");
+    await page.goto("/register");
     await page.waitForLoadState("networkidle");
     const rec = recordRequests(page);
 
@@ -144,7 +144,7 @@ test.describe("files are analysed on the device, never uploaded", () => {
     await expect.poll(() => page.workers().length, { timeout: 5000 }).toBe(0);
 
     // Reload while the worker is running.
-    await page.goto("/analyze");
+    await page.goto("/register");
     await page.waitForLoadState("networkidle");
     await page.getByTestId("file-input").setInputFiles(path);
     await expect(page.getByRole("progressbar", { name: "Analyzing locally" })).toBeVisible();
@@ -155,7 +155,7 @@ test.describe("files are analysed on the device, never uploaded", () => {
 
     // No server action or RPC carried a submission; the spool is untouched.
     expect(rec.seen.filter((r) => r.method === "POST")).toHaveLength(0);
-    await page.goto("/");
+    await page.goto("/dashboard");
     await expect(page.locator("p.num").first()).toContainText("1,000");
   });
 
@@ -164,7 +164,7 @@ test.describe("files are analysed on the device, never uploaded", () => {
     await signup(page, "Stall");
     await createHousehold(page, "Stall Flat");
     await addSpool(page, "Stall PLA", 1000);
-    await page.goto("/analyze");
+    await page.goto("/register");
     await page.waitForLoadState("networkidle");
     // Hold the worker script forever, as a stalled network or browser would.
     await page.route(/worker/, () => new Promise(() => {}));
@@ -178,7 +178,7 @@ test.describe("files are analysed on the device, never uploaded", () => {
     await signup(page, "Binary");
     await createHousehold(page, "Binary Flat");
     await addSpool(page, "Binary PLA", 1000);
-    await page.goto("/analyze");
+    await page.goto("/register");
     await page.getByTestId("file-input").setInputFiles({ name: "part.gcode", mimeType: "application/octet-stream", buffer: Buffer.concat([Buffer.from("GCDE"), Buffer.alloc(64)]) });
     await expect(page.getByText(/binary file/i)).toBeVisible();
     await expect(page.getByText("needs a manual weight")).toBeVisible();
@@ -194,7 +194,7 @@ test("repeat a print: previous settings, then a new version of the file", async 
   await createHousehold(page, "Repeat Flat");
   await addSpool(page, "Repeat PLA", 1000);
 
-  await page.goto("/analyze");
+  await page.goto("/register");
   await page.getByTestId("file-input").setInputFiles({ name: "hook.gcode", mimeType: "text/plain", buffer: first });
   await expect(page.getByText("How the estimate is worked out")).toBeVisible();
   await page.getByRole("radio", { name: "Already printed" }).click();

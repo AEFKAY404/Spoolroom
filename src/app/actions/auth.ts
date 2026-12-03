@@ -14,7 +14,7 @@ export type AuthState = { error?: string; message?: string; email?: string; name
 
 const MIN_PASSWORD = 8;
 
-const safeNext = (n: FormDataEntryValue | null, fallback = "/") => {
+const safeNext = (n: FormDataEntryValue | null, fallback = "/dashboard") => {
   const v = typeof n === "string" ? n : "";
   return v.startsWith("/") && !v.startsWith("//") ? v : fallback;
 };

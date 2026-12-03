@@ -153,7 +153,7 @@ test("cache repair contract: once per browser on a full Studio load, forced with
   const doc = { "sec-fetch-dest": "document" };
   const get = (path: string, headers: Record<string, string> = doc) => page.request.get(`${TARGET.origin}${path}`, { headers, maxRedirects: 0 });
 
-  const other = await get("/");
+  const other = await get("/dashboard"); // a household page: never repaired
   expect(other.headers()["clear-site-data"]).toBeUndefined();
   const first = await get("/studio");
   expect(first.status()).toBe(200);
@@ -168,4 +168,30 @@ test("cache repair contract: once per browser on a full Studio load, forced with
   expect(forced.status()).toBe(303);
   expect(forced.headers()["clear-site-data"]).toBe('"cache"');
   expect(forced.headers()["location"]).toMatch(/\/studio\?mode=prepare$/);
+});
+
+test("public tools: a guest with a v1.1.0-era cache gets working G-code analysis and STL import, no sign-in", async () => {
+  test.setTimeout(240_000);
+  await ctx?.close();
+  if (profile) rmSync(profile, { recursive: true, force: true });
+  profile = mkdtempSync(join(tmpdir(), "spoolroom-upgrade-guest-"));
+  ctx = await chromium.launchPersistentContext(profile, { baseURL: base });
+  test.skip(!longCached, "static assets aren't long-cached here (dev server): the upgrade path applies to production builds");
+  const page = ctx.pages()[0] ?? (await ctx.newPage());
+  const analyze = async () => {
+    await page.goto("/analyze");
+    await page.waitForFunction(() => !!(window as unknown as W).__spoolroomStudio);
+    await page.getByTestId("studio-file-input").setInputFiles(GCODE);
+    await expect(page.getByTestId("studio")).toHaveAttribute("data-phase", /ready|error/, { timeout: 90_000 });
+    return page.getByTestId("studio").getAttribute("data-phase");
+  };
+  mode = "legacy"; // as v1.1.0 served these assets: no isolation headers
+  expect(await analyze()).toBe("ready");
+  mode = "current";
+  expect(await analyze()).toBe("ready");
+  expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
+  await page.goto("/slice");
+  await page.waitForFunction(() => !!(window as unknown as W).__spoolroomPrepare);
+  await page.getByTestId("model-file-input").setInputFiles(STL);
+  await expect.poll(() => page.evaluate(() => (window as unknown as W).__spoolroomPrepare!.getSnapshot().meshes.length), { timeout: 60_000 }).toBe(1);
 });

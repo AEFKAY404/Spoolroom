@@ -10,6 +10,10 @@ Spoolroom does three jobs:
 
 Your models and G-code never leave your device.
 
+**Two tools are free for anyone, without an account:** Analyze G-code (`/analyze`) and
+Slice STL (`/slice`). Households sign in for the shared inventory, quotas, queue and history.
+See [docs/PUBLIC_STUDIO.md](docs/PUBLIC_STUDIO.md).
+
 ## Why it exists
 
 A shared printer in a flat or a club raises small, constant questions: *whose spool is this,

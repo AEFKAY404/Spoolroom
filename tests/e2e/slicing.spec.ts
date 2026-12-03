@@ -152,7 +152,7 @@ test.describe("local slicing", () => {
     // Explicit registration is the only thing that touches accounting.
     page.once("dialog", (d) => d.accept());
     await page.getByTestId("register-planned").click();
-    await expect(page).toHaveURL(/\/analyze/);
+    await expect(page).toHaveURL(/\/register/);
     await page.getByRole("button", { name: /Add to queue/ }).click();
     await expect(page).toHaveURL(/\/queue/, { timeout: 30_000 });
     const after = await books("Slicer Flat");
@@ -180,7 +180,7 @@ test.describe("local slicing", () => {
     const gets: string[] = [];
     page.on("request", (r) => { if (/\/engines\//.test(r.url()) && r.method() !== "HEAD") gets.push(r.url()); });
     await page.goto("/filament");
-    await page.goto("/");
+    await page.goto("/dashboard");
     await gotoStudio(page, "/studio");
     await page.getByTestId("studio-file-input").setInputFiles({ name: "cube.gcode", mimeType: "text/plain", buffer: gunzipSync(readFileSync("tests/fixtures/gcode/real/prusaslicer/cube20-pla-020-15infill.gcode.gz")) });
     await expect(page.getByTestId("studio")).toHaveAttribute("data-phase", "ready", { timeout: 60_000 });

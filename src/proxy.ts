@@ -1,9 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
+import { isPublicTool } from "@/lib/public-routes";
 
 const PUBLIC_PATHS = ["/login", "/signup", "/auth", "/setup", "/open-source"];
 // "/join" itself is public: the invitation token lives in the URL fragment.
 const PUBLIC_EXACT = ["/join"];
+// The public tools (src/lib/public-routes.ts) never touch Supabase, so the proxy doesn't
+// either for them: no session refresh, no redirect, nothing that fails when auth is down.
 
 /**
  * Studio cache epoch. Since v1.2.0 /studio is cross-origin isolated (COEP: require-corp), and a
@@ -23,7 +26,7 @@ const STUDIO_CACHE_EPOCH = "2";
 const STUDIO_CACHE_COOKIE = "sr_cache_epoch";
 
 function isStudioDocument(request: NextRequest, path: string) {
-  if (request.method !== "GET" || !(path === "/studio" || path.startsWith("/studio/"))) return false;
+  if (request.method !== "GET" || !(path === "/studio" || path.startsWith("/studio/") || isPublicTool(path))) return false;
   const dest = request.headers.get("sec-fetch-dest");
   // Client-side (RSC) navigations keep the current, non-isolated document: nothing to repair.
   return dest === "document" || (!dest && !request.headers.get("rsc"));
@@ -50,6 +53,15 @@ export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const path = request.nextUrl.pathname;
+
+  // Links from before v1.3.0: the household "analyze and register" flow moved to /register.
+  // Its deep links (repeat a print, register from Studio) carry these parameters.
+  if (path === "/analyze" && (request.nextUrl.searchParams.has("repeat") || request.nextUrl.searchParams.get("from") === "studio")) {
+    const to = request.nextUrl.clone();
+    to.pathname = "/register";
+    return NextResponse.redirect(to, 308);
+  }
+  if (isPublicTool(path)) return withCacheRepair(request, path, NextResponse.next());
   if (!url || !key) {
     if (path === "/setup") return NextResponse.next();
     return NextResponse.redirect(new URL("/setup", request.url));
@@ -76,7 +88,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(login);
   }
   if (signedIn && (path === "/login" || path === "/signup")) {
-    return NextResponse.redirect(new URL("/", request.url));
+    return NextResponse.redirect(new URL("/dashboard", request.url));
   }
   return withCacheRepair(request, path, response);
 }

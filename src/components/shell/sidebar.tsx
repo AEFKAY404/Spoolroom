@@ -11,13 +11,13 @@ export function Sidebar({ footer }: { footer: React.ReactNode }) {
   const pathname = usePathname();
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line px-3 py-5 lg:flex">
-      <Link href="/" className="mb-8 px-3" aria-label="Spoolroom home">
+      <Link href="/dashboard" className="mb-8 px-3" aria-label="Spoolroom home">
         <Brand />
       </Link>
       <nav aria-label="Primary" className="flex flex-col gap-0.5">
         {NAV.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href);
-          const upload = href === "/analyze";
+          const upload = href === "/register";
           return (
             <NavLink
               key={href}

@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Get started" };
 export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
   const ctx = await getContext();
   const { new: forceNew } = await searchParams;
-  if (ctx.household && !forceNew) redirect("/");
+  if (ctx.household && !forceNew) redirect("/dashboard");
   return (
     <main className="mx-auto flex min-h-dvh max-w-5xl flex-col px-5 py-8 sm:px-8">
       <Brand />

@@ -69,10 +69,10 @@ export default async function QueuePage() {
 
   return (
     <div className="animate-[var(--animate-rise)]">
-      <PageHeader eyebrow="Print queue" title={printing.length ? "Printing now" : queued.length ? `${queued.length} waiting` : "Queue is clear"} actions={<ButtonLink href="/analyze" variant="accent"><Plus size={16} /> Analyze G-code</ButtonLink>}>
+      <PageHeader eyebrow="Print queue" title={printing.length ? "Printing now" : queued.length ? `${queued.length} waiting` : "Queue is clear"} actions={<ButtonLink href="/register" variant="accent"><Plus size={16} /> Analyze G-code</ButtonLink>}>
         The printer isn&apos;t connected yet, so tap Start when you start a print and Finished when it comes off the bed.
       </PageHeader>
-      {jobs.length === 0 && <EmptyState title="Nothing in the queue" action={<ButtonLink href="/analyze">Analyze a print</ButtonLink>}>When you add a print to the queue, its filament is set aside for you until it&apos;s finished.</EmptyState>}
+      {jobs.length === 0 && <EmptyState title="Nothing in the queue" action={<ButtonLink href="/register">Analyze a print</ButtonLink>}>When you add a print to the queue, its filament is set aside for you until it&apos;s finished.</EmptyState>}
       {printing.length > 0 && (
         <section className="mb-8" aria-label="Printing">
           <ul className="flex flex-col gap-3">{printing.map((j) => row(j))}</ul>

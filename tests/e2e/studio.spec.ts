@@ -147,7 +147,7 @@ test.describe("Studio", () => {
 
   test("Analyze → Studio → register: reuses the analysis, reserves nothing until confirmed", async ({ page, context }) => {
     await setup(page, "Register");
-    await page.goto("/analyze");
+    await page.goto("/register");
     await page.getByTestId("file-input").setInputFiles({ name: "hook.gcode", mimeType: "text/plain", buffer: real(REAL) });
     await expect(page.getByText("How the estimate is worked out")).toBeVisible();
     await page.getByTestId("open-in-studio").click();
@@ -158,11 +158,11 @@ test.describe("Studio", () => {
 
     // Opening and previewing reserved nothing.
     const other = await context.newPage();
-    await other.goto("/");
+    await other.goto("/dashboard");
     await expect(other.locator("p.num").first()).toContainText("1,000");
 
     await page.getByTestId("register-print").click();
-    await expect(page).toHaveURL(/\/analyze\?from=studio/);
+    await expect(page).toHaveURL(/\/register\?from=studio/);
     await expect(page.getByText("How the estimate is worked out")).toBeVisible();
     expect(page.workers()).toHaveLength(0); // nothing re-read
     await other.reload();
@@ -195,7 +195,7 @@ test.describe("Studio", () => {
     await page.getByTestId("studio-file-input").setInputFiles({ name: "cube.gcode", mimeType: "text/plain", buffer: real(CUBE) });
     await expect(page.getByTestId("register-print")).toBeEnabled({ timeout: 60_000 });
     await page.getByTestId("register-print").click();
-    await expect(page).toHaveURL(/\/analyze\?from=studio/);
+    await expect(page).toHaveURL(/\/register\?from=studio/);
     expect(await accounting("Ledger Flat")).toEqual(before);
     await page.getByRole("button", { name: /Add to queue/ }).click();
     await expect(page).toHaveURL(/\/queue/);
@@ -237,7 +237,7 @@ test.describe("Studio", () => {
 
   test("historical prints: the original file matches, a different one is flagged", async ({ page }) => {
     await setup(page, "Historian");
-    await page.goto("/analyze");
+    await page.goto("/register");
     await page.getByTestId("file-input").setInputFiles({ name: "tee.gcode", mimeType: "text/plain", buffer: real(REAL) });
     await expect(page.getByText("How the estimate is worked out")).toBeVisible();
     await page.getByRole("radio", { name: "Already printed" }).click();

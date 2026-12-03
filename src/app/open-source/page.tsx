@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Brand } from "@/components/shell/brand";
 import { openSourceInfo } from "@/lib/open-source";
 
@@ -21,7 +20,9 @@ export default function OpenSourcePage() {
   const a = (href: string, text: string) => <a className="underline underline-offset-4" href={href} target="_blank" rel="noreferrer">{text}</a>;
   return (
     <main className="mx-auto max-w-2xl px-5 py-10" data-testid="open-source">
-      <Link href="/" aria-label="Spoolroom home"><Brand /></Link>
+      {/* A document load: the tools are cross-origin isolated (headers apply only to documents). */}
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- needs a full page load */}
+      <a href="/" aria-label="Spoolroom home"><Brand /></a>
       <h1 className="mt-8 text-[26px] font-semibold tracking-tight">Open source</h1>
       <p className="mt-2 text-[14px] text-ink-2">
         Spoolroom is free software. You can use, study, change and share it under the {o.license}.

@@ -49,13 +49,18 @@ const mm = (n: number | undefined, dp = 1) => (n === undefined || !Number.isFini
 
 export function PrintInfo({ analysis, summary, spool, printer }: { analysis: GcodeAnalysis | null; summary: ToolpathSummary | null; spool: StudioSpool | null; printer: PrinterProfile | null }) {
   if (!analysis) return <p className="text-[13px] text-muted">Open a G-code file to see its details.</p>;
-  const est = spool ? estimateMassMg(toStoredAnalysis(analysis), spool.diameterMm, spool.density) : null;
+  // With a spool: its diameter and density. Without one (guests, or no spool chosen): the
+  // file's own declared values, else 1.75 mm PLA (1.24 g/cm³), and the label says which.
+  const dia = spool?.diameterMm ?? analysis.reportedDiameterMm ?? 1.75;
+  const den = spool?.density ?? analysis.reportedDensity ?? 1.24;
+  const est = estimateMassMg(toStoredAnalysis(analysis), dia, den);
+  const basis = spool ? "" : analysis.reportedDensity ? ` (at the file's ${den} g/cm³)` : " (at PLA's 1.24 g/cm³)";
   const d = analysis.dimensionsMm;
   const temps = [analysis.nozzleTempC && `${analysis.nozzleTempC} °C nozzle`, analysis.bedTempC && `${analysis.bedTempC} °C bed`].filter(Boolean).join(" · ");
   const after = spool && est?.massMg != null ? spool.availableMg - est.massMg : null;
   return (
     <dl>
-      <Row k="Filament" v={est?.massMg != null ? grams(est.massMg) : "needs a manual weight"} testId="inspector-weight" />
+      <Row k="Filament" v={est?.massMg != null ? `${grams(est.massMg)}${basis}` : spool ? "needs a manual weight" : "—"} testId="inspector-weight" />
       <Row k="Length" v={analysis.filamentLengthMm ? `${(analysis.filamentLengthMm / 1000).toFixed(2)} m` : undefined} />
       <Row k="Print time" v={analysis.durationS ? `${duration(analysis.durationS)} (slicer)` : summary ? `~${duration(summary.timeS)} (commanded)` : undefined} />
       <Row k="Size" v={d ? `${d.x.toFixed(1)} × ${d.y.toFixed(1)} × ${d.z.toFixed(1)} mm` : undefined} />

@@ -10,7 +10,7 @@ export async function switchHousehold(householdId: string) {
   const { data } = await supabase.from("households").select("id").eq("id", householdId).maybeSingle();
   if (!data) return;
   (await cookies()).set(HOUSEHOLD_COOKIE, householdId, { path: "/", httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
-  redirect("/");
+  redirect("/dashboard");
 }
 
 export async function signOut() {

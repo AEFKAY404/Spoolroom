@@ -49,7 +49,7 @@ export function RepeatButton({ jobId, name, spoolId, spools, size = "sm" }: { jo
           <section className="flex flex-col gap-3 rounded-xl border border-line p-4">
             <h3 className="flex items-center gap-2 font-medium"><FileSearch size={16} /> Analyze a new version</h3>
             <p className="text-sm text-muted">Re-sliced it? Choose the new G-code from your device and see what changed — filament, time and settings. The file stays on your device.</p>
-            <Link href={`/analyze?repeat=${jobId}`} className={buttonClass("secondary", "md")}>Choose the new G-code</Link>
+            <Link href={`/register?repeat=${jobId}`} className={buttonClass("secondary", "md")}>Choose the new G-code</Link>
           </section>
         </div>
       </Dialog>

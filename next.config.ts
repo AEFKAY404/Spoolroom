@@ -68,6 +68,10 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       { source: "/studio", headers: isolationHeaders },
+      // The public tools (src/lib/public-routes.ts) run the same Studio, workers and engine.
+      { source: "/", headers: isolationHeaders },
+      { source: "/analyze", headers: isolationHeaders },
+      { source: "/slice", headers: isolationHeaders },
       { source: "/studio/:path*", headers: isolationHeaders },
       { source: "/_next/static/:path*", headers: isolatedSubresourceHeaders },
       { source: "/engines/:path*", headers: [...isolatedSubresourceHeaders, { key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },

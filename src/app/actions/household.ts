@@ -21,7 +21,7 @@ export async function acceptInvitation(token: string): Promise<ActionResult> {
   if (!res.ok) return res;
   const householdId = (res.data as { household_id: string }).household_id;
   (await cookies()).set(HOUSEHOLD_COOKIE, householdId, { path: "/", httpOnly: true, sameSite: "lax", maxAge: 31536000 });
-  redirect("/");
+  redirect("/dashboard");
 }
 
 export async function createInvitation(householdId: string, opts: { role: "admin" | "member"; excluded: string[]; maxUses: number; hours: number }) {
@@ -46,7 +46,7 @@ export async function leaveHousehold(householdId: string): Promise<ActionResult>
   const res = await callRpc("leave_household", { p_household: householdId }, { idempotent: true });
   if (!res.ok) return res;
   (await cookies()).delete(HOUSEHOLD_COOKIE);
-  redirect("/");
+  redirect("/dashboard");
 }
 
 export async function setMemberRole(householdId: string, userId: string, role: "admin" | "member") {

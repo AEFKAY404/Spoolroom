@@ -141,7 +141,7 @@ async function setup(page: Page, who: string, printer?: string) {
     await expect(page).toHaveURL(/\/filament\/new/);
   } else await createHousehold(page, `${who} Flat`);
   await addSpool(page, `${who} PLA`, 1000);
-  await page.goto("/");
+  await page.goto("/dashboard");
   await expect(page.getByRole("link", { name: "Studio" }).first()).toBeVisible();
 }
 
@@ -381,19 +381,19 @@ test.describe("Studio lifecycle", () => {
     const files = async () => (await heapObjects(cdp, ["File"])).File;
     for (const way of ["link", "browser back"] as const) {
       await page.getByRole("link", { name: "Analyze G-code" }).first().click();
-      await expect(page).toHaveURL(/\/analyze/);
+      await expect(page).toHaveURL(/\/register/);
       await page.locator("input[type=file]").first().setInputFiles({ name: "cube.gcode", mimeType: "text/plain", buffer: CUBE });
       await page.getByTestId("open-in-studio").click();
       await expect(page).toHaveURL(/\/studio/);
       await expect(page.getByTestId("studio")).toHaveAttribute("data-phase", "ready", { timeout: 60_000 });
       if (way === "link") await page.getByRole("link", { name: "Analyze" }).first().click();
       else await page.goBack();
-      await expect(page).toHaveURL(/\/analyze/);
+      await expect(page).toHaveURL(/\/register/);
       // Analyze has the same file again without asking for it.
       await expect(page.getByTestId("open-in-studio")).toBeVisible();
       await expect(page.getByText("cube.gcode").first()).toBeVisible();
       await page.getByRole("link", { name: "Overview" }).first().click();
-      await expect(page).toHaveURL(/\/$/);
+      await expect(page).toHaveURL(/\/dashboard$/);
       expect(await files()).toBe(0);
     }
   });

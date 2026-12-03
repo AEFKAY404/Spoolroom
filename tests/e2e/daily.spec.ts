@@ -42,9 +42,9 @@ test("keep-gifts redistribution: a gift survives a new flatmate joining", async 
   // Cleo joins: base share 333.3 g, Ana +100, Bea −100.
   const cleo = await join("Cleo", await invite());
   await expect(cleo.p.locator("p.num").first()).toContainText("333.3");
-  await page.goto("/");
+  await page.goto("/dashboard");
   await expect(page.locator("p.num").first()).toContainText("433.3");
-  await bea.p.goto("/");
+  await bea.p.goto("/dashboard");
   await expect(bea.p.locator("p.num").first()).toContainText("233.3");
   await bea.ctx.close();
   await cleo.ctx.close();
@@ -65,7 +65,7 @@ test("household defaults pre-fill new spools", async ({ page }) => {
   await page.getByLabel("Net filament").fill("1000");
   await page.getByRole("button", { name: "Add spool" }).click();
   await expect(page.getByRole("heading", { name: "Defaulted PLA" })).toBeVisible();
-  await page.goto("/");
+  await page.goto("/dashboard");
   await expect(page.locator("p.num").first()).toContainText("600");
 });
 
@@ -81,7 +81,7 @@ test("help, no email-based password reset, and private avatars", async ({ page }
 
   await signup(page, "Eve");
   await createHousehold(page, "Avatar Flat");
-  await page.goto("/");
+  await page.goto("/dashboard");
   await page.getByRole("link", { name: "How it works" }).first().click();
   await expect(page.getByRole("heading", { name: "How Spoolroom works" })).toBeVisible();
 

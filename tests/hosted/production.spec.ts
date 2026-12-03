@@ -98,7 +98,7 @@ test("1. admin creates the household, printer and a 1,000 g spool in the app", a
   await page.getByRole("button", { name: "Add spool" }).click();
   await expect(page.getByRole("heading", { name: `Test PLA ${RUN}` })).toBeVisible();
   spool = page.url().split("/filament/")[1].split(/[?#]/)[0];
-  await page.goto("/");
+  await page.goto("/dashboard");
   await expect(page.locator("p.num").first()).toContainText("1,000");
   const { data } = await clients.a.from("households").select("id").eq("name", `Hosted test ${RUN}`).single();
   household = data!.id;
@@ -116,7 +116,7 @@ test("2. invitation link → second member joins in the app; 500 g each", async 
   const guest = await newPage(browser, "b");
   await guest.goto(link);
   await guest.getByRole("button", { name: new RegExp(`Join Hosted test ${RUN}`) }).click();
-  await expect(guest).toHaveURL(/\/$/);
+  await expect(guest).toHaveURL(/\/dashboard$/);
   await expect(guest.locator("p.num").first()).toContainText("500");
   await page.context().close();
   await guest.context().close();
@@ -187,7 +187,7 @@ test("6. local G-code analysis in the browser: only metadata is sent; reservatio
   const page = await newPage(browser, "b");
   const sentinel = `SPOOLROOM-SENTINEL-${randomUUID()}`;
   const buffer = Buffer.concat([gunzipSync(readFileSync(REAL)), Buffer.from(`\n; ${sentinel}\n`)]);
-  await page.goto("/analyze");
+  await page.goto("/register");
   await expect(page.getByText("Your file stays on your device")).toBeVisible();
   const seen = recordRequests(page);
   await page.getByTestId("file-input").setInputFiles({ name: "hosted-tee.gcode", mimeType: "text/plain", buffer });
@@ -349,7 +349,7 @@ test("12. mobile navigation on a phone-sized screen", async ({ browser }) => {
   await expect(nav).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
   await nav.getByRole("link", { name: "Analyze G-code" }).click();
-  await expect(page).toHaveURL(/\/analyze/);
+  await expect(page).toHaveURL(/\/register/);
   await nav.getByRole("button", { name: "More" }).click();
   await page.getByRole("dialog", { name: "More" }).getByRole("link", { name: "History" }).click();
   await expect(page).toHaveURL(/\/history/);

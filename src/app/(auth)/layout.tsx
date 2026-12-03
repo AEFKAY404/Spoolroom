@@ -34,7 +34,11 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             <Brand />
           </div>
           {children}
-          <p className="mt-10 text-center text-[12px] text-faint"><a href="/open-source" className="underline underline-offset-4">Open source</a> · AGPL-3.0</p>
+          <p className="mt-10 text-center text-[12px] text-faint">
+            {/* Document loads: the tools are cross-origin isolated. No account needed for them. */}
+            <a href="/analyze" className="underline underline-offset-4" data-testid="auth-tools-link">Analyze G-code</a> · <a href="/slice" className="underline underline-offset-4">Slice STL</a> — no account needed
+          </p>
+          <p className="mt-2 text-center text-[12px] text-faint"><a href="/open-source" className="underline underline-offset-4">Open source</a> · AGPL-3.0</p>
         </div>
       </section>
     </main>

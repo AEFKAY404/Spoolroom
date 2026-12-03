@@ -17,6 +17,7 @@ import type { Appearance } from "../engine/model-renderer";
 import type { DeviceBudget } from "../budget";
 import { meshBudgetFor } from "./budget";
 import { type PrepareSnapshot, PrepareStore } from "./store";
+import type { EmptyCopy } from "../capabilities";
 
 export type PrepareTool = "select" | "move" | "rotate" | "scale" | "face" | "measure";
 const D2R = Math.PI / 180;
@@ -37,7 +38,7 @@ interface MeasurePoint {
  * active tool, the transform gizmo, measuring, keyboard shortcuts and export, and returns the
  * pieces the Studio shell places in its toolbar, viewport, inspector and mobile sheet.
  */
-export function usePrepare({ engine, active, printer, budget, color, wide, dark }: {
+export function usePrepare({ engine, active, printer, budget, color, wide, dark, empty, privacyNote }: {
   engine: StudioEngine | null;
   active: boolean;
   printer: PrinterProfile;
@@ -45,6 +46,9 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark 
   color: string | null;
   wide: boolean;
   dark: boolean;
+  /** Empty-state copy for this context (src/studio/capabilities.ts). */
+  empty?: EmptyCopy;
+  privacyNote?: string;
 }) {
   const [store, setStore] = useState<PrepareStore | null>(null);
   // One store per engine: geometry assets mirror into that engine's GPU buffers.
@@ -348,6 +352,18 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark 
     <>
       {!snap.meshes.length && !snap.jobs.length && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
+          {empty ? (
+            <div className="pointer-events-auto max-w-sm px-2 text-center" data-testid="prepare-empty">
+              <p className="font-mono text-[10.5px] tracking-[0.18em] text-muted uppercase">{empty.eyebrow}</p>
+              <p className="mt-3 text-[26px] font-semibold tracking-tight sm:text-[30px]">{empty.title}</p>
+              <p className="mt-2 text-[14px] text-muted">{empty.text}</p>
+              <button type="button" onClick={() => importInput.current?.click()} className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-accent px-5 text-[14px] font-semibold text-accent-ink">
+                <FileUp size={17} /> {empty.action ?? "Choose models"}
+              </button>
+              <p className="mt-3 hidden text-[12px] text-faint sm:block">or drop STL, OBJ or 3MF files anywhere</p>
+              {privacyNote && <p className="mt-6 inline-flex items-center gap-1.5 text-[12px] text-muted" data-testid="privacy-note"><Lock size={12} aria-hidden /> {privacyNote}</p>}
+            </div>
+          ) : (
           <div className="pointer-events-auto max-w-sm rounded-2xl border border-line bg-surface/90 p-6 text-center shadow-[var(--shadow)] backdrop-blur" data-testid="prepare-empty">
             <p className="font-mono text-[10.5px] tracking-[0.16em] text-muted uppercase">Prepare</p>
             <p className="mt-2 text-[19px] font-semibold tracking-tight">Import a 3D model</p>
@@ -356,6 +372,7 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark 
               <FileUp size={16} /> Choose models
             </button>
           </div>
+          )}
         </div>
       )}
       {(snap.jobs.length > 0 || snap.notice) && (

@@ -1,0 +1,155 @@
+# Public Studio
+
+Since v1.3.0, anyone can use two Spoolroom tools without an account:
+
+- **Analyze G-code** (`/`, `/analyze`)
+- **Slice STL** (`/slice`)
+
+Households keep the full shared workspace behind sign-in. Both audiences use the same Studio.
+
+## Routes
+
+| Route | Who | What |
+|---|---|---|
+| `/` | anyone | Public Studio, opening on Analyze G-code |
+| `/analyze` | anyone | Analyze G-code |
+| `/slice` | anyone | Slice STL: Prepare, slice, Preview, download |
+| `/open-source` | anyone | Licence, notices, source of this version, engine source |
+| `/login`, `/signup`, `/join` | anyone | Accounts and invitations |
+| `/dashboard` | signed in | Household overview (was `/` before v1.3.0) |
+| `/register` | signed in | Analyze a G-code file and register the print (was `/analyze` before v1.3.0) |
+| `/studio` | signed in | Studio with household integration (spools, registration, history) |
+| `/filament`, `/queue`, `/history`, `/household`, `/settings`, … | signed in | Unchanged |
+
+Old links keep working:
+- `/analyze?repeat=…` and `/analyze?from=studio` redirect permanently (308) to `/register`.
+- `/upload` redirects to `/register`.
+- Signing in lands on `/dashboard`.
+
+## Authentication boundary
+
+- **`src/proxy.ts`.** For the public tools (`src/lib/public-routes.ts`) the proxy doesn't
+  create a Supabase client, refresh a session or redirect. Every other route is gated exactly
+  as before: no session means a redirect to `/login`.
+- **Public pages** import nothing from the household data layer. The navigation shows "Sign in"
+  or "My Spoolroom" based only on whether a session cookie exists. There's no network call, so
+  the tools work when Supabase is unreachable. A stale cookie just leads to the sign-in page.
+- **Authorisation** stays on the server: route protection in the proxy, and row-level security
+  in the database. No grant, policy or function changed in v1.3.0, and there was no migration.
+  The anonymous suite checks that the public key reads no rows from private tables and can't
+  write.
+
+## Shared Studio
+
+One `StudioShell` (`src/studio/ui/studio-shell.tsx`) with one set of:
+- workers: mesh import, toolpath, slicer;
+- parsers;
+- the Three.js engine and geometry store;
+- the OrcaWasm engine;
+- print settings and safety validation;
+- error diagnostics and downloads;
+- browser checks.
+
+What differs is declared in `src/studio/capabilities.ts`. Components read the capabilities,
+not the session:
+
+| Capability | Household (`/studio`) | Guest (`/`, `/analyze`, `/slice`) |
+|---|---|---|
+| Spool selection, filament availability | ✓ | — |
+| Register a print (planned or completed) | ✓ | — |
+| Hand-off to `/register`, print history | ✓ | — |
+| Layout | Full screen | Under the public navigation |
+| Workspaces | Prepare, Preview | Analyze: Preview · Slice: Prepare, Preview |
+| Printers | The household's printers | Public catalog (`src/lib/printers/catalog.ts`) |
+| Filament for slicing | The chosen spool's diameter and density | The material preset's (1.75 mm, typical density), shown in the settings |
+
+### Feature matrix
+
+| Feature | Guest | Household |
+|---|---|---|
+| G-code import, streaming parse, 3D toolpaths, layers, playback | ✓ | ✓ |
+| Colour by material, feature, speed, layer, extrusion; travel; Detailed mode | ✓ | ✓ |
+| Time, filament, size, slicer metadata | ✓ (mass at the file's density, or PLA's, labelled) | ✓ (at the spool's density) |
+| STL/OBJ/3MF import; move, rotate, scale, duplicate, arrange | ✓ | ✓ |
+| Local slicing (OrcaWasm), progress, cancellation, Preview | ✓ | ✓ |
+| Experimental G-code download, hard safety blocks | ✓ | ✓ |
+| Validation prints with inspection sheets | ✓ | ✓ |
+| Filament inventory, quotas, reservations, ledger | — | ✓ |
+| Print queue, history, registration | — | ✓ |
+
+## Public printer catalog
+
+`PUBLIC_PRINTERS` is static, versioned (`PUBLIC_PRINTER_CATALOG_VERSION`) and frozen. It's
+built from the definitions the household app already uses:
+- the reviewed SV06 slicing profile (`SV06_SLICING`);
+- the build-volume presets (`PRESETS`).
+
+It never reads the database, so guests see no household printer, name or setting. Slicing works
+only where a reviewed slicing profile matches (the original Sovol SV06). The other entries give
+G-code bounds checks in the analyzer. No profile is physically validated: downloads stay
+experimental (docs/PRINTER_VALIDATION.md).
+
+## Privacy
+
+- Files are read, parsed, sliced, drawn and downloaded on the device.
+- No file, file name, geometry or G-code is sent anywhere, stored remotely or written to
+  browser storage. Only slicing preferences (settings, not files) are kept in `localStorage`.
+- Guests have no account and create no database records.
+- The anonymous tests watch every request: none goes to Supabase, none carries a body, all go to
+  Spoolroom's own origin, and the database's row counts are unchanged.
+- Spoolroom has no analytics.
+
+## Cross-origin isolation and caching
+
+- `/`, `/analyze` and `/slice` are cross-origin isolated (`COOP: same-origin`,
+  `COEP: require-corp`), like `/studio`. Studio's scripts and engine files carry COEP and
+  `CORP: same-origin`.
+- Links into the tools from non-isolated pages are full page loads, because the headers apply
+  only to documents.
+- The v1.2.2 cache repair applies to these routes too: the first full load in a browser sends
+  `Clear-Site-Data: "cache"` once, and `?repair-cache=1` forces it again.
+
+## Bandwidth and limits
+
+Measured transfer per visit:
+
+| Visit | Application | Engine |
+|---|---|---|
+| Homepage or analyzer (empty, or with a file) | ≈ 0.6 MB first time, then mostly cached | none |
+| First slice in a browser | ≈ 0.6 MB | **≈ 8.0 MB** (Brotli) |
+| Later slices in the same browser | cached | cached for a year (`immutable`) |
+
+Notes:
+- **Application:** measured with gzip on a production build. Vercel serves Brotli, which is
+  smaller.
+- **Engine:** the 29 MB `.wasm`, plus 41 KB of JS and 5 KB of profiles, measured on production.
+
+The engine downloads only when a supported desktop browser slices. The homepage, the analyzer,
+preparing models and phones never fetch it.
+
+Rough capacity per 100 GB of transfer:
+- about 12,000 first-time slicing visitors; or
+- about 160,000 first-time analyzer visits;
+- returning visitors cost much less.
+
+This runs on Vercel's **Hobby** plan, whose monthly allowances are limited. Check the project's
+usage page for current figures. When an allowance runs out, the deployment can be limited until
+the next cycle. There's no paid tier, CDN or rate limiting in front of it: **capacity isn't
+unlimited**. A sustained spike of first-time slicing visitors is what would use it up.
+
+## Browsers and devices
+
+- **Desktop Chromium:** verified for slicing.
+- **Desktop Safari and Firefox:** may slice if they pass the runtime checks. They're told
+  slicing is untested there.
+- **Phones and tablets:** they analyze G-code and prepare models within their memory budgets.
+  They get a clear explanation that slicing isn't available, and they never download the
+  engine.
+
+## Signing in from the tools
+
+- Signing in is a separate page, so it closes the files in the workspace. The navigation asks
+  first, and the files stay on the device.
+- Nothing is uploaded, registered or recorded on the way.
+- After signing in, the household workspace is at `/dashboard`. Registering a print is always
+  an explicit action there.

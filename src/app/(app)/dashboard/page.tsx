@@ -83,7 +83,7 @@ export default async function OverviewPage() {
           <p className="label mb-2">{ctx.household.name}</p>
           <h1 className="text-[34px] leading-none font-semibold tracking-[-0.04em] sm:text-[48px]">{greeting()}, {firstName}.</h1>
         </div>
-        <div className="flex items-center gap-2"><ButtonLink href="/help" variant="ghost" size="sm">How it works</ButtonLink><span className="hidden sm:contents"><ButtonLink href="/analyze" variant="accent"><Plus size={16} /> Analyze G-code</ButtonLink></span></div>
+        <div className="flex items-center gap-2"><ButtonLink href="/help" variant="ghost" size="sm">How it works</ButtonLink><span className="hidden sm:contents"><ButtonLink href="/register" variant="accent"><Plus size={16} /> Analyze G-code</ButtonLink></span></div>
       </div>
 
       {/* Hero: my filament */}
@@ -195,7 +195,7 @@ export default async function OverviewPage() {
         <div className="flex flex-col gap-5">
           <Panel title="Up next" action={<Link href="/queue" className="text-[13px] text-muted hover:text-ink">All</Link>}>
             {upcoming.length === 0 ? (
-              <p className="text-sm text-muted">The queue is empty. <Link href="/analyze" className="text-ink underline underline-offset-4">Analyze a print</Link></p>
+              <p className="text-sm text-muted">The queue is empty. <Link href="/register" className="text-ink underline underline-offset-4">Analyze a print</Link></p>
             ) : (
               <ol className="flex flex-col divide-y divide-line">
                 {upcoming.slice(0, 4).map((j, i) => (

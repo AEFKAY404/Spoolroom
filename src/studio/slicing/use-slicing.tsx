@@ -127,7 +127,8 @@ export function useSlicing({ store, snap, printer, spool, spools, setSpoolId, bu
   previewSummary: ToolpathSummary | null;
   onGenerated: (file: File) => void;
   onBackToPrepare: () => void;
-  onRegister: (status: "queued" | "completed", sliceConfig: { config: SliceConfig; hash: string }) => void;
+  /** Household only: register the generated print. Guests (no handler) see no registration. */
+  onRegister?: (status: "queued" | "completed", sliceConfig: { config: SliceConfig; hash: string }) => void;
 }) {
   // ---- engine ---------------------------------------------------------------------------
   const clientRef = useRef<SlicingClient | null>(null);
@@ -218,7 +219,9 @@ export function useSlicing({ store, snap, printer, spool, spools, setSpoolId, bu
   if (visible.length === 0) blockers.push(snap.meshes.length ? "Every object is hidden." : "Add a model to the plate.");
   blockers.push(...plateErrors.map((i) => i.message));
   blockers.push(...requestIssues.filter((i) => i.severity === "error" && i.code !== "cross_origin_isolation").map((i) => i.message));
-  if (!spool) blockers.push("Choose a spool: its filament diameter and density are needed.");
+  // Households slice for a real spool (its diameter and density). Guests have none: the
+  // material preset's 1.75 mm and density are used, and the settings say so.
+  if (!spool && onRegister) blockers.push("Choose a spool: its filament diameter and density are needed.");
   const busy = engine.status === "loading" || engine.status === "slicing";
   // Without the engine in this build, nothing else matters: one short, honest message.
   if (!ENGINE_AVAILABLE) blockers.splice(0, blockers.length, COMING_SOON);
@@ -363,7 +366,7 @@ export function useSlicing({ store, snap, printer, spool, spools, setSpoolId, bu
       printer={printer} match={match} engine={engine} support={support} installed={installed} blockers={blockers} plateWarnings={plateWarnings.map((w) => w.message)}
       hidden={request?.hidden ?? []} canSlice={canSlice} slice={slice} prepareEngine={() => getClient().prepare().catch(() => {})} generated={generated} outdated={outdated} restoredFrom={restoredFrom}
       requestWarnings={requestIssues.filter((i) => i.severity === "warning" && !settingIssues.some((s) => s.message === i.message)).map((i) => i.message)}
-      unlocked={unlocked} loadStage={loadStage} stageError={stageError} engineAvailable={ENGINE_AVAILABLE}
+      unlocked={unlocked} loadStage={loadStage} stageError={stageError} engineAvailable={ENGINE_AVAILABLE} household={!!onRegister}
     />
   );
 
@@ -373,7 +376,7 @@ export function useSlicing({ store, snap, printer, spool, spools, setSpoolId, bu
     <ResultPanel
       g={generated} outdated={outdated} current={current} previous={previous} spool={spool} analysis={previewAnalysis}
       download={download} downloadValidation={downloadValidation} decision={decision!} printerName={match.profile?.name ?? printer.name} reslice={slice} canSlice={canSlice} back={onBackToPrepare} unlocked={exportUnlocked(match.profile?.id, generated.settings.materialType)}
-      register={(status) => onRegister(status, buildSliceConfig(generated.settings, generated.quality, generated.result.engine, match.profile?.id ?? printer.name))}
+      register={onRegister ? (status) => onRegister(status, buildSliceConfig(generated.settings, generated.quality, generated.result.engine, match.profile?.id ?? printer.name)) : undefined}
     />
   ) : null;
 
@@ -420,6 +423,8 @@ function SettingsPanel(p: {
   installed: boolean | null; blockers: string[]; plateWarnings: string[]; requestWarnings: string[]; hidden: string[]; canSlice: boolean; slice: () => void; prepareEngine: () => void;
   generated: GeneratedSlice | null; outdated: boolean; restoredFrom: string | null;
   unlocked: boolean; loadStage: (s: ValidationStage) => void; stageError: string | null; engineAvailable: boolean;
+  /** Households pick a spool; guests slice with the material preset's filament values. */
+  household: boolean;
 }) {
   const [advanced, setAdvanced] = useState(false);
   const [query, setQuery] = useState("");
@@ -441,6 +446,7 @@ function SettingsPanel(p: {
         </div>
         <p className="mt-2 text-[12.5px]"><span className="font-medium">{p.match.profile?.name ?? p.printer.name}</span>{p.match.profile && <span className="text-muted"> · {p.match.profile.nozzleMm} mm nozzle · {p.match.profile.bedX} × {p.match.profile.bedY} × {p.match.profile.maxZ} mm · Marlin</span>}</p>
         {p.match.profile && <p className="mt-1 text-[11.5px] text-faint">{p.match.profile.levelling}</p>}
+        {p.household ? <>
         <label className="mt-2.5 flex items-center gap-2 text-[12.5px]">
           <span className="w-16 shrink-0 text-muted">Spool</span>
           <select value={p.spool?.id ?? ""} onChange={(e) => p.setSpoolId(e.target.value || null)} className="h-8 min-w-0 flex-1 rounded-md border border-line bg-surface px-2" aria-label="Spool for slicing" data-testid="slice-spool">
@@ -449,6 +455,7 @@ function SettingsPanel(p: {
           </select>
         </label>
         {p.spool && <p className="mt-1 pl-[4.5rem] text-[11.5px] text-muted">{p.spool.diameterMm} mm · {p.spool.density} g/cm³ · you have {g1(p.spool.availableMg)} available</p>}
+        </> : <p className="mt-2.5 text-[11.5px] text-muted" data-testid="guest-filament">Filament: {p.settings.filamentDiameter} mm, {p.settings.density} g/cm³ (typical {p.material}). Weights are estimates at this density.</p>}
         <div className="mt-2.5 flex items-center gap-2 text-[12.5px]">
           <span className="w-16 shrink-0 text-muted">Quality</span>
           <div className="flex flex-1 rounded-lg border border-line bg-sunken p-0.5" role="radiogroup" aria-label="Quality preset">
@@ -638,7 +645,7 @@ function NumInput({ id, value, field, disabled, onCommit }: { id: string; value:
 function ResultPanel({ g, outdated, current, previous, spool, analysis, download, downloadValidation, decision, printerName, reslice, canSlice, back, register, unlocked }: {
   g: GeneratedSlice; outdated: boolean; current: SliceSummary | null; previous: SliceSummary | null; spool: StudioSpool | null; analysis: GcodeAnalysis | null;
   download: () => void; downloadValidation: () => void; decision: ExportDecision; printerName: string;
-  reslice: () => void; canSlice: boolean; back: () => void; register: (s: "queued" | "completed") => void; unlocked: boolean;
+  reslice: () => void; canSlice: boolean; back: () => void; register?: (s: "queued" | "completed") => void; unlocked: boolean;
 }) {
   const [checksOpen, setChecksOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -648,7 +655,8 @@ function ResultPanel({ g, outdated, current, previous, spool, analysis, download
   const v = g.validation;
   const failed = v.checks.filter((c) => c.status === "fail");
   const warned = v.checks.filter((c) => c.status === "warn");
-  const estMg = analysis && spool ? estimateMassMg(toStoredAnalysis(analysis), spool.diameterMm, spool.density).massMg ?? null : null;
+  // The spool's diameter and density when there is one; otherwise the print settings' own.
+  const estMg = analysis ? estimateMassMg(toStoredAnalysis(analysis), spool?.diameterMm ?? g.settings.filamentDiameter, spool?.density ?? g.settings.density).massMg ?? null : null;
   const after = estMg !== null && spool ? spool.availableMg - estMg : null;
   const cmp = current && previous ? compareSummaries(previous, current) : null;
   const btn = "inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-[12.5px] font-medium hover:bg-surface-2 disabled:opacity-40";
@@ -690,9 +698,11 @@ function ResultPanel({ g, outdated, current, previous, spool, analysis, download
 
         <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12.5px]">
           <dt className="text-muted">Filament</dt><dd className="num text-right font-medium" data-testid="result-weight">{estMg !== null ? g1(estMg) : analysis ? "—" : "analysing…"}</dd>
+          {register && <>
           <dt className="text-muted">Spool</dt><dd className="truncate text-right">{spool?.name ?? "—"}</dd>
           <dt className="text-muted">You have</dt><dd className="num text-right">{spool ? g1(spool.availableMg) : "—"}</dd>
           <dt className="text-muted">After this print</dt><dd className={cn("num text-right", after !== null && after < 0 && "text-danger")} data-testid="result-after">{after !== null ? g1(after) : "—"}</dd>
+          </>}
           <dt className="text-muted">Print time</dt><dd className="num text-right">{fmtTime(analysis?.durationS)}</dd>
           <dt className="text-muted">Layers</dt><dd className="num text-right">{analysis?.layerCount ?? "—"}</dd>
         </dl>
@@ -765,9 +775,11 @@ function ResultPanel({ g, outdated, current, previous, spool, analysis, download
 
       <div className="flex flex-wrap gap-1.5 border-t border-line px-4 py-3">
         <button type="button" className={btn} onClick={back} data-testid="back-to-prepare">Back to Prepare</button>
+        {register && <>
         <button type="button" className={btn} onClick={() => register("queued")} disabled={outdated || v.blocking} data-testid="register-planned">Register planned print</button>
         <button type="button" className={btn} onClick={() => register("completed")} disabled={outdated || v.blocking} data-testid="register-completed">Register completed print</button>
         <p className="w-full text-[11.5px] text-muted">Downloading doesn&apos;t reserve filament or record a print. Register it when you print it.</p>
+        </>}
       </div>
       {confirmOpen && (
         <ExperimentalExportDialog g={g} analysis={analysis} estMg={estMg} spool={spool} printerName={printerName} fileName={fileName} warnings={decision.warnings}

@@ -9,7 +9,7 @@ test("mobile navigation: bottom bar, upload action and the More sheet", async ({
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => window.innerWidth)).toBe(412);
   await nav.getByRole("link", { name: "Analyze G-code" }).click();
-  await expect(page).toHaveURL(/\/analyze/);
+  await expect(page).toHaveURL(/\/register/);
   await expect(page.getByText("Drop a .gcode file here")).toBeVisible();
   await expect(page.getByText("Your file stays on your device")).toBeVisible();
   await nav.getByRole("button", { name: "More" }).click();
@@ -24,7 +24,7 @@ test("mobile: a G-code file is analysed on the phone", async ({ page }) => {
   const { gunzipSync } = await import("node:zlib");
   const { readFileSync } = await import("node:fs");
   await login(page, "cleo@spoolroom.test");
-  await page.goto("/analyze");
+  await page.goto("/register");
   await page.waitForLoadState("networkidle");
   const posts: string[] = [];
   page.on("request", (r) => r.method() === "POST" && posts.push(r.url()));
@@ -32,7 +32,7 @@ test("mobile: a G-code file is analysed on the phone", async ({ page }) => {
   await expect(page.getByText("How the estimate is worked out")).toBeVisible();
   await expect(page.getByText("3.8", { exact: false }).first()).toBeVisible();
   // Only the hash lookup for "printed before?" may have been sent; no submission yet.
-  expect(posts.every((u) => u.includes("/analyze"))).toBe(true);
+  expect(posts.every((u) => u.includes("/register"))).toBe(true);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });

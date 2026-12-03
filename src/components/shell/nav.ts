@@ -1,9 +1,9 @@
 import { Boxes, CircleHelp, Clock3, Cuboid, History, Home, Layers, ScanLine, Settings, Users } from "lucide-react";
 
 export const NAV = [
-  { href: "/", label: "Overview", icon: Home },
+  { href: "/dashboard", label: "Overview", icon: Home },
   { href: "/filament", label: "Filament", icon: Layers },
-  { href: "/analyze", label: "Analyze G-code", icon: ScanLine },
+  { href: "/register", label: "Analyze G-code", icon: ScanLine },
   { href: "/studio", label: "Studio", icon: Cuboid },
   { href: "/queue", label: "Print queue", icon: Clock3 },
   { href: "/history", label: "History", icon: History },
@@ -19,8 +19,8 @@ export const BrandIcon = Boxes;
  * cross-origin isolated (COOP/COEP headers for the slicing engine), and headers only apply
  * to a document navigation.
  */
-export const DOCUMENT_NAV = new Set<string>(["/studio"]);
+export const DOCUMENT_NAV = new Set<string>(["/studio", "/", "/analyze", "/slice"]);
 
 export function isActive(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+  return pathname === href || pathname.startsWith(`${href}/`);
 }

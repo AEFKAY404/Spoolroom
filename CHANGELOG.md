@@ -2,6 +2,38 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.3.0 — Public Studio
+
+**Analyze G-code and Slice STL, for anyone, without an account.**
+- **`/` and `/analyze` (Analyze G-code):**
+  - streaming parse and 3D toolpaths;
+  - layers, playback, feature, speed and extrusion colouring, travel, Detailed mode;
+  - time, filament, size and the slicer's metadata.
+- **`/slice` (Slice STL):**
+  - import models, then move, rotate, scale, duplicate and arrange them;
+  - the SV06 slicing profile and print settings;
+  - local OrcaWasm slicing with progress and cancellation;
+  - Preview, and the experimental G-code download with its confirmation and hard safety blocks.
+- **Everything runs in the browser.** Nothing is uploaded, no account or database record is
+  created, and the tools don't contact Supabase at all. They keep working if it's unreachable.
+- **One Studio, two contexts:**
+  - guests get the same workers, parsers, renderer, engine, settings, safety checks and
+    downloads as households;
+  - only household mode has spools, registration and accounting (`src/studio/capabilities.ts`);
+  - guests pick printers from a static, versioned catalog built from the existing profile
+    definitions, with no database access.
+- **A minimal top navigation:** the wordmark, the two tools, open source, and Sign in (or My
+  Spoolroom). It's dark by default.
+- **Routes:**
+  - the household overview moved to `/dashboard`;
+  - the analyse-and-register flow moved to `/register`, and old `/analyze?repeat=` and
+    `/analyze?from=studio` links redirect there;
+  - signing in lands on `/dashboard`;
+  - every household route still requires sign-in, and no database permission changed.
+- The public tools are cross-origin isolated and covered by the v1.2.2 cache repair. Phones
+  analyze and prepare but never download the engine.
+- Bandwidth and limits: docs/PUBLIC_STUDIO.md.
+
 ## 1.2.3
 
 **G-code download from Studio (experimental for unvalidated printers).**

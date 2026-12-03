@@ -57,7 +57,7 @@ export function JoinFromFragment() {
       <div className="flex flex-col gap-5">
         <h1 className="text-4xl font-semibold tracking-tight">This invitation can&apos;t be used</h1>
         <Notice tone="warn">The link {REASONS[info.reason] ?? REASONS.not_found}. Ask the person who invited you for a new one.</Notice>
-        <Link href="/" className={buttonClass("secondary", "lg")}>Go home</Link>
+        <Link href="/dashboard" className={buttonClass("secondary", "lg")}>Go home</Link>
       </div>
     );
   }
@@ -69,7 +69,7 @@ export function JoinFromFragment() {
         <p className="mt-3 text-muted">{info.memberCount} {info.memberCount === 1 ? "person" : "people"} sharing printers and filament</p>
       </div>
       {info.state === "member" ? (
-        <Link href="/" className={buttonClass("primary", "lg")} onClick={() => { try { sessionStorage.removeItem(KEY); } catch {} }}>You&apos;re already in — open it</Link>
+        <Link href="/dashboard" className={buttonClass("primary", "lg")} onClick={() => { try { sessionStorage.removeItem(KEY); } catch {} }}>You&apos;re already in — open it</Link>
       ) : (
         <>
           <p className="text-sm text-muted">When you join, the household&apos;s shared spools are split again so you get your fair share of the filament nobody has used yet.</p>

@@ -48,7 +48,7 @@ test.describe("email + password authentication without email confirmation", () =
     await expect(page.getByText("That email and password don't match.")).toBeVisible();
 
     await login(page, email, TEST_PASSWORD);
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/dashboard$/);
     // Survives a reload and a new tab in the same browser.
     await page.reload();
     await expect(page.getByRole("heading", { name: /Sam\./ })).toBeVisible();
@@ -64,7 +64,7 @@ test.describe("email + password authentication without email confirmation", () =
     const state = await page.context().storageState();
     const ctx2 = await browser.newContext({ storageState: state });
     const p2 = await ctx2.newPage();
-    await p2.goto("/");
+    await p2.goto("/dashboard");
     await expect(p2.getByRole("heading", { name: /Sam\./ })).toBeVisible();
     await ctx2.close();
 
@@ -108,7 +108,7 @@ test.describe("email + password authentication without email confirmation", () =
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page.getByText("That email and password don't match.")).toBeVisible();
     await login(page, email, "a-brand-new-secret");
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/dashboard$/);
   });
 
   test("invitation → register → signed in → join without email → balance → analyze", async ({ page, browser }) => {
@@ -129,7 +129,7 @@ test.describe("email + password authentication without email confirmation", () =
     await fillSignup(guest, "Flatmate", uniqueEmail("Flatmate"));
     await expect(guest).toHaveURL(/\/join$/);
     await guest.getByRole("button", { name: /Join Invite Auth Flat/ }).click();
-    await expect(guest).toHaveURL(/\/$/);
+    await expect(guest).toHaveURL(/\/dashboard$/);
     await expect(guest.locator("p.num").first()).toContainText("500");
     await guest.getByRole("link", { name: "Analyze G-code" }).first().click();
     await expect(guest.getByText("Drop a .gcode file here")).toBeVisible();

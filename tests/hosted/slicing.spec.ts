@@ -160,7 +160,7 @@ test("H4. lazy: filament, G-code viewing, preparing and settings never download 
   const gets: string[] = [];
   page.on("request", (r) => { if (/\/engines\//.test(r.url()) && (r.method() !== "HEAD" || !ENGINE_ON)) gets.push(`${r.method()} ${r.url()}`); });
   await page.goto("/filament");
-  await page.goto("/");
+  await page.goto("/dashboard");
   await page.goto("/studio");
   await page.getByTestId("studio-file-input").setInputFiles({ name: "cube.gcode", mimeType: "text/plain", buffer: gunzipSync(readFileSync("tests/fixtures/gcode/real/prusaslicer/cube20-pla-020-15infill.gcode.gz")) });
   await expect(page.getByTestId("studio")).toHaveAttribute("data-phase", "ready", { timeout: 90_000 });
@@ -263,7 +263,7 @@ test("H7. registration: exactly one job + reservation; settings stored and resto
   await sliceAndWait(page);
   page.once("dialog", (d) => d.accept());
   await page.getByTestId("register-planned").click();
-  await expect(page).toHaveURL(/\/analyze/, { timeout: 60_000 });
+  await expect(page).toHaveURL(/\/register/, { timeout: 60_000 });
   await page.getByRole("button", { name: /Add to queue/ }).click();
   await expect(page).toHaveURL(/\/queue/, { timeout: 60_000 });
   const after = await books();
