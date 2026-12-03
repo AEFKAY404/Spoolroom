@@ -8,6 +8,7 @@
  * Experimental and local-development only (docs/SLICER_LICENSING.md).
  */
 import { Sha256 } from "@/lib/hash/sha256";
+import { catalogFile } from "@/lib/printers/registry/client";
 import { ORCAWASM } from "@/lib/slicing/engines/orcawasm/manifest";
 import { OrcaHost, verifyProfiles, type OsArtifact, type ProfileBundle } from "@/lib/slicing/engines/orcawasm/host";
 import type { SlicerIn, SlicerOut } from "@/studio/slicing/protocol";
@@ -69,6 +70,8 @@ async function init(base: string, g: number) {
   }
   const runtime: Record<string, unknown> = { wasmBinary: wasm.buffer, mainScriptUrlOrBlob: classic, printErr: () => {}, print: () => {} };
   host = await OrcaHost.create(artifact, runtime, profiles, "browser-worker");
+  // Registry printers: upstream profile files, fetched by SHA-256 and verified (client.ts).
+  host.useCatalog(catalogFile);
   delete runtime.wasmBinary; // compiled; don't keep a second 29 MB copy alive
   post({ type: "ready", gen: g, capabilities: host.capabilities(), initMs: performance.now() - t0 });
 }

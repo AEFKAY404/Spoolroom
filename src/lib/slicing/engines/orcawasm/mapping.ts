@@ -7,7 +7,8 @@
  * Only keys listed here are ever sent. OrcaWasm silently ignores unknown keys, so nothing
  * user-supplied is passed through as a key.
  */
-import { MATERIAL_PRESETS, type SlicingPrinterProfile } from "../../settings/presets";
+import { BED_TEMP_KEY } from "@/lib/printers/registry/derive";
+import { MATERIAL_PRESETS, type CatalogSlicing, type SlicingPrinterProfile } from "../../settings/presets";
 import type { PrintSettings, SettingId } from "../../settings/schema";
 import type { SettingsSupport } from "../../settings/validate";
 import type { SliceObject } from "../../contract";
@@ -38,7 +39,7 @@ export const ORCA_SETTINGS_SUPPORT: SettingsSupport = {
     supportType: ["normal", "tree"],
     supportPattern: ["default", "rectilinear", "rectilinear-grid", "honeycomb", "lightning"],
     adhesion: ["none", "skirt", "brim", "raft"],
-    materialType: ["PLA", "PLA+", "PETG", "TPU", "ABS", "ASA"],
+    materialType: ["PLA", "PLA+", "PETG", "TPU", "ABS", "ASA", "PA", "PC"],
   },
 };
 
@@ -50,6 +51,11 @@ export const ORCA_BED_TYPE = "Textured PEI Plate";
  * user-visible setting is written explicitly so the value shown is the value used.
  */
 export function toOrcaSettings(s: PrintSettings, printer: SlicingPrinterProfile): Record<string, string> {
+  return printer.catalog ? catalogSettings(s, printer.catalog) : reviewedSettings(s, printer);
+}
+
+/** The reviewed SV06 profile: every setting written explicitly (unchanged since v1.2). */
+function reviewedSettings(s: PrintSettings, printer: SlicingPrinterProfile): Record<string, string> {
   const adhesion = s.adhesion;
   return {
     // Engine-level corrections (docs/SLICER_ARCHITECTURE.md): the SV06 start G-code uses
@@ -67,7 +73,7 @@ export function toOrcaSettings(s: PrintSettings, printer: SlicingPrinterProfile)
     filament_max_volumetric_speed: n(s.maxVolumetricSpeed),
     filament_diameter: n(s.filamentDiameter),
     filament_density: n(s.density),
-    filament_type: MATERIAL_PRESETS[s.materialType].engineBase,
+    filament_type: MATERIAL_PRESETS[s.materialType].engineBase ?? s.materialType,
     // Quality
     layer_height: n(s.layerHeight),
     initial_layer_print_height: n(s.firstLayerHeight),
@@ -132,11 +138,98 @@ export function toOrcaSettings(s: PrintSettings, printer: SlicingPrinterProfile)
   };
 }
 
+/**
+ * Native keys per group of Spoolroom settings, for catalog printers. A group's keys are sent
+ * when any of its settings differs from the presets' value (or touches a profile value that
+ * Spoolroom can't represent); otherwise the upstream presets stay exactly as they are.
+ */
+const CATALOG_GROUPS: { fields: SettingId[]; keys: (s: PrintSettings, c: CatalogSlicing) => Record<string, string> }[] = [
+  { fields: ["nozzleTemp"], keys: (s) => ({ nozzle_temperature: n(s.nozzleTemp) }) },
+  { fields: ["nozzleTempFirstLayer"], keys: (s) => ({ nozzle_temperature_initial_layer: n(s.nozzleTempFirstLayer) }) },
+  { fields: ["bedTemp"], keys: (s, c) => ({ [BED_TEMP_KEY[c.bedType]]: n(s.bedTemp) }) },
+  { fields: ["bedTempFirstLayer"], keys: (s, c) => ({ [`${BED_TEMP_KEY[c.bedType]}_initial_layer`]: n(s.bedTempFirstLayer) }) },
+  { fields: ["flowRatio"], keys: (s) => ({ filament_flow_ratio: n(s.flowRatio) }) },
+  { fields: ["maxVolumetricSpeed"], keys: (s) => ({ filament_max_volumetric_speed: n(s.maxVolumetricSpeed) }) },
+  { fields: ["filamentDiameter"], keys: (s) => ({ filament_diameter: n(s.filamentDiameter) }) },
+  { fields: ["density"], keys: (s) => ({ filament_density: n(s.density) }) },
+  { fields: ["layerHeight"], keys: (s) => ({ layer_height: n(s.layerHeight) }) },
+  { fields: ["firstLayerHeight"], keys: (s) => ({ initial_layer_print_height: n(s.firstLayerHeight) }) },
+  { fields: ["lineWidth"], keys: (s) => ({ line_width: n(s.lineWidth), initial_layer_line_width: n(s.lineWidth) }) },
+  { fields: ["outerWallWidth"], keys: (s) => ({ outer_wall_line_width: n(s.outerWallWidth) }) },
+  { fields: ["innerWallWidth"], keys: (s) => ({ inner_wall_line_width: n(s.innerWallWidth) }) },
+  { fields: ["infillWidth"], keys: (s) => ({ sparse_infill_line_width: n(s.infillWidth) }) },
+  { fields: ["topSurfaceWidth"], keys: (s) => ({ top_surface_line_width: n(s.topSurfaceWidth) }) },
+  { fields: ["supportWidth"], keys: (s) => ({ support_line_width: n(s.supportWidth) }) },
+  { fields: ["seamPosition"], keys: (s) => ({ seam_position: s.seamPosition }) },
+  { fields: ["wallLoops"], keys: (s) => ({ wall_loops: n(s.wallLoops) }) },
+  { fields: ["topLayers"], keys: (s) => ({ top_shell_layers: n(s.topLayers) }) },
+  { fields: ["bottomLayers"], keys: (s) => ({ bottom_shell_layers: n(s.bottomLayers) }) },
+  { fields: ["topThickness"], keys: (s) => ({ top_shell_thickness: n(s.topThickness) }) },
+  { fields: ["bottomThickness"], keys: (s) => ({ bottom_shell_thickness: n(s.bottomThickness) }) },
+  { fields: ["infillDensity"], keys: (s) => ({ sparse_infill_density: `${n(s.infillDensity)}%` }) },
+  { fields: ["infillPattern"], keys: (s) => ({ sparse_infill_pattern: s.infillPattern }) },
+  { fields: ["infillOverlap"], keys: (s) => ({ infill_wall_overlap: `${n(s.infillOverlap)}%` }) },
+  { fields: ["outerWallSpeed"], keys: (s) => ({ outer_wall_speed: n(s.outerWallSpeed) }) },
+  { fields: ["innerWallSpeed"], keys: (s) => ({ inner_wall_speed: n(s.innerWallSpeed), internal_solid_infill_speed: n(s.innerWallSpeed) }) },
+  { fields: ["infillSpeed"], keys: (s) => ({ sparse_infill_speed: n(s.infillSpeed) }) },
+  { fields: ["topSurfaceSpeed"], keys: (s) => ({ top_surface_speed: n(s.topSurfaceSpeed) }) },
+  { fields: ["firstLayerSpeed"], keys: (s) => ({ initial_layer_speed: n(s.firstLayerSpeed), initial_layer_infill_speed: n(s.firstLayerSpeed) }) },
+  { fields: ["travelSpeed"], keys: (s) => ({ travel_speed: n(s.travelSpeed) }) },
+  { fields: ["supportSpeed"], keys: (s) => ({ support_speed: n(s.supportSpeed) }) },
+  { fields: ["acceleration"], keys: (s) => ({ default_acceleration: n(s.acceleration) }) },
+  { fields: ["supportEnabled"], keys: (s) => ({ enable_support: b(s.supportEnabled) }) },
+  { fields: ["supportType"], keys: (s) => ({ support_type: s.supportType === "tree" ? "tree(auto)" : "normal(auto)" }) },
+  { fields: ["supportBuildPlateOnly"], keys: (s) => ({ support_on_build_plate_only: b(s.supportBuildPlateOnly) }) },
+  { fields: ["supportThreshold"], keys: (s) => ({ support_threshold_angle: n(s.supportThreshold) }) },
+  { fields: ["supportPattern"], keys: (s) => ({ support_base_pattern: s.supportPattern }) },
+  { fields: ["supportSpacing"], keys: (s) => ({ support_base_pattern_spacing: n(s.supportSpacing) }) },
+  { fields: ["supportInterfaceLayers"], keys: (s) => ({ support_interface_top_layers: n(s.supportInterfaceLayers) }) },
+  { fields: ["supportZDistance"], keys: (s) => ({ support_top_z_distance: n(s.supportZDistance) }) },
+  { fields: ["supportXYDistance"], keys: (s) => ({ support_object_xy_distance: n(s.supportXYDistance) }) },
+  {
+    fields: ["adhesion", "skirtLoops", "skirtDistance", "brimWidth", "raftLayers"],
+    keys: (s) => ({
+      skirt_loops: s.adhesion === "skirt" ? n(s.skirtLoops) : "0",
+      skirt_distance: n(s.skirtDistance),
+      brim_type: s.adhesion === "brim" ? "outer_only" : "no_brim",
+      brim_width: n(s.brimWidth),
+      raft_layers: s.adhesion === "raft" ? n(s.raftLayers) : "0",
+    }),
+  },
+  { fields: ["fanMin"], keys: (s) => ({ fan_min_speed: n(s.fanMin) }) },
+  { fields: ["fanMax"], keys: (s) => ({ fan_max_speed: n(s.fanMax) }) },
+  { fields: ["noCoolingFirstLayers"], keys: (s) => ({ close_fan_the_first_x_layers: n(s.noCoolingFirstLayers) }) },
+  { fields: ["overhangFan"], keys: (s) => ({ overhang_fan_speed: n(s.overhangFan) }) },
+  // A filament preset's own retraction values override the machine's unless "nil": set both.
+  { fields: ["retractionLength"], keys: (s) => ({ retraction_length: n(s.retractionLength), filament_retraction_length: n(s.retractionLength) }) },
+  { fields: ["retractionSpeed"], keys: (s) => ({ retraction_speed: n(s.retractionSpeed), deretraction_speed: n(s.retractionSpeed), filament_retraction_speed: n(s.retractionSpeed), filament_deretraction_speed: n(s.retractionSpeed) }) },
+  { fields: ["zHop"], keys: (s) => ({ z_hop: n(s.zHop), filament_z_hop: n(s.zHop) }) },
+  { fields: ["avoidCrossingWalls"], keys: (s) => ({ reduce_crossing_wall: b(s.avoidCrossingWalls) }) },
+];
+
+/** Every catalog group covers distinct settings; together they cover every mapped setting. */
+export const CATALOG_GROUP_FIELDS: readonly SettingId[] = CATALOG_GROUPS.flatMap((g) => g.fields);
+
+/** Catalog printer: the documented corrections, plus only the settings the user changed. */
+export function catalogSettings(s: PrintSettings, c: CatalogSlicing): Record<string, string> {
+  const out: Record<string, string> = { ...c.corrections };
+  for (const g of CATALOG_GROUPS) {
+    if (g.fields.some((f) => s[f] !== c.base[f] || c.touched.includes(f))) Object.assign(out, g.keys(s, c));
+  }
+  return out;
+}
+
+/** Every native key the catalog groups would write for these settings (harness: displayed = applied). */
+export function catalogKeysFor(s: PrintSettings, c: CatalogSlicing): { fields: SettingId[]; keys: Record<string, string> }[] {
+  return CATALOG_GROUPS.map((g) => ({ fields: g.fields, keys: g.keys(s, c) }));
+}
+
 /** Upstream profile chain for a slice: machine, process, filament (base first). */
 export function orcaProfileChain(s: PrintSettings, printer: SlicingPrinterProfile): string[] {
   const p = ORCAWASM.profiles;
-  const key = printer.engineProfile.orcawasm;
-  return [...p.machine[key], ...p.process[key], ...p.filament[MATERIAL_PRESETS[s.materialType].engineBase]];
+  const base = MATERIAL_PRESETS[s.materialType].engineBase;
+  if (printer.engineProfile.orcawasm !== "sv06" || !base) throw new Error(`No reviewed profile chain for ${printer.name} with ${s.materialType}.`);
+  return [...p.machine.sv06, ...p.process.sv06, ...p.filament[base]];
 }
 
 /** Removes preset identity keys from an upstream profile file before it is applied. */

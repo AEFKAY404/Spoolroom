@@ -23,7 +23,7 @@ export const SECTIONS: { id: SectionId; label: string; blurb: string }[] = [
   { id: "advanced", label: "Advanced", blurb: "Retraction, travel and flow." },
 ];
 
-export type MaterialType = "PLA" | "PLA+" | "PETG" | "TPU" | "ABS" | "ASA";
+export type MaterialType = "PLA" | "PLA+" | "PETG" | "TPU" | "ABS" | "ASA" | "PA" | "PC";
 export type InfillPattern = "grid" | "line" | "rectilinear" | "gyroid" | "cubic" | "honeycomb" | "triangles" | "crosshatch";
 export type SeamPosition = "aligned" | "nearest" | "back" | "random";
 export type SupportType = "normal" | "tree";
@@ -138,25 +138,25 @@ const num = (id: SettingId, section: SectionId, label: string, unit: Unit, min: 
 export const FIELDS: Field[] = [
   // ---- Filament
   { kind: "enum", id: "materialType", section: "filament", label: "Material", basic: true, description: "Selects the material defaults below. Brands differ — check the temperatures on your spool's label.",
-    options: [{ value: "PLA", label: "PLA" }, { value: "PLA+", label: "PLA+" }, { value: "PETG", label: "PETG" }, { value: "TPU", label: "TPU (flexible)" }, { value: "ABS", label: "ABS" }, { value: "ASA", label: "ASA" }] },
+    options: [{ value: "PLA", label: "PLA" }, { value: "PLA+", label: "PLA+" }, { value: "PETG", label: "PETG" }, { value: "TPU", label: "TPU (flexible)" }, { value: "ABS", label: "ABS" }, { value: "ASA", label: "ASA" }, { value: "PA", label: "PA (nylon)" }, { value: "PC", label: "PC" }] },
   num("nozzleTemp", "filament", "Nozzle temperature", "°C", 150, 320, 1, "Hot-end temperature after the first layer."),
   num("nozzleTempFirstLayer", "filament", "Nozzle temperature, first layer", "°C", 150, 320, 1, "Hot-end temperature for the first layer."),
   num("bedTemp", "filament", "Bed temperature", "°C", 0, 130, 1, "Heated-bed temperature after the first layer."),
   num("bedTempFirstLayer", "filament", "Bed temperature, first layer", "°C", 0, 130, 1, "Heated-bed temperature for the first layer."),
   num("flowRatio", "filament", "Flow ratio", "×", 0.8, 1.2, 0.005, "Scales every extrusion. Calibrate per spool; 1 means no correction."),
-  num("maxVolumetricSpeed", "filament", "Maximum volumetric speed", "mm³/s", 1, 40, 0.5, "The engine slows moves that would extrude faster than this."),
+  num("maxVolumetricSpeed", "filament", "Maximum volumetric speed", "mm³/s", 1, 100, 0.5, "The engine slows moves that would extrude faster than this."),
   num("filamentDiameter", "filament", "Filament diameter", "mm", 1.6, 3, 0.01, "From the selected spool.", { fromSpool: true }),
   num("density", "filament", "Density", "g/cm³", 0.8, 2, 0.01, "From the selected spool; used for the engine's own weight estimate.", { fromSpool: true }),
 
   // ---- Quality
-  num("layerHeight", "quality", "Layer height", "mm", 0.04, 0.32, 0.01, "Height of each layer after the first. Thinner is finer and slower.", { basic: true }),
-  num("firstLayerHeight", "quality", "First layer height", "mm", 0.1, 0.32, 0.01, "A slightly thicker first layer is more forgiving of bed levelling."),
-  num("lineWidth", "quality", "Default line width", "mm", 0.2, 1, 0.01, "Used for lines without their own width (first layer, solid infill)."),
-  num("outerWallWidth", "quality", "Outer wall width", "mm", 0.2, 1, 0.01, "Width of the visible outer perimeter."),
-  num("innerWallWidth", "quality", "Inner wall width", "mm", 0.2, 1, 0.01, "Width of inner perimeters."),
-  num("infillWidth", "quality", "Infill width", "mm", 0.2, 1, 0.01, "Width of sparse infill lines."),
-  num("topSurfaceWidth", "quality", "Top surface width", "mm", 0.2, 1, 0.01, "Width of the visible top-surface lines."),
-  num("supportWidth", "quality", "Support width", "mm", 0.2, 1, 0.01, "Width of support lines."),
+  num("layerHeight", "quality", "Layer height", "mm", 0.04, 0.8, 0.01, "Height of each layer after the first. Thinner is finer and slower.", { basic: true }),
+  num("firstLayerHeight", "quality", "First layer height", "mm", 0.1, 0.8, 0.01, "A slightly thicker first layer is more forgiving of bed levelling."),
+  num("lineWidth", "quality", "Default line width", "mm", 0.1, 2, 0.01, "Used for lines without their own width (first layer, solid infill)."),
+  num("outerWallWidth", "quality", "Outer wall width", "mm", 0.1, 2, 0.01, "Width of the visible outer perimeter."),
+  num("innerWallWidth", "quality", "Inner wall width", "mm", 0.1, 2, 0.01, "Width of inner perimeters."),
+  num("infillWidth", "quality", "Infill width", "mm", 0.1, 2, 0.01, "Width of sparse infill lines."),
+  num("topSurfaceWidth", "quality", "Top surface width", "mm", 0.1, 2, 0.01, "Width of the visible top-surface lines."),
+  num("supportWidth", "quality", "Support width", "mm", 0.1, 2, 0.01, "Width of support lines."),
   { kind: "enum", id: "seamPosition", section: "quality", label: "Seam position", description: "Where each wall loop starts and ends.",
     options: [{ value: "aligned", label: "Aligned" }, { value: "nearest", label: "Nearest" }, { value: "back", label: "Back" }, { value: "random", label: "Random" }] },
 
@@ -173,14 +173,14 @@ export const FIELDS: Field[] = [
   num("infillOverlap", "strength", "Infill/wall overlap", "%", 0, 50, 1, "How far infill reaches into the walls, as a share of the infill width."),
 
   // ---- Speed
-  num("outerWallSpeed", "speed", "Outer wall", "mm/s", 5, 300, 1, "Slower outer walls look better."),
-  num("innerWallSpeed", "speed", "Inner walls", "mm/s", 5, 300, 1, ""),
-  num("infillSpeed", "speed", "Infill", "mm/s", 5, 300, 1, ""),
-  num("topSurfaceSpeed", "speed", "Top surface", "mm/s", 5, 300, 1, ""),
-  num("firstLayerSpeed", "speed", "First layer", "mm/s", 5, 100, 1, "Speed of the first layer's lines."),
-  num("travelSpeed", "speed", "Travel", "mm/s", 20, 500, 1, "Moves without extrusion."),
-  num("supportSpeed", "speed", "Supports", "mm/s", 5, 300, 1, "", { activeWhen: supportsOn, inactiveReason: "Supports are off." }),
-  num("acceleration", "speed", "Print acceleration", "mm/s²", 0, 10000, 50, "0 leaves acceleration to the printer's firmware limits."),
+  num("outerWallSpeed", "speed", "Outer wall", "mm/s", 5, 1000, 1, "Slower outer walls look better."),
+  num("innerWallSpeed", "speed", "Inner walls", "mm/s", 5, 1000, 1, ""),
+  num("infillSpeed", "speed", "Infill", "mm/s", 5, 1000, 1, ""),
+  num("topSurfaceSpeed", "speed", "Top surface", "mm/s", 5, 1000, 1, ""),
+  num("firstLayerSpeed", "speed", "First layer", "mm/s", 5, 300, 1, "Speed of the first layer's lines."),
+  num("travelSpeed", "speed", "Travel", "mm/s", 20, 1500, 1, "Moves without extrusion."),
+  num("supportSpeed", "speed", "Supports", "mm/s", 5, 1000, 1, "", { activeWhen: supportsOn, inactiveReason: "Supports are off." }),
+  num("acceleration", "speed", "Print acceleration", "mm/s²", 0, 50000, 50, "0 leaves acceleration to the printer's firmware limits."),
 
   // ---- Supports
   { kind: "bool", id: "supportEnabled", section: "supports", label: "Generate supports", basic: true, description: "Adds removable structures under overhangs steeper than the threshold." },
@@ -190,7 +190,7 @@ export const FIELDS: Field[] = [
   num("supportThreshold", "supports", "Overhang threshold", "°", 0, 90, 1, "Overhangs steeper than this (from vertical) get support. 0 lets the engine decide.", { activeWhen: supportsOn, inactiveReason: "Supports are off.", integer: true }),
   { kind: "enum", id: "supportPattern", section: "supports", label: "Support pattern", description: "Pattern of the support body.", activeWhen: supportsOn, inactiveReason: "Supports are off.",
     options: [{ value: "default", label: "Engine default" }, { value: "rectilinear", label: "Rectilinear" }, { value: "rectilinear-grid", label: "Rectilinear grid" }, { value: "honeycomb", label: "Honeycomb" }, { value: "lightning", label: "Lightning" }] },
-  num("supportSpacing", "supports", "Support line spacing", "mm", 0.5, 10, 0.1, "Gap between support lines — larger is sparser and easier to remove.", { activeWhen: supportsOn, inactiveReason: "Supports are off." }),
+  num("supportSpacing", "supports", "Support line spacing", "mm", 0, 10, 0.1, "Gap between support lines — larger is sparser and easier to remove.", { activeWhen: supportsOn, inactiveReason: "Supports are off." }),
   num("supportInterfaceLayers", "supports", "Interface layers", "layers", 0, 10, 1, "Dense layers where the support touches the model.", { activeWhen: supportsOn, inactiveReason: "Supports are off.", integer: true }),
   num("supportZDistance", "supports", "Top Z distance", "mm", 0, 1, 0.01, "Vertical gap between support and model.", { activeWhen: supportsOn, inactiveReason: "Supports are off." }),
   num("supportXYDistance", "supports", "XY distance", "mm", 0, 5, 0.05, "Horizontal gap between support and model.", { activeWhen: supportsOn, inactiveReason: "Supports are off." }),
@@ -211,7 +211,7 @@ export const FIELDS: Field[] = [
 
   // ---- Advanced
   num("retractionLength", "advanced", "Retraction length", "mm", 0, 10, 0.05, "Filament pulled back before travel. Direct-drive extruders need little."),
-  num("retractionSpeed", "advanced", "Retraction speed", "mm/s", 5, 100, 1, ""),
+  num("retractionSpeed", "advanced", "Retraction speed", "mm/s", 5, 300, 1, ""),
   num("zHop", "advanced", "Z hop", "mm", 0, 2, 0.05, "Lifts the nozzle during travel."),
   { kind: "bool", id: "avoidCrossingWalls", section: "advanced", label: "Avoid crossing walls", description: "Routes travel around walls to reduce stringing on visible surfaces." },
 ];

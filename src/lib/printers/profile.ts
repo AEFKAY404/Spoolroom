@@ -16,6 +16,8 @@ export interface PrinterProfile {
   /** Where G-code X0 Y0 sits on the bed. */
   origin: BedOrigin;
   nozzleMm: number;
+  /** Regions where the printer must not print (clips, sensors), as polygons in G-code mm. */
+  excluded?: [number, number][][];
 }
 
 /** Original Sovol SV06: 220 × 220 × 250 mm, origin front-left, 0.4 mm nozzle (nominal). */

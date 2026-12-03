@@ -11,7 +11,7 @@ import { validateSliceRequest, type SliceProgress, type SliceResult } from "@/li
 import { orcaCapabilities } from "@/lib/slicing/engines/orcawasm/host";
 import { ORCAWASM } from "@/lib/slicing/engines/orcawasm/manifest";
 import { validateGeneratedGcode, type GcodeValidation } from "@/lib/slicing/gcode-validate";
-import { defaultSettings, MATERIAL_PRESETS, matchSlicingPrinter, materialFromName, QUALITY_PRESETS, type QualityPresetId } from "@/lib/slicing/settings/presets";
+import { defaultSettings, MATERIAL_PRESETS, matchSlicingPrinter, materialFromName, QUALITY_PRESETS, SV06_SLICING, type QualityPresetId, type SlicingPrinterProfile } from "@/lib/slicing/settings/presets";
 import { FIELDS, SECTIONS, SETTINGS_VERSION, type Field, type MaterialType, type PrintSettings, type SettingId } from "@/lib/slicing/settings/schema";
 import { validateSettings, type SettingIssue } from "@/lib/slicing/settings/validate";
 import { buildSliceConfig, type SliceConfig } from "@/lib/slicing/slice-config";
@@ -22,6 +22,7 @@ import type { DeviceBudget } from "../budget";
 import { meshBudgetFor } from "../prepare/budget";
 import type { PrepareSnapshot, PrepareStore } from "../prepare/store";
 import type { StudioSpool } from "../ui/inspector";
+import type { CatalogChoice } from "./catalog-printer";
 import { SlicingClient, type EngineState } from "./client";
 import { buildSliceRequest, plateSignature } from "./plate";
 import { checkSlicingSupport, engineInstalled } from "./support";
@@ -45,6 +46,8 @@ interface Prefs {
   quality: QualityPresetId;
   overrides: Partial<PrintSettings>;
   presets: { name: string; quality: QualityPresetId; overrides: Partial<PrintSettings> }[];
+  /** Customisations for a catalog printer + process + material (reset when any of them changes). */
+  catalog?: { key: string; overrides: Partial<PrintSettings> };
 }
 
 /** Only known settings with values of the right type survive (untrusted local data). */
@@ -73,6 +76,7 @@ function loadPrefs(): Prefs {
       quality: q(raw.quality),
       overrides: cleanOverrides(raw.overrides),
       presets: Array.isArray(raw.presets) ? raw.presets.slice(0, 20).filter((p: { name?: unknown }) => typeof p?.name === "string").map((p: { name: string; quality: unknown; overrides: unknown }) => ({ name: p.name.slice(0, 60), quality: q(p.quality), overrides: cleanOverrides(p.overrides) })) : [],
+      ...(raw.catalog && typeof raw.catalog.key === "string" && raw.catalog.key.length < 400 ? { catalog: { key: raw.catalog.key, overrides: cleanOverrides(raw.catalog.overrides) } } : {}),
     };
   } catch {
     return empty;
@@ -110,10 +114,14 @@ const fmtTime = (s: number | null | undefined) => {
 };
 const g1 = (mg: number) => `${(mg / 1000).toFixed(1)} g`;
 
-export function useSlicing({ store, snap, printer, spool, spools, setSpoolId, budget, active, initialSlice = null, previewFile, previewAnalysis, previewSummary, onGenerated, onBackToPrepare, onRegister }: {
+export function useSlicing({ store, snap, printer, catalog = null, onChangePrinter, spool, spools, setSpoolId, budget, active, initialSlice = null, previewFile, previewAnalysis, previewSummary, onGenerated, onBackToPrepare, onRegister }: {
   store: PrepareStore | null;
   snap: PrepareSnapshot;
   printer: PrinterProfile;
+  /** Public slicer: the printer chosen from the catalog (src/studio/slicing/catalog-printer.ts). */
+  catalog?: CatalogChoice | null;
+  /** Opens the printer selector (public slicer). */
+  onChangePrinter?: () => void;
   spool: StudioSpool | null;
   spools: StudioSpool[];
   setSpoolId: (id: string | null) => void;
@@ -181,25 +189,41 @@ export function useSlicing({ store, snap, printer, spool, spools, setSpoolId, bu
   useEffect(() => {
     if (loaded.current) savePrefs(prefs);
   }, [prefs]);
-  const spoolMaterial = materialFromName(spool?.material);
-  const material: MaterialType = (prefs.overrides.materialType as MaterialType | undefined) ?? spoolMaterial ?? "PLA";
-  const base = useMemo(() => defaultSettings(material, prefs.quality, spool ? { material: spool.material, diameterMm: spool.diameterMm, density: spool.density } : null), [material, prefs.quality, spool]);
-  const settings: PrintSettings = useMemo(() => ({ ...base, ...prefs.overrides, materialType: material, filamentDiameter: base.filamentDiameter, density: base.density, version: SETTINGS_VERSION }), [base, prefs.overrides, material]);
-  const setField = useCallback(<K extends SettingId>(id: K, v: PrintSettings[K]) => setPrefs((p) => ({ ...p, overrides: { ...p.overrides, [id]: v } })), []);
-  const resetField = (id: SettingId) => setPrefs((p) => {
-    const o = { ...p.overrides };
-    delete o[id];
-    return { ...p, overrides: o };
+  // A catalog printer (not the reviewed SV06, which keeps its own presets below) takes its
+  // settings from the upstream presets; customisations are kept per printer + process + material.
+  const cat = catalog && !catalog.entry.reviewed ? catalog : null;
+  const catKey = cat?.profile?.id ?? null;
+  const spoolMaterial = cat ? null : materialFromName(spool?.material);
+  const material: MaterialType = cat ? (cat.material as MaterialType) : (prefs.overrides.materialType as MaterialType | undefined) ?? spoolMaterial ?? "PLA";
+  const ov: Partial<PrintSettings> = useMemo(() => (cat ? (catKey && prefs.catalog?.key === catKey ? prefs.catalog.overrides : {}) : prefs.overrides), [cat, catKey, prefs.catalog, prefs.overrides]);
+  const setOv = useCallback((f: (o: Partial<PrintSettings>) => Partial<PrintSettings>) => setPrefs((p) => {
+    if (!cat) return { ...p, overrides: f(p.overrides) };
+    if (!catKey) return p;
+    return { ...p, catalog: { key: catKey, overrides: f(p.catalog?.key === catKey ? p.catalog.overrides : {}) } };
+  }), [cat, catKey]);
+  const base = useMemo(() => (cat?.derived ? { ...cat.derived.settings, materialType: material } : defaultSettings(material, prefs.quality, spool ? { material: spool.material, diameterMm: spool.diameterMm, density: spool.density } : null)), [cat, material, prefs.quality, spool]);
+  const settings: PrintSettings = useMemo(() => ({ ...base, ...ov, materialType: material, filamentDiameter: base.filamentDiameter, density: base.density, version: SETTINGS_VERSION }), [base, ov, material]);
+  const setField = useCallback(<K extends SettingId>(id: K, v: PrintSettings[K]) => {
+    if (cat && id === "materialType") return cat.setMaterial(v as never);
+    setOv((o) => ({ ...o, [id]: v }));
+  }, [cat, setOv]);
+  const resetField = (id: SettingId) => setOv((o) => {
+    const n = { ...o };
+    delete n[id];
+    return n;
   });
-  const resetSection = (section: string) => setPrefs((p) => {
-    const o = { ...p.overrides };
-    for (const f of FIELDS) if (f.section === section && f.id !== "materialType") delete o[f.id];
-    return { ...p, overrides: o };
+  const resetSection = (section: string) => setOv((o) => {
+    const n = { ...o };
+    for (const f of FIELDS) if (f.section === section && f.id !== "materialType") delete n[f.id];
+    return n;
   });
-  const resetAll = () => setPrefs((p) => ({ ...p, overrides: p.overrides.materialType ? { materialType: p.overrides.materialType } : {} }));
-  const modified = (id: SettingId) => id !== "filamentDiameter" && id !== "density" && prefs.overrides[id] !== undefined && prefs.overrides[id] !== base[id];
+  const resetAll = () => setOv((o) => (!cat && o.materialType ? { materialType: o.materialType } : {}));
+  const modified = (id: SettingId) => id !== "filamentDiameter" && id !== "density" && (!cat || id !== "materialType") && ov[id] !== undefined && ov[id] !== base[id];
 
-  const match = useMemo(() => matchSlicingPrinter(printer), [printer]);
+  // Profile values Spoolroom can't represent stay in effect until the person sets that setting.
+  const touched = useMemo(() => (cat?.derived ? (Object.keys(ov) as SettingId[]).filter((k) => cat.derived!.foreign[k] !== undefined).sort() : []), [cat, ov]);
+  const catProfile: SlicingPrinterProfile | null = useMemo(() => (cat?.profile?.catalog ? { ...cat.profile, catalog: { ...cat.profile.catalog, touched } } : null), [cat, touched]);
+  const match = useMemo(() => (cat ? { profile: catProfile, conflicts: [] as string[] } : catalog?.entry.reviewed ? { profile: SV06_SLICING as SlicingPrinterProfile, conflicts: [] as string[] } : matchSlicingPrinter(printer)), [cat, catProfile, catalog, printer]);
   const settingIssues = useMemo(() => (match.profile ? validateSettings(settings, match.profile, CAPS.settings) : []), [settings, match.profile]);
 
   // ---- plate readiness ------------------------------------------------------------------
@@ -209,12 +233,14 @@ export function useSlicing({ store, snap, printer, spool, spools, setSpoolId, bu
   const isolated = mounted && window.crossOriginIsolated === true;
   const request = useMemo(() => (store && match.profile ? buildSliceRequest(snap.meshes, store.assets, settings, match.profile) : null), [store, snap.meshes, settings, match.profile]);
   const requestIssues = useMemo(() => (request ? validateSliceRequest(request.request, CAPS, { crossOriginIsolated: isolated }) : []), [request, isolated]);
-  const signature = useMemo(() => (store ? plateSignature(snap.meshes, store.assets, settings, printer.id ?? printer.name) : ""), [store, snap.meshes, settings, printer]);
+  // The slicing printer's id names printer, process and material: changing any invalidates the G-code.
+  const signature = useMemo(() => (store ? plateSignature(snap.meshes, store.assets, settings, `${match.profile?.id ?? printer.id ?? printer.name}#${touched.join(",")}`) : ""), [store, snap.meshes, settings, printer, match.profile, touched]);
 
   const blockers: string[] = [];
   if (!support.ok) blockers.push(support.message);
   else if (installed === false) blockers.push("The slicing engine isn't available on this deployment. (Developing locally? Run npm run engine:fetch.)");
-  if (!match.profile) blockers.push(`There's no reviewed slicing profile for “${printer.name}” yet. Slicing supports the original Sovol SV06.`);
+  if (catalog && !match.profile) blockers.push(catalog.status === "error" ? `Couldn't load the ${catalog.entry.displayName} profile: ${catalog.error}` : `Loading the ${catalog.entry.displayName} profile…`);
+  else if (!match.profile) blockers.push(`There's no reviewed slicing profile for “${printer.name}” yet. Slicing supports the original Sovol SV06.`);
   blockers.push(...match.conflicts.map((c) => `${c} Fix the printer in Settings before slicing.`));
   if (visible.length === 0) blockers.push(snap.meshes.length ? "Every object is hidden." : "Add a model to the plate.");
   blockers.push(...plateErrors.map((i) => i.message));
@@ -367,6 +393,7 @@ export function useSlicing({ store, snap, printer, spool, spools, setSpoolId, bu
       hidden={request?.hidden ?? []} canSlice={canSlice} slice={slice} prepareEngine={() => getClient().prepare().catch(() => {})} generated={generated} outdated={outdated} restoredFrom={restoredFrom}
       requestWarnings={requestIssues.filter((i) => i.severity === "warning" && !settingIssues.some((s) => s.message === i.message)).map((i) => i.message)}
       unlocked={unlocked} loadStage={loadStage} stageError={stageError} engineAvailable={ENGINE_AVAILABLE} household={!!onRegister}
+      cat={cat} onChangePrinter={onChangePrinter} touched={touched}
     />
   );
 
@@ -425,6 +452,11 @@ function SettingsPanel(p: {
   unlocked: boolean; loadStage: (s: ValidationStage) => void; stageError: string | null; engineAvailable: boolean;
   /** Households pick a spool; guests slice with the material preset's filament values. */
   household: boolean;
+  /** A catalog printer (public slicer): process and material come from its upstream presets. */
+  cat: CatalogChoice | null;
+  onChangePrinter?: () => void;
+  /** Settings with a profile-only value that the person has set themselves. */
+  touched: SettingId[];
 }) {
   const [advanced, setAdvanced] = useState(false);
   const [query, setQuery] = useState("");
@@ -435,7 +467,10 @@ function SettingsPanel(p: {
   const q = query.trim().toLowerCase();
   const fields = FIELDS.filter((f) => (advanced ? true : f.basic) && f.section !== "printer")
     .filter((f) => !q || `${f.label} ${f.description} ${f.section}`.toLowerCase().includes(q));
-  const notes = MATERIAL_PRESETS[p.material].notes;
+  const notes = p.cat ? [] : MATERIAL_PRESETS[p.material].notes;
+  const prof = p.match.profile;
+  const firmware = prof?.firmware ?? "Marlin";
+  const filamentName = prof?.catalog?.filamentName;
 
   return (
     <div data-testid="print-settings">
@@ -444,8 +479,11 @@ function SettingsPanel(p: {
           <h3 className="font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">Print settings</h3>
           {p.engineAvailable && <span className="inline-flex items-center gap-1 rounded-full border border-warn/50 px-2 py-0.5 text-[10.5px] font-medium text-warn" title="Generated G-code hasn't been validated on a physical printer yet"><FlaskConical size={11} /> Experimental</span>}
         </div>
-        <p className="mt-2 text-[12.5px]"><span className="font-medium">{p.match.profile?.name ?? p.printer.name}</span>{p.match.profile && <span className="text-muted"> · {p.match.profile.nozzleMm} mm nozzle · {p.match.profile.bedX} × {p.match.profile.bedY} × {p.match.profile.maxZ} mm · Marlin</span>}</p>
-        {p.match.profile && <p className="mt-1 text-[11.5px] text-faint">{p.match.profile.levelling}</p>}
+        <div className="mt-2 flex items-start gap-2">
+          <p className="min-w-0 flex-1 text-[12.5px]" data-testid="slicing-printer"><span className="font-medium">{prof?.name ?? p.cat?.entry.displayName ?? p.printer.name}</span>{prof && <span className="text-muted"> · {prof.nozzleMm} mm nozzle · {prof.bedX} × {prof.bedY} × {prof.maxZ} mm · {firmware}</span>}</p>
+          {p.onChangePrinter && <button type="button" onClick={p.onChangePrinter} className="shrink-0 rounded-md border border-line bg-surface px-2 py-0.5 text-[11.5px] font-medium hover:bg-surface-2" data-testid="change-printer">Change</button>}
+        </div>
+        {prof && <p className="mt-1 text-[11.5px] text-faint">{prof.levelling}</p>}
         {p.household ? <>
         <label className="mt-2.5 flex items-center gap-2 text-[12.5px]">
           <span className="w-16 shrink-0 text-muted">Spool</span>
@@ -456,6 +494,15 @@ function SettingsPanel(p: {
         </label>
         {p.spool && <p className="mt-1 pl-[4.5rem] text-[11.5px] text-muted">{p.spool.diameterMm} mm · {p.spool.density} g/cm³ · you have {g1(p.spool.availableMg)} available</p>}
         </> : <p className="mt-2.5 text-[11.5px] text-muted" data-testid="guest-filament">Filament: {p.settings.filamentDiameter} mm, {p.settings.density} g/cm³ (typical {p.material}). Weights are estimates at this density.</p>}
+        {p.cat ? <>
+        <label className="mt-2.5 flex items-center gap-2 text-[12.5px]">
+          <span className="w-16 shrink-0 text-muted">Profile</span>
+          <select value={p.cat.process ?? ""} onChange={(e) => p.cat!.setProcess(e.target.value)} disabled={!p.cat.processes.length} className="h-8 min-w-0 flex-1 rounded-md border border-line bg-surface px-2" aria-label="Print profile" data-testid="slice-process">
+            {p.cat.processes.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+          </select>
+        </label>
+        <p className="mt-1 pl-[4.5rem] text-[11px] text-faint">{filamentName ? <>Filament profile “{filamentName}”. </> : null}Changing the printer, profile or material starts again from its presets.</p>
+        </> : (
         <div className="mt-2.5 flex items-center gap-2 text-[12.5px]">
           <span className="w-16 shrink-0 text-muted">Quality</span>
           <div className="flex flex-1 rounded-lg border border-line bg-sunken p-0.5" role="radiogroup" aria-label="Quality preset">
@@ -471,6 +518,7 @@ function SettingsPanel(p: {
             ))}
           </div>
         </div>
+        )}
         {p.spoolMaterial && p.spoolMaterial !== p.material && (
           <p className="mt-2 text-[12px] text-warn" role="note">The spool is {p.spoolMaterial}, but {p.material} settings are selected. <button type="button" className="underline underline-offset-4" onClick={() => p.resetField("materialType")}>Use {p.spoolMaterial}</button></p>
         )}
@@ -479,7 +527,7 @@ function SettingsPanel(p: {
         {p.restoredFrom && <p className="mt-2 rounded-lg border border-line bg-sunken px-2.5 py-1.5 text-[12px]" data-testid="settings-restored">Settings from “{p.restoredFrom}” — import the model again to slice it with them.</p>}
       </div>
 
-      {p.engineAvailable && p.match.profile && !p.unlocked && (
+      {p.engineAvailable && p.match.profile && !p.unlocked && VALIDATION_STAGES.some((s) => s.printerId === p.match.profile!.id) && (
         <section className="border-b border-line px-4 py-3" data-testid="validation-prints">
           <h4 className="flex items-center gap-1.5 font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase"><ClipboardCheck size={12} /> Physical validation</h4>
           <p className="mt-1.5 text-[12px] text-muted">
@@ -533,7 +581,7 @@ function SettingsPanel(p: {
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" disabled={!anyModified} onClick={p.resetAll} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-[12.5px] font-medium disabled:opacity-40" data-testid="settings-restore"><RotateCcw size={13} /> Restore preset defaults</button>
         </div>
-        <div className="mt-2.5 flex items-center gap-1.5">
+        {!p.cat && <><div className="mt-2.5 flex items-center gap-1.5">
           <input value={presetName} onChange={(e) => setPresetName(e.target.value)} placeholder="Name these settings" maxLength={60} className="h-8 min-w-0 flex-1 rounded-md border border-line bg-surface px-2 text-[12.5px]" aria-label="Preset name" />
           <button type="button" disabled={!presetName.trim()} className="h-8 rounded-lg border border-line bg-surface px-2.5 text-[12.5px] font-medium disabled:opacity-40" data-testid="preset-save"
             onClick={() => {
@@ -553,7 +601,8 @@ function SettingsPanel(p: {
             ))}
           </ul>
         )}
-        <p className="mt-2 text-[11px] text-faint">Settings and presets are remembered in this browser only. They never include your models.</p>
+        </>}
+        <p className="mt-2 text-[11px] text-faint">Settings{p.cat ? ", printer and profile choices" : " and presets"} are remembered in this browser only. They never include your models.</p>
       </div>
 
       <div className="px-4 py-3" data-testid="slice-readiness">
@@ -590,7 +639,7 @@ function FieldRow({ f, p, issues }: { f: Field; p: Parameters<typeof SettingsPan
     if (f.id === "materialType") {
       return (
         <select id={id} value={String(v)} onChange={(e) => p.setField("materialType", e.target.value as MaterialType)} className="h-8 w-28 rounded-md border border-line bg-surface px-1.5 text-[12.5px]" data-testid={id}>
-          {f.kind === "enum" && f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          {f.kind === "enum" && f.options.filter((o) => !p.cat || p.cat.materials.includes(o.value as never)).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       );
     }
@@ -617,6 +666,7 @@ function FieldRow({ f, p, issues }: { f: Field; p: Parameters<typeof SettingsPan
         <button type="button" onClick={() => p.resetField(f.id)} disabled={!mod} className={cn("flex size-6 items-center justify-center rounded text-muted hover:text-ink", !mod && "invisible")} aria-label={`Reset ${f.label}`} title={`Reset to ${String(p.base[f.id])}`}><RotateCcw size={12} /></button>
       </div>
       {f.description && <p className="mt-0.5 text-[11px] text-faint">{!activeOk && f.inactiveReason ? f.inactiveReason : f.description}</p>}
+      {p.cat?.derived?.foreign[f.id] && !p.touched.includes(f.id) && <p className="mt-0.5 text-[11px] text-ink-2" data-testid={`profile-note-${f.id}`}>{p.cat.derived.foreign[f.id]}</p>}
       {issues.map((i) => <p key={i.code + i.message} className={cn("mt-0.5 text-[11.5px]", i.severity === "error" ? "text-danger" : "text-warn")} data-testid={`issue-${f.id}`}>{i.message}</p>)}
     </div>
   );

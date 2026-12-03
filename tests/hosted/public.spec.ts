@@ -73,6 +73,7 @@ test("P2. Slice STL anonymously: import, slice on this device, Preview, confirme
   await page.waitForFunction(() => !!(window as unknown as W).__spoolroomPrepare);
   await page.getByTestId("model-file-input").setInputFiles(["tests/fixtures/models/realworld/openscad-bracket-binary.stl"]);
   await expect.poll(() => page.evaluate(() => (window as unknown as W).__spoolroomPrepare!.getSnapshot().meshes.length), { timeout: 60_000 }).toBe(1);
+  await expect(page.getByTestId("printer-button")).toContainText("Sovol SV06");
   await page.getByTestId("prep-tab-print").click();
   await expect(page.getByTestId("print-settings")).toContainText("Sovol SV06");
   await page.getByTestId("slice-plate").click();
@@ -88,6 +89,65 @@ test("P2. Slice STL anonymously: import, slice on this device, Preview, confirme
   expect(createHash("sha256").update(readFileSync((await dl.path())!)).digest("hex")).toBe(shown!.sha256);
   for (const id of ["register-planned", "register-completed", "slice-spool"]) await expect(page.getByTestId(id)).toHaveCount(0);
   expect(net.engineGets().length).toBeGreaterThan(0);
+  expect(net.supabase()).toEqual([]);
+  expect(net.bodies()).toEqual([]);
+  expect(net.offOrigin()).toEqual([]);
+});
+
+// v1.4.0: one experimental printer per firmware family and manufacturer, each sliced with its own
+// upstream presets on the production deployment. Expected bed and firmware come from the
+// committed catalog index (profiles/catalog/index.json), the same data the deployment pins.
+const MULTI = ["creality-k1-0.4-nozzle", "prusa-mk4-0.4-nozzle", "elegoo-neptune-4-pro-0.4-nozzle", "qidi-q1-pro-0.4-nozzle", "creality-ender-3-v3-se-0.4-nozzle"];
+type IndexEntry = { id: string; displayName: string; volume: [number, number, number]; firmware: string; status: string };
+
+test("P6. Slice STL for printers from several manufacturers: each printer's own profile, plate and firmware; exact bytes; catalog files content-addressed; nothing uploaded", async ({ page }) => {
+  test.skip(!ENGINE_ON, "this deployment doesn't serve the engine");
+  test.setTimeout(2_400_000);
+  const index = JSON.parse(readFileSync("profiles/catalog/index.json", "utf8")) as { entries: IndexEntry[] };
+  const net = watch(page);
+  const profileGets: string[] = [];
+  page.on("request", (r) => r.url().includes("/profiles/") && profileGets.push(r.url()));
+  await page.goto("/");
+  await page.goto("/analyze");
+  await page.goto("/slice");
+  expect(profileGets).toEqual([]);
+  await page.waitForFunction(() => !!(window as unknown as W).__spoolroomPrepare);
+  await page.getByTestId("model-file-input").setInputFiles(["tests/fixtures/models/realworld/openscad-bracket-binary.stl"]);
+  await expect.poll(() => page.evaluate(() => (window as unknown as W).__spoolroomPrepare!.getSnapshot().meshes.length), { timeout: 60_000 }).toBe(1);
+  for (const id of MULTI) {
+    const e = index.entries.find((x) => x.id === id)!;
+    expect(e.status, id).toBe("experimental");
+    await page.getByTestId("printer-button").click();
+    const sel = page.getByTestId("printer-selector");
+    await expect(sel.getByTestId("printer-row").first()).toBeVisible({ timeout: 60_000 });
+    await sel.getByTestId("printer-search").fill(e.displayName);
+    await sel.locator(`[data-printer="${id}"]`).click();
+    await expect(sel).toHaveCount(0);
+    if (await page.getByRole("tab", { name: "Prepare" }).isVisible()) await page.getByRole("tab", { name: "Prepare" }).click();
+    await page.getByTestId("prep-tab-print").click();
+    await expect(page.getByTestId("slicing-printer")).toContainText(e.displayName, { timeout: 60_000 });
+    await page.getByTestId("slice-plate").click();
+    await expect(page.getByTestId("slice-result")).toBeVisible({ timeout: 400_000 });
+    await ready(page);
+    const shown = await page.evaluate(() => (window as unknown as W).__spoolroomStudio!.preview());
+    await page.getByTestId("download-gcode").click();
+    await expect(page.getByTestId("export-validation")).toHaveText(`Not physically validated on the ${e.displayName} with PLA`);
+    await page.getByTestId("export-ack").check();
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-confirm").click()]);
+    const bytes = readFileSync((await dl.path())!);
+    expect(createHash("sha256").update(bytes).digest("hex"), id).toBe(shown!.sha256);
+    const text = bytes.toString("utf8");
+    // The engine sliced for this printer: its firmware flavour and its own bed.
+    expect(text, id).toMatch(new RegExp(`^; gcode_flavor = ${e.firmware}$`, "m"));
+    expect(text, id).toMatch(new RegExp(`^; printable_area = 0x0,${e.volume[0]}x0,${e.volume[0]}x${e.volume[1]},0x${e.volume[1]}$`, "m"));
+    expect(text, id).not.toMatch(/Sovol SV06/);
+    for (const t of ["register-planned", "register-completed", "slice-spool"]) await expect(page.getByTestId(t)).toHaveCount(0);
+  }
+  expect(profileGets.length).toBeGreaterThan(0);
+  for (const u of profileGets) expect(u).toMatch(new RegExp(`^${new URL(BASE).origin}/profiles/orca-2\\.4\\.2/f/[0-9a-f]{64}\\.json$`));
+  const ls = await page.evaluate(() => localStorage.getItem("spoolroom.printer.v1") ?? "");
+  expect(JSON.parse(ls)).toMatchObject({ v: 1, recent: expect.arrayContaining(MULTI.slice(-3)) });
+  expect(ls).not.toMatch(/openscad|positions|G1 /);
   expect(net.supabase()).toEqual([]);
   expect(net.bodies()).toEqual([]);
   expect(net.offOrigin()).toEqual([]);

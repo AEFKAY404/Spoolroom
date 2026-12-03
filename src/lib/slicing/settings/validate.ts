@@ -26,7 +26,13 @@ export function volumetricFlow(widthMm: number, layerMm: number, speedMmS: numbe
   return widthMm * layerMm * speedMmS;
 }
 
+/**
+ * For registry printers, a value equal to the upstream preset's (`printer.catalog.base`) is the
+ * profile's own choice: range checks apply to values the user enters, not to the vendor's
+ * (safety limits — temperatures, the nozzle relationship — always apply).
+ */
 export function validateSettings(s: PrintSettings, printer: SlicingPrinterProfile, support?: SettingsSupport): SettingIssue[] {
+  const base = printer.catalog?.base;
   const out: SettingIssue[] = [];
   const err = (field: SettingId | undefined, code: string, message: string) => out.push({ severity: "error", field, code, message });
   const warn = (field: SettingId | undefined, code: string, message: string) => out.push({ severity: "warning", field, code, message });
@@ -41,7 +47,7 @@ export function validateSettings(s: PrintSettings, printer: SlicingPrinterProfil
     const v = s[f.id];
     if (f.kind === "number") {
       if (typeof v !== "number" || !Number.isFinite(v)) { err(f.id, "type", `${f.label} must be a number.`); continue; }
-      if (v < f.min || v > f.max) err(f.id, "range", `${f.label} must be between ${f.min} and ${f.max}${f.unit ? ` ${f.unit}` : ""}.`);
+      if ((v < f.min || v > f.max) && !(base && base[f.id] === v)) err(f.id, "range", `${f.label} must be between ${f.min} and ${f.max}${f.unit ? ` ${f.unit}` : ""}.`);
       if (f.integer && !Number.isInteger(v)) err(f.id, "integer", `${f.label} must be a whole number.`);
     } else if (f.kind === "enum") {
       if (typeof v !== "string" || !f.options.some((o) => o.value === v)) err(f.id, "option", `${f.label} has an unknown value.`);
@@ -58,7 +64,10 @@ export function validateSettings(s: PrintSettings, printer: SlicingPrinterProfil
     }
   }
 
+  if (!printer.materials.includes(s.materialType)) err("materialType", "material_unavailable", `${printer.name} has no ${s.materialType} profile.`);
+
   const n = printer.nozzleMm;
+  const own = (id: SettingId) => !!base && base[id] === s[id];
   // Quality
   if (s.layerHeight > n * 0.8) err("layerHeight", "layer_vs_nozzle", `Layer height can't exceed 80 % of the ${n} mm nozzle (${r2(n * 0.8)} mm).`);
   else if (s.layerHeight > printer.layerHeight.max || s.layerHeight < printer.layerHeight.min)
@@ -67,7 +76,7 @@ export function validateSettings(s: PrintSettings, printer: SlicingPrinterProfil
   for (const id of ["lineWidth", "outerWallWidth", "innerWallWidth", "infillWidth", "topSurfaceWidth", "supportWidth"] as const) {
     const w = s[id];
     const label = FIELD_BY_ID.get(id)!.label;
-    if (w < s.layerHeight * 1.2) err(id, "width_vs_layer", `${label} (${w} mm) is too narrow for ${s.layerHeight} mm layers.`);
+    if (w < s.layerHeight * 1.2 && !(own(id) && own("layerHeight"))) err(id, "width_vs_layer", `${label} (${w} mm) is too narrow for ${s.layerHeight} mm layers.`);
     else if (w < n * 0.85 || w > n * 1.6) warn(id, "width_vs_nozzle", `${label} of ${w} mm is unusual for a ${n} mm nozzle (typically ${r2(n * 0.9)}–${r2(n * 1.25)} mm).`);
   }
 
@@ -81,27 +90,28 @@ export function validateSettings(s: PrintSettings, printer: SlicingPrinterProfil
     if (s[id] > printer.maxBedTempC) err(id, "printer_limit", `${printer.name}'s bed is limited to ${printer.maxBedTempC} °C.`);
   }
   const m = MATERIAL_PRESETS[s.materialType];
+  const range = printer.catalog?.nozzleRange ?? m.nozzleRange;
   for (const id of ["nozzleTemp", "nozzleTempFirstLayer"] as const) {
-    if (s[id] < m.nozzleRange[0] || s[id] > m.nozzleRange[1])
-      warn(id, "material_range", `${s[id]} °C is outside the usual ${m.label} range of ${m.nozzleRange[0]}–${m.nozzleRange[1]} °C. Check your spool's label.`);
+    if (s[id] < range[0] || s[id] > range[1])
+      warn(id, "material_range", `${s[id]} °C is outside the ${printer.catalog ? "profile's" : "usual"} ${m.label} range of ${range[0]}–${range[1]} °C. Check your spool's label.`);
   }
   if (s.fanMin > s.fanMax) err("fanMin", "fan_order", "Minimum fan speed is above the maximum.");
 
   // Speed vs printer limits and flow
-  if (s.acceleration > printer.maxAccelExtruding)
+  if (printer.maxAccelExtruding > 0 && s.acceleration > printer.maxAccelExtruding)
     err("acceleration", "printer_limit", `${printer.name}'s profile limits printing acceleration to ${printer.maxAccelExtruding} mm/s². Use 0 to leave it to the firmware.`);
   const speeds = [["outerWallSpeed", "outerWallWidth"], ["innerWallSpeed", "innerWallWidth"], ["infillSpeed", "infillWidth"], ["topSurfaceSpeed", "topSurfaceWidth"], ["supportSpeed", "supportWidth"]] as const;
   for (const [sp, w] of speeds) {
     if (sp === "supportSpeed" && !s.supportEnabled) continue;
     const label = FIELD_BY_ID.get(sp)!.label;
-    if (s[sp] > printer.maxSpeedXY)
-      warn(sp, "printer_speed_limit", `${label}: ${s[sp]} mm/s is commanded, but the start G-code limits ${printer.name} to ${printer.maxSpeedXY} mm/s, so the printer moves no faster than that.`);
-    const flow = volumetricFlow(s[w], s.layerHeight, Math.min(s[sp], printer.maxSpeedXY));
+    if (printer.maxSpeedXY > 0 && s[sp] > printer.maxSpeedXY)
+      warn(sp, "printer_speed_limit", `${label}: ${s[sp]} mm/s is commanded, but ${printer.speedLimitSource ?? "the start G-code"} limit${printer.speedLimitSource ? "" : "s"} ${printer.name} to ${printer.maxSpeedXY} mm/s, so the printer moves no faster than that.`);
+    const flow = volumetricFlow(s[w], s.layerHeight, printer.maxSpeedXY > 0 ? Math.min(s[sp], printer.maxSpeedXY) : s[sp]);
     if (flow > s.maxVolumetricSpeed)
       warn(sp, "volumetric", `${label}: ${r2(flow)} mm³/s exceeds the ${s.maxVolumetricSpeed} mm³/s limit for this material — the engine will slow these lines to about ${Math.floor(s.maxVolumetricSpeed / (s[w] * s.layerHeight))} mm/s.`);
   }
-  if (s.travelSpeed > printer.maxSpeedXY)
-    warn("travelSpeed", "printer_speed_limit", `Travel: ${s.travelSpeed} mm/s is commanded; ${printer.name} is limited to ${printer.maxSpeedXY} mm/s by its start G-code.`);
+  if (printer.maxSpeedXY > 0 && s.travelSpeed > printer.maxSpeedXY)
+    warn("travelSpeed", "printer_speed_limit", `Travel: ${s.travelSpeed} mm/s is commanded; ${printer.name} is limited to ${printer.maxSpeedXY} mm/s by ${printer.speedLimitSource ?? "its start G-code"}.`);
 
   // Strength
   if (s.topLayers === 0 && s.topThickness === 0) warn("topLayers", "open_top", "No top layers: the top of the model will be open infill.");

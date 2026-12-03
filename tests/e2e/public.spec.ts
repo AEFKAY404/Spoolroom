@@ -134,10 +134,9 @@ test.describe("public Studio, anonymous", () => {
     await page.getByTestId("duplicate").click();
     await expect.poll(() => page.evaluate(() => (window as unknown as W).__spoolroomPrepare!.getSnapshot().meshes.length)).toBe(2);
     await page.getByRole("button", { name: "Arrange" }).first().click();
-    // Public printer catalog: static profiles, the SV06 slicing profile.
-    const options = await page.getByLabel("Printer", { exact: true }).locator("option").allTextContents();
-    expect(options[0]).toMatch(/^Sovol SV06 · 220×220×250$/);
-    expect(options.length).toBeGreaterThan(1);
+    // Until another printer is chosen, the reviewed SV06 profile; the catalog isn't loaded yet.
+    await expect(page.getByTestId("printer-button")).toContainText("Sovol SV06");
+    expect(net.all.filter((r) => r.url().includes("/profiles/")).map((r) => r.url()), "no catalog before the selector opens").toEqual([]);
     await page.getByTestId("prep-tab-print").click();
     await expect(page.getByTestId("print-settings")).toContainText("Sovol SV06");
     await expect(page.getByTestId("guest-filament")).toContainText("1.75 mm");
@@ -171,6 +170,71 @@ test.describe("public Studio, anonymous", () => {
     expect(stored.ls).not.toMatch(/;TYPE:|G1 X|solid|positions|openscad/);
     expect(stored).toMatchObject({ dbs: 0, caches: 0 });
     expect(await counts()).toEqual(before);
+  });
+
+  test("v1.4.0: printer selector — search, filters, a catalog printer slices with its own profile, changes invalidate, choice remembered locally", async ({ page }) => {
+    test.skip(!ENGINE, "slicing engine not fetched (npm run engine:fetch)");
+    test.setTimeout(900_000);
+    const net = watch(page);
+    // Homepage and analyzer never load the catalog.
+    await page.goto("/");
+    await page.goto("/analyze");
+    await page.goto("/slice");
+    expect(net.all.filter((r) => r.url().includes("/profiles/"))).toEqual([]);
+    await importStl(page);
+    await page.getByTestId("printer-button").click();
+    const sel = page.getByTestId("printer-selector");
+    await expect(sel).toBeVisible();
+    await expect(sel.getByTestId("printer-row").first()).toBeVisible({ timeout: 30_000 });
+    // Only experimental printers by default; unsupported ones appear with their reason on request.
+    expect(await sel.locator('[data-testid="printer-row"][data-status="unsupported"]').count()).toBe(0);
+    await sel.getByTestId("filter-status").selectOption("all");
+    await sel.getByTestId("printer-search").fill("Bambu Lab X1 Carbon");
+    await expect(sel.locator('[data-status="unsupported"]').first()).toBeVisible();
+    await expect(sel.locator('[data-status="unsupported"]').first()).toBeDisabled();
+    await sel.getByTestId("filter-status").selectOption("available");
+    await sel.getByTestId("printer-search").fill("Creality K1");
+    await sel.getByTestId("filter-firmware").selectOption("klipper");
+    await sel.getByTestId("filter-nozzle").selectOption("0.4");
+    await sel.locator('[data-printer="creality-k1-0.4-nozzle"]').click();
+    await expect(sel).toHaveCount(0);
+    await expect(page.getByTestId("printer-button")).toContainText("Creality K1");
+    await page.getByTestId("prep-tab-print").click();
+    await expect(page.getByTestId("slicing-printer")).toContainText("Creality K1", { timeout: 30_000 });
+    await expect(page.getByTestId("slicing-printer")).toContainText("Klipper");
+    await expect(page.getByTestId("slice-process")).toBeEnabled();
+    // Every catalog file was checked and came from this origin.
+    expect(net.all.filter((r) => r.url().includes("/profiles/")).every((r) => /\/profiles\/orca-2\.4\.2\/f\/[0-9a-f]{64}\.json$/.test(r.url()) && r.url().startsWith(new URL(page.url()).origin))).toBe(true);
+    await page.getByTestId("slice-plate").click();
+    await expect(page.getByTestId("slice-result")).toBeVisible({ timeout: 300_000 });
+    await expect(studio(page)).toHaveAttribute("data-phase", "ready", { timeout: 90_000 });
+    const shown = await page.evaluate(() => (window as unknown as W).__spoolroomStudio!.preview());
+    await page.getByTestId("download-gcode").click();
+    await expect(page.getByTestId("export-validation")).toHaveText("Not physically validated on the Creality K1 with PLA");
+    await page.getByTestId("export-ack").check();
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-confirm").click()]);
+    const bytes = readFileSync((await dl.path())!);
+    expect(createHash("sha256").update(bytes).digest("hex")).toBe(shown!.sha256);
+    const text = bytes.toString("utf8");
+    // The K1's own start G-code (its firmware macro), never another printer's.
+    expect(text).toMatch(/^START_PRINT /m);
+    expect(text).not.toMatch(/Sovol/);
+    // Changing the printer makes the G-code outdated.
+    await page.getByRole("tab", { name: "Prepare" }).click();
+    await page.getByTestId("prep-tab-print").click();
+    await page.getByTestId("change-printer").click();
+    // The K1's filters are still set (Klipper only): the Marlin Ender-3 Pro is hidden until cleared.
+    await page.getByTestId("printer-search").fill("Creality Ender-3 Pro");
+    await page.getByTestId("clear-filters").click();
+    await page.locator('[data-printer="creality-ender-3-pro-0.4-nozzle"]').click();
+    await expect(page.getByTestId("slicing-printer")).toContainText("Ender-3 Pro", { timeout: 30_000 });
+    await expect(page.getByTestId("slice-outdated")).toBeVisible({ timeout: 30_000 });
+    // Remembered in this browser only, without any model data.
+    const ls = await page.evaluate(() => localStorage.getItem("spoolroom.printer.v1") ?? "");
+    expect(JSON.parse(ls)).toMatchObject({ v: 1, recent: expect.arrayContaining(["creality-k1-0.4-nozzle"]) });
+    expect(ls).not.toMatch(/openscad|positions|G1 /);
+    expect(net.supabase()).toEqual([]);
+    expect(net.bodies()).toEqual([]);
   });
 
   test("17, 18: private routes require sign-in; private APIs and tables refuse anonymous access", async ({ page, request }) => {

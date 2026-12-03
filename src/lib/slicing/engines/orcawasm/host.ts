@@ -5,6 +5,7 @@
  * artifact, wasm bytes and profiles are handed to it already verified.
  */
 import { SLICING_CONTRACT_VERSION, settingsHash, type SlicerCapabilities, type SliceProgress, type SliceRequest, type SliceResult } from "../../contract";
+import { mergeChain } from "@/lib/printers/registry/derive";
 import { ORCAWASM } from "./manifest";
 import { ORCA_SETTINGS_SUPPORT, orcaProfileChain, orcaProject, profileFragment, toOrcaSettings } from "./mapping";
 
@@ -65,7 +66,7 @@ export function orcaCapabilities(environment: "browser-worker" | "node"): Slicer
     },
     input: { multiObject: "supported", objectTransforms: "supported", modifierVolumes: "unsupported" },
     settings: ORCA_SETTINGS_SUPPORT,
-    output: { flavors: ["marlin"], featureComments: true, layerComments: true, header: "full" },
+    output: { flavors: ["marlin", "klipper"], featureComments: true, layerComments: true, header: "full" },
     cancellation: "supported",
     progress: "supported",
   };
@@ -81,8 +82,20 @@ function phaseOf(stage: string): SliceProgress["phase"] {
   return "slice";
 }
 
+/**
+ * Returns the text of a registry profile file whose bytes have been checked against `sha256`
+ * (the file's name in the catalog). Throws if it can't, or if the check fails.
+ */
+export type CatalogFileLoader = (sha256: string) => Promise<string>;
+
 export class OrcaHost {
+  private catalogFiles: CatalogFileLoader | null = null;
   private constructor(private readonly engine: OsEngine, private readonly profiles: ProfileBundle, private readonly environment: "browser-worker" | "node") {}
+
+  /** Enables registry printers (src/lib/printers/registry): files come only through this loader. */
+  useCatalog(loader: CatalogFileLoader) {
+    this.catalogFiles = loader;
+  }
 
   static async create(artifact: OsArtifact, runtime: Record<string, unknown>, profiles: ProfileBundle, environment: "browser-worker" | "node"): Promise<OrcaHost> {
     const engine = await artifact.createEngine({ runtime });
@@ -97,8 +110,38 @@ export class OrcaHost {
     return orcaCapabilities(this.environment);
   }
 
-  /** The exact native fragments applied for a request (also used by the configuration tests). */
-  fragments(req: SliceRequest): { format: string; data: Record<string, unknown>; source: string }[] {
+  /**
+   * The exact native fragments applied for a request (also used by the configuration tests).
+   * Registry printers: their upstream machine, process and filament files (base first), then the
+   * documented corrections and the user's changes. The reviewed SV06: its pinned chain, then every
+   * Spoolroom setting.
+   */
+  async fragments(req: SliceRequest): Promise<{ format: string; data: Record<string, unknown>; source: string }[]> {
+    const c = req.printer.catalog;
+    if (c) {
+      if (!this.catalogFiles) throw new Error("This build has no printer catalog.");
+      // Each preset is resolved (its inheritance chain merged, base first) and applied as one
+      // fragment, as the desktop app loads a resolved preset: a value the engine discards (an
+      // obsolete percentage, say) then falls back to the engine default, not to a parent's value.
+      const out: { format: string; data: Record<string, unknown>; source: string }[] = [];
+      for (const [kind, list] of [["machine", c.chains.machine], ["process", c.chains.process], ["filament", c.chains.filament]] as const) {
+        const files: Record<string, unknown>[] = [];
+        for (const sha of list) {
+          const text = await this.catalogFiles(sha);
+          let data: unknown;
+          try {
+            data = JSON.parse(text);
+          } catch {
+            throw new Error(`The ${kind} profile file ${sha.slice(0, 12)} isn't valid JSON.`);
+          }
+          if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error(`The ${kind} profile file ${sha.slice(0, 12)} isn't a profile.`);
+          files.push(data as Record<string, unknown>);
+        }
+        out.push({ format: "orca.profile-json", data: mergeChain(files), source: `OrcaSlicer ${ORCAWASM.profiles.commit.slice(0, 7)} ${kind} preset (${list.map((x) => x.slice(0, 12)).join(" → ")})` });
+      }
+      out.push({ format: "orca.native-json", data: toOrcaSettings(req.settings, req.printer), source: "Spoolroom corrections and changed settings" });
+      return out;
+    }
     const chain = orcaProfileChain(req.settings, req.printer).map((path) => ({
       format: "orca.profile-json",
       data: profileFragment(JSON.parse(this.profiles.files[path].text)),
@@ -114,7 +157,7 @@ export class OrcaHost {
     const session = await this.engine.createSession();
     try {
       opts.onProgress?.({ phase: "prepare", message: "Applying printer, material and print settings", fraction: null });
-      for (const f of this.fragments(req)) {
+      for (const f of await this.fragments(req)) {
         try {
           await session.applyProfile(f.format, json(f.data));
         } catch (e) {

@@ -1,0 +1,131 @@
+/**
+ * Static facts and eligibility of a resolved machine preset (docs/PRINTER_REGISTRY.md).
+ * Eligibility here only decides what the compatibility harness tries; a printer is offered for
+ * slicing only after the harness has sliced it with the real engine and every check passed.
+ */
+import type { FirmwareFamily, Rect } from "../../../src/lib/printers/registry/types";
+import type { Json } from "./upstream";
+
+export const num = (v: unknown): number => {
+  const x = Array.isArray(v) ? v[0] : v;
+  const n = typeof x === "number" ? x : typeof x === "string" && x.trim() !== "" ? Number(x.trim().replace(/%$/, "")) : NaN;
+  return Number.isFinite(n) ? n : NaN;
+};
+export const text = (v: unknown): string => (Array.isArray(v) ? v.map(String).join("\n") : typeof v === "string" ? v : "");
+
+/** Point lists come as ["0x0", …] or as one "0x0,220x0,…" string. Null when any point is malformed. */
+export function points(v: unknown): [number, number][] | null {
+  const items = Array.isArray(v) ? v.map(String) : typeof v === "string" ? v.split(",") : null;
+  if (!items) return null;
+  const out: [number, number][] = [];
+  for (const s of items) {
+    const m = /^\s*(-?\d+(?:\.\d+)?)x(-?\d+(?:\.\d+)?)\s*$/.exec(s);
+    if (!m) return null;
+    out.push([Number(m[1]), Number(m[2])]);
+  }
+  return out;
+}
+
+export function rectOf(p: [number, number][]): Rect | null {
+  const xs = [...new Set(p.map((q) => q[0]))], ys = [...new Set(p.map((q) => q[1]))];
+  if (p.length !== 4 || xs.length !== 2 || ys.length !== 2) return null;
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+}
+
+export const BED_TYPES: Record<string, string> = { "1": "Cool Plate", "2": "Engineering Plate", "3": "High Temp Plate", "4": "Textured PEI Plate", "5": "Textured Cool Plate", "6": "Supertack Plate" };
+export const BED_TEMP_KEY: Record<string, string> = {
+  "Cool Plate": "cool_plate_temp", "Engineering Plate": "eng_plate_temp", "High Temp Plate": "hot_plate_temp",
+  "Textured PEI Plate": "textured_plate_temp", "Textured Cool Plate": "textured_cool_plate_temp", "Supertack Plate": "supertack_plate_temp",
+};
+
+/** The bed surface the desktop app picks for a machine (Preset::get_default_bed_type). */
+export function bedTypeOf(m: Json): string {
+  const d = text(m.default_bed_type).trim();
+  if (BED_TYPES[d]) return BED_TYPES[d];
+  if (d && BED_TEMP_KEY[d]) return d;
+  return "High Temp Plate";
+}
+
+/** Commands that change persistent printer state or bypass safety (as src/lib/slicing/gcode-validate.ts). */
+export const FORBIDDEN: Record<string, string> = {
+  M500: "saves settings to EEPROM", M501: "reloads EEPROM", M502: "resets firmware settings", M303: "runs PID autotune",
+  M112: "emergency stop", M997: "firmware update", M999: "restarts after a halt", M302: "allows cold extrusion",
+  M211: "changes software endstops", M206: "changes home offsets", M851: "changes the probe offset", M92: "changes steps/mm",
+};
+/** M302 S<n> with n ≥ 150 and no P1 only lowers the cold-extrusion floor (Prusa start G-code); P1 disables the protection. */
+export const m302Ok = (line: string) => /^M302\b/i.test(line) && !/\bP1\b/i.test(line) && Number(/\bS(\d+(?:\.\d+)?)/i.exec(line)?.[1] ?? NaN) >= 150;
+
+export const TEMPLATE_KEYS = [
+  "machine_start_gcode", "machine_end_gcode", "before_layer_change_gcode", "layer_change_gcode", "change_filament_gcode", "machine_pause_gcode",
+  "template_custom_gcode", "time_lapse_gcode", "printing_by_object_gcode", "wrapping_detection_gcode",
+] as const;
+
+/** One template line without comments and `{…}` template code; null when nothing executable is left. */
+export function codeOf(line: string): string | null {
+  let s = line.split(";")[0];
+  for (let i = 0; i < 4 && /\{[^{}]*\}/.test(s); i++) s = s.replace(/\{[^{}]*\}/g, " ");
+  s = s.trim();
+  if (!s || /[{}]/.test(s)) return null;
+  return s;
+}
+
+export interface TemplateFacts {
+  commands: string[];
+  moves: Rect | null;
+  forbidden: string[];
+  /** Template lines that aren't a command (text the firmware would try to run), e.g. "[layer_num] @ [layer_z]mm". */
+  textLines: string[];
+  startMacro: string | null;
+}
+
+export function templateFacts(cfg: Json, keys: readonly string[]): TemplateFacts {
+  const commands = new Set<string>();
+  const forbidden = new Set<string>();
+  const textLines = new Set<string>();
+  let box: Rect | null = null;
+  let startMacro: string | null = null;
+  for (const k of keys) {
+    let abs = true;
+    let homed = false;
+    for (const raw of text(cfg[k]).replace(/\\n/g, "\n").split("\n")) {
+      // A [placeholder] becomes a number in the output: T[next_extruder] is a tool command.
+      const code = codeOf(raw.replace(/\[[a-z_0-9]+(\[\d+\])?\]/gi, "0"));
+      if (!code) continue;
+      const parts = code.split(/\s+/);
+      const cmd = parts[0].toUpperCase();
+      if (!/^([GMT]\d+(\.\d+)?|[A-Z_][A-Z0-9_]*)$/.test(cmd)) {
+        textLines.add(raw.trim().slice(0, 40));
+        continue;
+      }
+      commands.add(cmd);
+      if (FORBIDDEN[cmd] && !(cmd === "M302" && m302Ok(code))) forbidden.add(`${cmd} (${FORBIDDEN[cmd]})`);
+      if (cmd === "G90") abs = true;
+      if (cmd === "G91") abs = false;
+      if (cmd === "G28") homed = true;
+      if (k === "machine_start_gcode" && !homed && !startMacro && !/^[GMT]\d/.test(cmd) && /PRINT_START|START_PRINT|PRINT_BEGIN/.test(cmd)) startMacro = cmd;
+      if (abs && /^G[0-3]$/.test(cmd)) {
+        for (const p of parts.slice(1)) {
+          const axis = p[0]?.toUpperCase();
+          const v = Number(p.slice(1));
+          if ((axis !== "X" && axis !== "Y") || p.length < 2 || !Number.isFinite(v)) continue;
+          box ??= { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+          if (axis === "X") { box.x0 = Math.min(box.x0, v); box.x1 = Math.max(box.x1, v); }
+          else { box.y0 = Math.min(box.y0, v); box.y1 = Math.max(box.y1, v); }
+        }
+      }
+    }
+  }
+  if (box) {
+    // An axis never named literally has no template extent: keep it degenerate-safe.
+    if (!Number.isFinite(box.x0)) { box.x0 = 0; box.x1 = 0; }
+    if (!Number.isFinite(box.y0)) { box.y0 = 0; box.y1 = 0; }
+  }
+  return { commands: [...commands].sort(), moves: box, forbidden: [...forbidden].sort(), textLines: [...textLines].sort(), startMacro };
+}
+
+export function firmwareOf(m: Json): FirmwareFamily | null {
+  const f = text(m.gcode_flavor).trim();
+  return f === "marlin" || f === "marlin2" || f === "klipper" ? f : null;
+}
+
+export const slug = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\w.+-]+/g, "-").replace(/\(|\)/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "");

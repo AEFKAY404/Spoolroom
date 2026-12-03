@@ -1,6 +1,6 @@
 {
   "name": "spoolroom",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "scripts": {
     "predev": "node scripts/licenses/generate.mjs",
@@ -22,7 +22,12 @@
     "licenses": "node scripts/licenses/generate.mjs",
     "prebuild": "node scripts/licenses/generate.mjs && node --import tsx scripts/release/engine-release.ts",
     "release:check": "node --import tsx scripts/release/engine-release.ts --check-only",
-    "validation:package": "node --import tsx scripts/validation/build-package.ts"
+    "validation:package": "node --import tsx scripts/validation/build-package.ts",
+    "profiles:import": "node --import tsx scripts/profiles/import.ts --archive dist/corresponding-source/orcawasm-wasm-v2.4.2-patch29/orcaslicer-v2.4.2.tar.gz",
+    "profiles:harness": "node --import tsx scripts/profiles/harness.ts",
+    "profiles:publish": "node --import tsx scripts/profiles/publish.ts",
+    "profiles:merge": "node --import tsx scripts/profiles/merge-harness.ts",
+    "profiles:build": "npm run profiles:import && npm run profiles:publish"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

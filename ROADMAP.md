@@ -57,6 +57,14 @@ Releases are listed in [CHANGELOG.md](CHANGELOG.md).
   - licence texts served with the engine;
   - a release check that ties engine distribution to the published source.
 
+### Universal public slicer (v1.4)
+
+- [x] A printer registry generated reproducibly from OrcaSlicer v2.4.2's profiles: pinned,
+      checksummed, inheritance resolved, every printer tested with real slices before it is
+      offered; 519 printer + nozzle combinations, all experimental.
+- [x] A searchable printer selector in Slice STL, a build plate sized from the printer with
+      its excluded areas, and printer-aware G-code checks.
+
 ## Next
 
 - **Physical validation** of the Sovol SV06 + PLA profile (first-layer patch, 20 mm cube),
@@ -65,7 +73,9 @@ Releases are listed in [CHANGELOG.md](CHANGELOG.md).
   physical-phone pass for Studio ([docs/VIEWER_COMPATIBILITY.md](docs/VIEWER_COMPATIBILITY.md)).
 - **More slicer exports in the validation corpus:** Ultimaker Cura, Sovol Cura,
   OrcaSlicer desktop.
-- **More reviewed printer profiles**, beyond the original SV06.
+- **Printer catalog follow-ups:** physical validation of popular catalog printers; the
+  catalog in the household Studio; custom printers and importing your own OrcaSlicer presets
+  once they can be checked safely ([docs/PRINTER_REGISTRY.md](docs/PRINTER_REGISTRY.md)).
 - **Household-shared print presets** (the settings schema is versioned).
 - Worker-built BVH picking; an optional mesh-repair provider.
 - **Accessibility:** a manual screen-reader pass (VoiceOver, TalkBack).

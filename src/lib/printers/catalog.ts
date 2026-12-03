@@ -5,9 +5,9 @@
  * to drift. Static, versioned and frozen: it never comes from the database, and no household's
  * printers, names or settings are visible to guests.
  *
- * Slicing works only where a reviewed slicing profile matches (matchSlicingPrinter: the
- * original Sovol SV06). The other entries are build volumes for checking G-code bounds in the
- * analyzer. This release doesn't add printers.
+ * The analyzer uses these build volumes for G-code bounds checks. The public slicer (v1.4.0)
+ * uses the printer registry instead (docs/PRINTER_REGISTRY.md); its default until a printer is
+ * chosen is the SV06 entry here, with the reviewed SV06 slicing profile.
  */
 import { SV06_SLICING } from "@/lib/slicing/settings/presets";
 import { PRESETS, type PrinterProfile } from "./profile";

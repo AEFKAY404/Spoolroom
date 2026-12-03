@@ -2,6 +2,53 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.4.0 — Universal public slicer
+
+**Slice for a broad range of consumer FDM printers, still locally and without an account.**
+- **Printer registry.** It is generated from OrcaSlicer v2.4.2's own printer profiles
+  (docs/PRINTER_REGISTRY.md):
+  - the import is pinned, deterministic and audited: checksums, provenance, resolved
+    inheritance, the desktop app's compatibility rules, and detection of cycles, missing parents
+    and malformed data;
+  - every offered printer, material and print profile passed real test slices with the deployed
+    engine, plus Spoolroom's safety checks;
+  - 519 printer + nozzle combinations (219 models from 38 manufacturers) passed, out of 1001
+    in the upstream profiles; results per printer, and the reason for every unsupported one, are
+    in docs/PRINTER_COMPATIBILITY.md;
+  - every catalog printer is **experimental**, and none is marked physically validated;
+  - the SV06 keeps its reviewed profile and status.
+- **Printer selector in Slice STL.**
+  - Search, manufacturers on the left and printers on the right; one list on phones.
+  - Popular and recent printers.
+  - Filters for nozzle, build volume, firmware and compatibility. Unsupported printers can be
+    shown, with the reason.
+  - No new navigation item.
+- **Per-printer slicing.**
+  - The machine, process and filament presets are applied unchanged, plus only the settings you
+    change.
+  - Print profiles and materials (PLA, PETG, ABS, ASA, TPU, PA, PC) come from the printer's own
+    presets. The density from the filament preset is used for estimates.
+  - Where a preset value has no exact Spoolroom equivalent, the settings panel says so.
+  - Changing the printer, profile or material makes the G-code outdated.
+- **Dynamic build plate.** Its size comes from the chosen printer. Excluded bed areas are drawn
+  and block slicing. Models are never rescaled.
+- **Printer-aware G-code checks.**
+  - Commands are checked against the firmware family (Marlin, Klipper) and the printer's own
+    templates. Unknown commands block export.
+  - Firmware start macros are reported.
+  - Moves in excluded areas, or outside the bed, block export.
+- **Only the slicer loads the catalog.** The homepage and the analyzer never load the catalog
+  or the engine. `/slice` fetches the index only when the selector opens. Every catalog file is
+  content-addressed and checked against its SHA-256.
+- **Stored on this device only:** the chosen printer, recent printers, and process and material
+  choices (`spoolroom.printer.v1`). Nothing is sent to Supabase, and no guest accounts exist.
+- **Unchanged:**
+  - the household app;
+  - the slicing engine (same OrcaWasm build, so no new corresponding-source archive);
+  - no database migration.
+- **Not in this release:** custom printers, importing your own OrcaSlicer JSON, multi-material,
+  Bambu Lab printers, and beds with a centre origin (docs/PRINTER_REGISTRY.md).
+
 ## 1.3.0 — Public Studio
 
 **Analyze G-code and Slice STL, for anyone, without an account.**

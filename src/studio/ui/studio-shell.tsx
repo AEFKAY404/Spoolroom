@@ -5,7 +5,7 @@ import { useWakeLock } from "@/lib/use-wake-lock";
 import { WORKSPACE_MODES } from "@/studio/scene/workspace";
 import {
   ArrowLeft, Box, Lock, ChevronUp, ClipboardCheck, FolderOpen, Grid3x3, Layers, Maximize2, Minimize2, Move, PanelRightClose,
-  PanelRightOpen, Rotate3d, Route, Scan, SquareDashed, ZoomIn,
+  PanelRightOpen, Printer, Rotate3d, Route, Scan, SquareDashed, ZoomIn,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -30,6 +30,8 @@ import { DiagnosticsPanel } from "./diagnostics";
 import { usePrepare } from "../prepare/use-prepare";
 import { HOUSEHOLD_STUDIO, type StudioCapabilities } from "../capabilities";
 import { useSlicing } from "../slicing/use-slicing";
+import { useCatalogPrinter } from "../slicing/catalog-printer";
+import { PrinterSelector } from "../slicing/printer-selector";
 import type { QualityPresetId } from "@/lib/slicing/settings/presets";
 import type { PrintSettings } from "@/lib/slicing/settings/schema";
 import { Legend, LayerDetails, MaterialBreakdown, Performance, PickCard, PrintInfo, Section, type StudioSpool, Warnings } from "./inspector";
@@ -138,7 +140,14 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   const [mode, setMode] = useState<"prepare" | "preview">(initialMode);
   const [eng, setEng] = useState<StudioEngine | null>(null);
 
-  const printer = printers.find((p) => p.id === printerId) ?? printers[0] ?? SOVOL_SV06;
+  // Public slicer: the printer comes from the catalog selector (the reviewed SV06 until one is chosen).
+  const catalog = useCatalogPrinter(!!caps.printerCatalog);
+  const [selectorOpen, setSelectorOpen] = useState(false);
+  const openSelector = () => {
+    catalog.openIndex();
+    setSelectorOpen(true);
+  };
+  const printer = (caps.printerCatalog ? catalog.plate : null) ?? printers.find((p) => p.id === printerId) ?? printers[0] ?? SOVOL_SV06;
   const spool = spools.find((s) => s.id === spoolId) ?? null;
   const prep = usePrepare({ engine: eng, active: mode === "prepare", printer, budget, color: spool?.colorHex ?? null, wide, dark, empty: caps.empty?.prepare, privacyNote: caps.privacyNote });
   const busy = !!file || prep.snap.meshes.length > 0;
@@ -473,6 +482,7 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   // Print configuration + local slicing (Prepare). Generated G-code opens in Preview, from memory.
   const slicing = useSlicing({
     store: prep.store, snap: prep.snap, printer, spool, spools, setSpoolId, budget, active: prepare, initialSlice,
+    catalog: catalog.selection, onChangePrinter: caps.printerCatalog ? openSelector : undefined,
     previewFile: file, previewAnalysis: tp.result?.analysis ?? null, previewSummary: tp.result?.summary ?? null,
     onGenerated: (f) => {
       openFile(f);
@@ -612,9 +622,14 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
             : <span key={m.id} role="tab" aria-selected="false" aria-disabled="true" title={m.note} className="hidden cursor-not-allowed rounded-md px-2.5 py-1 text-[12px] text-faint md:inline">{m.label}</span>)}
         </div>}
         <p className="min-w-0 flex-1 truncate px-1 font-mono text-[12px] text-muted" title={prepare ? undefined : file?.name}>{prepare ? (prep.snap.meshes.length ? `Plate · ${prep.snap.meshes.length} object${prep.snap.meshes.length === 1 ? "" : "s"}` : "New plate") : file ? file.name : caps.household ? "Studio" : ""}</p>
-        <select aria-label="Printer" value={printerId} onChange={(e) => setPrinterId(e.target.value)} className="hidden h-8 max-w-44 truncate rounded-lg border border-line bg-surface px-2 text-[12.5px] md:block">
+        {caps.printerCatalog
+          ? <button type="button" onClick={openSelector} className="flex h-8 max-w-52 min-w-0 items-center gap-1.5 rounded-lg border border-line bg-surface px-2 text-[12.5px] hover:bg-surface-2" aria-label={`Printer: ${printer.name}. Change printer`} data-testid="printer-button">
+              <Printer size={14} className="shrink-0 text-muted" aria-hidden /><span className="hidden truncate sm:inline">{printer.name}</span><span className="num hidden shrink-0 text-muted lg:inline">· {printer.nozzleMm}</span>
+            </button>
+          : <select aria-label="Printer" value={printerId} onChange={(e) => setPrinterId(e.target.value)} className="hidden h-8 max-w-44 truncate rounded-lg border border-line bg-surface px-2 text-[12.5px] md:block">
           {printers.length ? printers.map((p) => <option key={p.id ?? p.name} value={p.id ?? "default"}>{p.name} · {p.bedX}×{p.bedY}×{p.maxZ}</option>) : <option value="default">{SOVOL_SV06.name} (default)</option>}
-        </select>
+        </select>}
+        {caps.printerCatalog && <PrinterSelector open={selectorOpen} onClose={() => setSelectorOpen(false)} index={catalog.index} error={catalog.indexError} selected={catalog.selection?.entry.id ?? (catalog.prefs.selected ? null : "sovol-sv06-0.4-nozzle")} recent={catalog.prefs.recent} onChoose={catalog.choose} />}
         {prepare && prep.headerActions}
         {prepare && slicing.sliceButton}
         {!prepare && wide && <div className="flex items-center rounded-lg border border-line bg-sunken p-0.5" role="radiogroup" aria-label="Colour by">
@@ -840,9 +855,11 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
         {sheet && (
           <div id="studio-sheet" className="border-t border-line">
             <div className="flex items-center gap-2 px-4 pt-3">
-              <select aria-label="Printer (mobile)" value={printerId} onChange={(e) => setPrinterId(e.target.value)} className="h-8 min-w-0 flex-1 rounded-lg border border-line bg-surface px-2 text-[12.5px]">
+              {caps.printerCatalog
+                ? <button type="button" onClick={openSelector} className="h-8 min-w-0 flex-1 truncate rounded-lg border border-line bg-surface px-2 text-left text-[12.5px]" data-testid="printer-button-mobile">{printer.name}</button>
+                : <select aria-label="Printer (mobile)" value={printerId} onChange={(e) => setPrinterId(e.target.value)} className="h-8 min-w-0 flex-1 rounded-lg border border-line bg-surface px-2 text-[12.5px]">
                 {printers.map((p) => <option key={p.id ?? p.name} value={p.id ?? "default"}>{p.name}</option>)}
-              </select>
+              </select>}
               {caps.household && <select aria-label="Spool (mobile)" value={spoolId ?? ""} onChange={(e) => setSpoolId(e.target.value || null)} className="h-8 min-w-0 flex-1 rounded-lg border border-line bg-surface px-2 text-[12.5px]">
                 {spools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>}

@@ -127,6 +127,8 @@ body {
   outline-offset: 2px;
   border-radius: 6px;
 }
+/* An input whose wrapper draws the focus ring (focus-within) instead of the input itself. */
+.ring-on-wrapper:focus-visible { outline: none; }
 
 @layer components {
   /* Numbers that matter: tabular mono, tight tracking. */

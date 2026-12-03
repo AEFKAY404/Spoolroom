@@ -60,8 +60,8 @@ not the session:
 | Hand-off to `/register`, print history | ✓ | — |
 | Layout | Full screen | Under the public navigation |
 | Workspaces | Prepare, Preview | Analyze: Preview · Slice: Prepare, Preview |
-| Printers | The household's printers | Public catalog (`src/lib/printers/catalog.ts`) |
-| Filament for slicing | The chosen spool's diameter and density | The material preset's (1.75 mm, typical density), shown in the settings |
+| Printers | The household's printers | Slice: the printer registry (docs/PRINTER_REGISTRY.md) · Analyze: the static catalog (`src/lib/printers/catalog.ts`) |
+| Filament for slicing | The chosen spool's diameter and density | The filament preset's diameter and density, shown in the settings |
 
 ### Feature matrix
 
@@ -77,23 +77,30 @@ not the session:
 | Filament inventory, quotas, reservations, ledger | — | ✓ |
 | Print queue, history, registration | — | ✓ |
 
-## Public printer catalog
+## Printers
 
-`PUBLIC_PRINTERS` is static, versioned (`PUBLIC_PRINTER_CATALOG_VERSION`) and frozen. It's
-built from the definitions the household app already uses:
-- the reviewed SV06 slicing profile (`SV06_SLICING`);
-- the build-volume presets (`PRESETS`).
+**Slice STL (`/slice`).** Printers come from the printer registry, which is generated from
+OrcaSlicer's own profiles and tested with real slices before any printer is offered
+(docs/PRINTER_REGISTRY.md; per-printer results in docs/PRINTER_COMPATIBILITY.md).
 
-It never reads the database, so guests see no household printer, name or setting. Slicing works
-only where a reviewed slicing profile matches (the original Sovol SV06). The other entries give
-G-code bounds checks in the analyzer. No profile is physically validated: downloads stay
-experimental (docs/PRINTER_VALIDATION.md).
+- The selector sits in the workspace header and the print settings. It has search, manufacturers,
+  popular and recent printers, and filters for nozzle, build volume, firmware and compatibility.
+- The reviewed SV06 profile is used until another printer is chosen.
+- The catalog is fetched only when the selector opens, or when a remembered printer has to be
+  resolved. Every file is checked against its SHA-256.
+- Every catalog printer is experimental. Downloads keep the acknowledgement and the hard safety
+  blocks.
+
+**Analyze G-code (`/`, `/analyze`).** These keep the static catalog `PUBLIC_PRINTERS`
+(build volumes for bounds checks). They never load the printer registry or the engine.
+
+Neither catalog reads the database, so guests see no household printer, name or setting.
 
 ## Privacy
 
 - Files are read, parsed, sliced, drawn and downloaded on the device.
 - No file, file name, geometry or G-code is sent anywhere, stored remotely or written to
-  browser storage. Only slicing preferences (settings, not files) are kept in `localStorage`.
+  browser storage. Only slicing preferences (settings and the chosen printer, not files) are kept in `localStorage`.
 - Guests have no account and create no database records.
 - The anonymous tests watch every request: none goes to Supabase, none carries a body, all go to
   Spoolroom's own origin, and the database's row counts are unchanged.

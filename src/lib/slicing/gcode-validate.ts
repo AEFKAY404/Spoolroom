@@ -46,6 +46,30 @@ const FORBIDDEN: Record<string, string> = {
   M211: "changes software endstops", M206: "changes home offsets", M851: "changes the probe offset", M92: "changes steps/mm",
 };
 
+/**
+ * Commands the engine itself writes for registry printers of each firmware family, beyond
+ * KNOWN (from the compatibility harness's real slices, reviewed: object labels for cancelling a
+ * single object, firmware acceleration/pressure-advance limits, progress). A registry printer may
+ * also use whatever its own start/end templates contain, except FORBIDDEN commands.
+ */
+const ENGINE_KNOWN: Record<"marlin" | "marlin2" | "klipper", readonly string[]> = {
+  marlin: ["M486", "M204", "M205", "M900", "M572", "M1"],
+  marlin2: ["M486", "M204", "M205", "M900", "M572"],
+  klipper: ["M204", "M205", "SET_VELOCITY_LIMIT", "SET_PRESSURE_ADVANCE", "EXCLUDE_OBJECT_DEFINE", "EXCLUDE_OBJECT_START", "EXCLUDE_OBJECT_END", "SET_PRINT_STATS_INFO"],
+};
+/** M302 S≥150 without P1 only lowers the cold-extrusion floor (Prusa start G-code). */
+const m302Ok = (line: string) => !/\bP1\b/i.test(line) && Number(/\bS(\d+(?:\.\d+)?)/i.exec(line)?.[1] ?? NaN) >= 150;
+
+/** Ray casting: is (x, y) strictly inside the polygon? */
+function insidePolygon(poly: [number, number][], x: number, y: number) {
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+}
+
 const TOL = 0.5; // mm
 
 /** Parameters that must be finite numbers, per command. */
@@ -57,7 +81,15 @@ const NUMERIC_PARAMS: Record<string, string[]> = {
 const CORRUPT = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFD]/;
 
 export function validateGeneratedGcode(text: string, printer: SlicingPrinterProfile, settings: PrintSettings): GcodeValidation {
+  const cat = printer.catalog ?? null;
+  const known = cat ? new Set([...KNOWN, ...ENGINE_KNOWN[cat.firmware], ...cat.templateCommands.filter((c) => !FORBIDDEN[c])]) : KNOWN;
   const commands: Record<string, number> = {};
+  // Registry printers whose start G-code hands homing and heating to a firmware macro.
+  let macroCalled = false;
+  let macroNozzle: number | null = null, macroBed: number | null = null;
+  let absE = 0; // absolute-extrusion position
+  let excludedHits = 0;
+  let firstExcluded = "";
   let abs = true;
   let relE = false;
   let sawExtrusionMode = false;
@@ -115,10 +147,27 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
     const parts = line.split(/\s+/);
     const cmd = parts[0].toUpperCase();
     commands[cmd] = (commands[cmd] ?? 0) + 1;
-    if (FORBIDDEN[cmd]) forbidden.set(cmd, (forbidden.get(cmd) ?? 0) + 1);
+    if (FORBIDDEN[cmd] && !(cat && cmd === "M302" && m302Ok(line))) forbidden.set(cmd, (forbidden.get(cmd) ?? 0) + 1);
     else if (/^T\d+$/.test(cmd)) {
       if (cmd !== "T0") toolChanges.push(cmd);
-    } else if (!KNOWN.has(cmd)) unknown.set(cmd, (unknown.get(cmd) ?? 0) + 1);
+    } else if (!known.has(cmd) && !(cat && cmd === "M302")) unknown.set(cmd, (unknown.get(cmd) ?? 0) + 1);
+    if (cat && !/^[GMT]\d/.test(cmd)) {
+      // Firmware macro: temperatures passed as KEY=value parameters count like M104/M140.
+      if (cmd === cat.startMacro && !firstExtrusionChecked) macroCalled = true;
+      for (const q of parts.slice(1)) {
+        const m = /^([A-Z_]+)=(-?\d+(?:\.\d+)?)$/i.exec(q);
+        if (!m || !/TEMP|^BED$|^EXTRUDER$|^HOTEND$|^TARGET$/i.test(m[1])) continue;
+        const v = Number(m[2]);
+        const bedish = /BED/i.test(m[1]) || (m[1].toUpperCase() === "TARGET" && /HEATER=heater_bed/i.test(line));
+        if (bedish) {
+          maxBed = Math.max(maxBed, v);
+          if (cmd === cat.startMacro && macroBed === null) macroBed = v;
+        } else {
+          maxNozzle = Math.max(maxNozzle, v);
+          if (cmd === cat.startMacro && macroNozzle === null) macroNozzle = v;
+        }
+      }
+    }
     const arg = (k: string) => {
       const p = parts.find((q) => q[0]?.toUpperCase() === k);
       return p ? Number(p.slice(1)) : undefined;
@@ -137,6 +186,11 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
       case "G90": abs = true; break;
       case "G91": abs = false; break;
       case "M82": relE = false; sawExtrusionMode = true; break;
+      case "G92": {
+        const e = arg("E");
+        if (e !== undefined) absE = e;
+        break;
+      }
       case "M83": relE = true; sawExtrusionMode = true; break;
       case "G28": homed = true; x = 0; y = 0; z = 0; break;
       case "M600": m600++; break;
@@ -170,8 +224,22 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
           mb.minY = Math.min(mb.minY, y); mb.maxY = Math.max(mb.maxY, y);
           mb.maxZ = Math.max(mb.maxZ, z);
         }
-        if (e !== undefined && e > 0 && (nx !== undefined || ny !== undefined)) {
-          if (relE) extruded += e;
+        let extrudes = e !== undefined && e > 0;
+        if (cat && !relE && e !== undefined) {
+          extrudes = e > absE + 1e-9;
+          if (extrudes) extruded += e - absE;
+          absE = e;
+        }
+        if (extrudes && (nx !== undefined || ny !== undefined)) {
+          if (relE) extruded += e!;
+          if (cat && printing) {
+            for (const poly of cat.excluded) {
+              if (insidePolygon(poly, x, y)) {
+                excludedHits++;
+                firstExcluded ||= `X ${x.toFixed(1)} Y ${y.toFixed(1)}`;
+              }
+            }
+          }
           lastExtrudeLine = li;
           if (!firstExtrusionChecked) {
             firstExtrusionChecked = true;
@@ -194,32 +262,51 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
   const f1 = (v: number) => v.toFixed(1);
   const hasPrint = Number.isFinite(pb.minX);
 
-  add("homing", "Homes before printing", homed && !extrudedBeforeHome ? "pass" : "fail", homed ? (extrudedBeforeHome ? "Extrudes before homing (G28)." : "G28 runs before the first extrusion.") : "No homing command (G28).");
-  add("heating", "Heats the nozzle before extruding", !extrudedCold && firstNozzleWait !== null ? "pass" : "fail", firstNozzleWait !== null ? `Waits for ${firstNozzleWait} °C (M109) before the first extrusion.` : "Never waits for the nozzle to heat (M109).");
-  add("bed", "Heats the bed", heatedBed ? "pass" : "warn", heatedBed ? `Waits for the bed at ${firstBedWait} °C (M190).` : "Doesn't wait for the bed temperature (M190).");
-  add("extrusion-mode", "Extrusion mode set", sawExtrusionMode && relE ? "pass" : "fail", sawExtrusionMode ? (relE ? "Relative extrusion (M83), as the SV06 start G-code expects." : "Absolute extrusion (M82) — the SV06 profile expects relative.") : "No extrusion mode (M82/M83) set.");
+  const delegated = !!cat?.startMacro && macroCalled;
+  if (delegated && !(homed && !extrudedBeforeHome))
+    add("homing", "Homes before printing", "warn", `Homing is left to the printer's ${cat!.startMacro} macro, which runs before the first extrusion. Spoolroom can't see what the macro does.`);
+  else add("homing", "Homes before printing", homed && !extrudedBeforeHome ? "pass" : "fail", homed ? (extrudedBeforeHome ? "Extrudes before homing (G28)." : "G28 runs before the first extrusion.") : "No homing command (G28).");
+  if (delegated && (extrudedCold || firstNozzleWait === null) && macroNozzle !== null && macroNozzle >= 150)
+    add("heating", "Heats the nozzle before extruding", "warn", `Heating to ${macroNozzle} °C is left to the printer's ${cat!.startMacro} macro (it's passed the temperature). Spoolroom can't see the macro wait for it.`);
+  else add("heating", "Heats the nozzle before extruding", !extrudedCold && firstNozzleWait !== null ? "pass" : "fail", firstNozzleWait !== null ? `Waits for ${firstNozzleWait} °C (M109) before the first extrusion.` : "Never waits for the nozzle to heat (M109).");
+  if (!heatedBed && delegated && macroBed !== null) add("bed", "Heats the bed", "warn", `Bed heating to ${macroBed} °C is left to the printer's ${cat!.startMacro} macro.`);
+  else add("bed", "Heats the bed", heatedBed ? "pass" : "warn", heatedBed ? `Waits for the bed at ${firstBedWait} °C (M190).` : "Doesn't wait for the bed temperature (M190).");
+  if (cat) {
+    const want = cat.relativeE;
+    add("extrusion-mode", "Extrusion mode set", sawExtrusionMode && relE === want ? "pass" : "fail", sawExtrusionMode ? (relE === want ? `${relE ? "Relative (M83)" : "Absolute (M82)"} extrusion, as the profile expects.` : `${relE ? "Relative" : "Absolute"} extrusion, but the profile expects ${want ? "relative" : "absolute"}.`) : "No extrusion mode (M82/M83) set.");
+  } else add("extrusion-mode", "Extrusion mode set", sawExtrusionMode && relE ? "pass" : "fail", sawExtrusionMode ? (relE ? "Relative extrusion (M83), as the SV06 start G-code expects." : "Absolute extrusion (M82) — the SV06 profile expects relative.") : "No extrusion mode (M82/M83) set.");
   add("temps-limit", "Temperatures within the printer's limits", maxNozzle <= printer.maxNozzleTempC && maxBed <= printer.maxBedTempC ? "pass" : "fail",
     `Highest nozzle ${maxNozzle} °C (limit ${printer.maxNozzleTempC}), bed ${maxBed} °C (limit ${printer.maxBedTempC}).`);
-  const tempsMatch = firstNozzleWait === settings.nozzleTempFirstLayer && (firstBedWait === null || firstBedWait === settings.bedTempFirstLayer);
-  add("temps-settings", "Temperatures match the settings", tempsMatch ? "pass" : "warn", tempsMatch ? "First-layer temperatures are the ones you chose." : `First-layer temperatures differ from the settings (nozzle ${firstNozzleWait ?? "—"} vs ${settings.nozzleTempFirstLayer} °C, bed ${firstBedWait ?? "—"} vs ${settings.bedTempFirstLayer} °C).`);
+  const nozzleSeen = firstNozzleWait ?? (delegated ? macroNozzle : null);
+  const bedSeen = firstBedWait ?? (delegated ? macroBed : null);
+  const tempsMatch = cat ? nozzleSeen === settings.nozzleTempFirstLayer && (bedSeen === null || bedSeen === settings.bedTempFirstLayer) : firstNozzleWait === settings.nozzleTempFirstLayer && (firstBedWait === null || firstBedWait === settings.bedTempFirstLayer);
+  add("temps-settings", "Temperatures match the settings", tempsMatch ? "pass" : "warn", tempsMatch ? "First-layer temperatures are the ones you chose." : `First-layer temperatures differ from the settings (nozzle ${nozzleSeen ?? "—"} vs ${settings.nozzleTempFirstLayer} °C, bed ${bedSeen ?? "—"} vs ${settings.bedTempFirstLayer} °C).`);
   const inside = hasPrint && pb.minX >= -TOL && pb.minY >= -TOL && pb.maxX <= printer.bedX + TOL && pb.maxY <= printer.bedY + TOL && pb.maxZ <= printer.maxZ + TOL && pb.minZ >= 0;
   add("print-bounds", "Printed lines inside the build volume", hasPrint ? (inside ? "pass" : "fail") : "fail",
     hasPrint ? `X ${f1(pb.minX)}–${f1(pb.maxX)}, Y ${f1(pb.minY)}–${f1(pb.maxY)}, Z up to ${pb.maxZ.toFixed(2)} mm (bed ${printer.bedX} × ${printer.bedY} × ${printer.maxZ}).` : "No printed lines found.");
-  const movesInside = Number.isFinite(mb.minX) && mb.minX >= -TOL && mb.minY >= -TOL && mb.maxX <= printer.bedX + TOL && mb.maxY <= printer.bedY + TOL && mb.maxZ <= printer.maxZ + 10;
-  add("move-bounds", "All moves within reach", movesInside ? "pass" : "fail", Number.isFinite(mb.minX) ? `Every move, including start-up and parking, stays within X ${f1(mb.minX)}–${f1(mb.maxX)}, Y ${f1(mb.minY)}–${f1(mb.maxY)}.` : "No moves.");
+  // Registry printers: the printer's own templates may move outside the printable area (purge
+  // lines, parking) — exactly as far as the coordinates written in them, and no further.
+  const tm = cat?.templateMoves;
+  const reach = { x0: Math.min(0, tm?.x0 ?? 0), y0: Math.min(0, tm?.y0 ?? 0), x1: Math.max(printer.bedX, tm?.x1 ?? 0), y1: Math.max(printer.bedY, tm?.y1 ?? 0) };
+  const movesInside = Number.isFinite(mb.minX) && mb.minX >= reach.x0 - TOL && mb.minY >= reach.y0 - TOL && mb.maxX <= reach.x1 + TOL && mb.maxY <= reach.y1 + TOL && mb.maxZ <= printer.maxZ + 10;
+  add("move-bounds", "All moves within reach", movesInside ? "pass" : "fail", Number.isFinite(mb.minX) ? `${movesInside ? "Every move, including start-up and parking, stays" : "Moves reach"} X ${f1(mb.minX)}–${f1(mb.maxX)}, Y ${f1(mb.minY)}–${f1(mb.maxY)}${cat ? ` (allowed: X ${f1(reach.x0)}–${f1(reach.x1)}, Y ${f1(reach.y0)}–${f1(reach.y1)})` : ""}.` : "No moves.");
+  if (cat && cat.excluded.length)
+    add("excluded-area", "Nothing printed in excluded areas", excludedHits === 0 ? "pass" : "fail", excludedHits === 0 ? "No printed line enters the bed's excluded regions." : `${excludedHits} printed point(s) fall inside an excluded region of the bed (first at ${firstExcluded}). Move the model.`);
   add("layers", "Layers go upwards", layers > 0 && nonMonotonic === 0 ? "pass" : "fail", layers > 0 ? (nonMonotonic ? `${nonMonotonic} layer(s) lower than the one before.` : `${layers} layers, each above the last.`) : "No layer markers found.");
   add("tool-changes", "Single extruder", toolChanges.length === 0 && m600 === 0 ? "pass" : toolChanges.length ? "fail" : "warn",
     toolChanges.length ? `Tool changes to ${[...new Set(toolChanges)].join(", ")} on a single-extruder printer.` : m600 ? `${m600} filament-change pause(s) (M600).` : "No tool changes.");
   add("forbidden", "No firmware-changing commands", forbidden.size === 0 ? "pass" : "fail",
     forbidden.size === 0 ? "No EEPROM, calibration or safety-override commands." : [...forbidden].map(([c, k]) => `${c} (${FORBIDDEN[c]}) ×${k}`).join(", "));
-  add("unknown", "Only reviewed commands", unknown.size === 0 ? "pass" : "warn", unknown.size === 0 ? "Every command is one the SV06 profile is known to use." : `Not reviewed: ${[...unknown].map(([c, k]) => `${c} ×${k}`).join(", ")}.`);
+  if (cat)
+    add("unknown", "Only reviewed commands", unknown.size === 0 ? "pass" : "fail", unknown.size === 0 ? "Every command is one the engine writes for this firmware or one in the printer's own profile." : `Commands nobody reviewed for this printer: ${[...unknown].map(([c, k]) => `${c} ×${k}`).join(", ")}.`);
+  else add("unknown", "Only reviewed commands", unknown.size === 0 ? "pass" : "warn", unknown.size === 0 ? "Every command is one the SV06 profile is known to use." : `Not reviewed: ${[...unknown].map(([c, k]) => `${c} ×${k}`).join(", ")}.`);
   const off = heatersOffAt > lastExtrudeLine && bedOffAt > lastExtrudeLine;
   add("end", "Heaters off at the end", off ? "pass" : "warn", off ? "Nozzle and bed are turned off after the last extrusion." : "The end G-code doesn't turn both heaters off after printing.");
   add("integrity", "Output intact", corruptLines === 0 && (!execStart || execEnd) ? "pass" : "fail",
     corruptLines ? `${corruptLines} line(s) contain control or undecodable characters: the output is corrupted.` : execStart && !execEnd ? "The G-code ends before the slicer's end-of-file marker: the output is truncated." : "The file is complete text with the slicer's end-of-file marker.");
   add("numbers", "Valid coordinates and values", invalidNumbers === 0 ? "pass" : "fail",
     invalidNumbers ? `${invalidNumbers} value(s) aren't valid numbers (first: ${firstInvalid}).` : "Every coordinate, feed rate and temperature is a valid number.");
-  add("filament", "Extrudes filament", extruded > 0 ? "pass" : "fail", `${(extruded / 1000).toFixed(2)} m of filament commanded (relative E).`);
+  add("filament", "Extrudes filament", extruded > 0 ? "pass" : "fail", `${(extruded / 1000).toFixed(2)} m of filament commanded (${relE ? "relative" : "absolute"} E).`);
 
   return {
     checks,

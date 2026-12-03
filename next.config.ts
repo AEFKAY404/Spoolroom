@@ -35,6 +35,16 @@ if (process.env.SPOOLROOM_SLICING === "off" && existsSync(new URL("./public/engi
   throw new Error("SPOOLROOM_SLICING=off but public/engines/ exists: an engine-free build must not contain the engine files.");
 }
 
+// The printer catalog (docs/PRINTER_REGISTRY.md): a build that ships the engine must ship the
+// catalog index the app is pinned to, or the public slicer's printer selector couldn't load.
+const catalogPin = /sha256": "([0-9a-f]{64})"/.exec(readFileSync(new URL("./src/lib/printers/registry/pinned.ts", import.meta.url), "utf8"))?.[1];
+if (process.env.VERCEL && /"development": true/.test(readFileSync(new URL("./src/lib/printers/registry/pinned.ts", import.meta.url), "utf8"))) {
+  throw new Error("The printer catalog was published from an incomplete harness run (--dev-progress): not for deployment.");
+}
+if (process.env.VERCEL && engineShipped && !(catalogPin && existsSync(new URL(`./public/profiles/orca-2.4.2/f/${catalogPin}.json`, import.meta.url)))) {
+  throw new Error("The pinned printer catalog index is missing from public/profiles/ (npm run profiles:build).");
+}
+
 /**
  * Cross-origin isolation for Studio only (docs/SLICER_ARCHITECTURE.md): the slicing engine needs
  * SharedArrayBuffer. COOP/COEP apply to the /studio document; the same-origin scripts and engine
@@ -76,6 +86,8 @@ const nextConfig: NextConfig = {
       { source: "/_next/static/:path*", headers: isolatedSubresourceHeaders },
       { source: "/engines/:path*", headers: [...isolatedSubresourceHeaders, { key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/engines/:path*.wasm", headers: [{ key: "Content-Type", value: "application/wasm" }] },
+      // Content-addressed printer profile files (the name is the SHA-256 of the bytes).
+      { source: "/profiles/:path*", headers: [...isolatedSubresourceHeaders, { key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/open-source", headers: [{ key: "Cache-Control", value: "public, max-age=300" }] },
     ];
   },

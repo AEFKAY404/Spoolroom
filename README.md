@@ -61,7 +61,9 @@ Spoolroom keeps one shared, exact answer:
   - move, rotate and scale precisely, place a face on the plate, duplicate, arrange, measure;
   - mesh checks, undo/redo, and STL export.
 - **Slicing in the browser:**
-  - **OrcaSlicer 2.4.2 via OrcaWasm**, using the upstream **Sovol SV06** profile;
+  - **OrcaSlicer 2.4.2 via OrcaWasm**, with OrcaSlicer's own printer profiles: the public
+    slicer offers 519 printer + nozzle combinations (219 models from 38 manufacturers) that
+    passed real test slices ([docs/PRINTER_COMPATIBILITY.md](docs/PRINTER_COMPATIBILITY.md));
   - Basic and Advanced print settings, with presets for PLA, PLA+, PETG, TPU, ABS and ASA;
   - supports, brim, skirt and raft;
   - preview the generated toolpaths, compare slices, download the G-code, and register the
@@ -98,7 +100,7 @@ Spoolroom keeps one shared, exact answer:
 
 | | |
 |---|---|
-| Slicing | **Original Sovol SV06** (220 × 220 × 250 mm, 0.4 mm nozzle, Marlin). Other printers can use accounting, analysis and the viewer, but can't be sliced for until they have a reviewed profile. The SV06 Plus and ACE are different machines. |
+| Slicing | **Slice STL (`/slice`, no account):** printers from OrcaSlicer v2.4.2's profiles that passed Spoolroom's test slices and safety checks, all **experimental**: for example Creality K1/K1 Max/K1C and Ender-3 family, Prusa MK3S/MK4/MK4S/MINI/CORE One, Elegoo Neptune 3 Pro and 4 series, Qidi Q1 Pro/X-Plus 3/X-Max 3 and Sovol SV06/SV07 Plus/SV08 ([docs/PRINTER_COMPATIBILITY.md](docs/PRINTER_COMPATIBILITY.md) lists every printer and why others aren't offered; [docs/PRINTER_REGISTRY.md](docs/PRINTER_REGISTRY.md) explains how). Not supported: Bambu Lab printers, multi-material, beds with a centre origin. **Household Studio:** the original Sovol SV06's reviewed profile. |
 | Model import | STL (binary, ASCII), OBJ, 3MF (geometry only: colours, materials and slicer settings in 3MF are ignored) |
 | G-code analysis | Cura, Sovol Cura, PrusaSlicer, SuperSlicer, OrcaSlicer, Bambu Studio, Simplify3D, and generic Marlin/Klipper G-code (by extrusion) |
 | Browsers | **Slicing:** supported in desktop Chromium (Chrome, Edge), which has automated verification. Desktop Safari and Firefox are **unverified**: they may slice if they pass the runtime checks, and are told it's untested. Disabled on phones and tablets. **Everything else** (accounting, G-code viewing, model preparation) is tested in Chromium desktop and Pixel 7 emulation ([docs/VIEWER_COMPATIBILITY.md](docs/VIEWER_COMPATIBILITY.md)). |
@@ -120,8 +122,8 @@ Spoolroom keeps one shared, exact answer:
 Details: [docs/SLICER_ARCHITECTURE.md](docs/SLICER_ARCHITECTURE.md) ·
 [docs/PRINT_CONFIGURATION.md](docs/PRINT_CONFIGURATION.md).
 
-> **Experimental:** Spoolroom-generated G-code hasn't yet passed physical validation on an
-> SV06 ([docs/PRINTER_VALIDATION.md](docs/PRINTER_VALIDATION.md)). You can slice, preview,
+> **Experimental:** Spoolroom-generated G-code hasn't yet passed physical validation on any
+> printer, including the SV06 ([docs/PRINTER_VALIDATION.md](docs/PRINTER_VALIDATION.md)). You can slice, preview,
 > compare and register.
 >
 > Downloading G-code is **experimental**. You confirm the print's facts and acknowledge it's
@@ -242,7 +244,8 @@ Full guide: [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md).
   - it hasn't been physically validated, so G-code downloads are experimental and need an
     explicit acknowledgement; automatic checks block unsafe output but can't prove a file is
     safe for your printer;
-  - it's available for the original SV06 only;
+  - every printer is experimental: none has been test-printed, and the household Studio still
+    slices only for the original SV06;
   - it's verified only in desktop Chromium.
 - **Phones and tablets** can't slice. They can prepare models, view G-code and register prints.
 - **3MF** is read as geometry only.

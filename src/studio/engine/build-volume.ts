@@ -91,6 +91,18 @@ export class BuildVolume {
     const t = [w(minX, minY, maxZ), w(maxX, minY, maxZ), w(maxX, maxY, maxZ), w(minX, maxY, maxZ)];
     this.volume.add(edge([t[0], t[1], t[1], t[2], t[2], t[3], t[3], t[0], c[0], t[0], c[1], t[1], c[2], t[2], c[3], t[3]], theme.outline, 0.45));
 
+    // Regions the printer must not print in: shaded and outlined on the plate.
+    for (const poly of p.excluded ?? []) {
+      if (poly.length < 3) continue;
+      const shape = new THREE.Shape(poly.map(([x, y]) => new THREE.Vector2(x, y)));
+      const fill = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ color: "#e5484d", transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
+      fill.rotation.x = -Math.PI / 2;
+      fill.position.y = 0.02;
+      this.group.add(fill);
+      const ring = poly.map(([x, y]) => w(x, y, 0.03));
+      this.group.add(edge(ring.flatMap((q, i) => [q, ring[(i + 1) % ring.length]]), "#e5484d"));
+    }
+
     // Axes from the origin (X red, Y green, Z blue) with labels.
     const L = Math.min(p.bedX, p.bedY) * 0.12;
     const axes: [string, THREE.Vector3, string][] = [["X", w(L, 0, 0), "#e5484d"], ["Y", w(0, L, 0), "#30a46c"], ["Z", w(0, 0, L), "#3e63dd"]];

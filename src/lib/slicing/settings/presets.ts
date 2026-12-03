@@ -9,11 +9,12 @@
  * validated on a physical printer yet (docs/PRINTER_VALIDATION.md).
  */
 import type { PrinterProfile } from "@/lib/printers/profile";
-import { SETTINGS_VERSION, type MaterialType, type PrintSettings } from "./schema";
+import { SETTINGS_VERSION, type MaterialType, type PrintSettings, type SettingId } from "./schema";
 
 /** A printer as the slicer needs it: geometry plus firmware and safety limits. */
 export interface SlicingPrinterProfile {
-  id: "sovol-sv06";
+  /** "sovol-sv06" for the reviewed SV06 profile; "catalog:…" for a printer from the public registry. */
+  id: string;
   name: string;
   model: string;
   bedX: number;
@@ -22,20 +23,55 @@ export interface SlicingPrinterProfile {
   origin: "front_left";
   nozzleMm: number;
   filamentDiameterMm: number;
-  flavor: "marlin";
+  flavor: "marlin" | "klipper";
   firmware: string;
   extruder: string;
   maxNozzleTempC: number;
   maxBedTempC: number;
-  /** XY speed limit the start G-code sets (M203) — commanded speeds above it are not reached. */
+  /** XY speed limit the printer applies (0 = not stated) — commanded speeds above it are not reached. */
   maxSpeedXY: number;
+  /** Where `maxSpeedXY` comes from, for messages. */
+  speedLimitSource?: string;
   maxAccelExtruding: number;
   /** The profile's recommended layer-height window for this nozzle. */
   layerHeight: { min: number; max: number };
   levelling: string;
+  /** Materials this profile can slice. */
+  materials: readonly MaterialType[];
   /** Which engine profile chain implements it. */
-  engineProfile: { orcawasm: "sv06" };
+  engineProfile: { orcawasm: "sv06" | "catalog" };
   provenance: string;
+  /** Present for printers from the public registry (src/lib/printers/registry). */
+  catalog?: CatalogSlicing;
+}
+
+/**
+ * A catalog printer's engine inputs: upstream preset chains (SHA-256 of each upstream file,
+ * base first), the settings those presets produce, and the facts the G-code checks need.
+ * Only settings that differ from `base` (or touch a profile value Spoolroom can't represent)
+ * are sent on top of the presets.
+ */
+export interface CatalogSlicing {
+  catalogVersion: string;
+  variantId: string;
+  processId: string;
+  filamentId: string;
+  processName: string;
+  filamentName: string;
+  chains: { machine: string[]; process: string[]; filament: string[] };
+  /** Desktop-app defaults the engine bridge doesn't apply by itself (docs/PRINTER_REGISTRY.md). */
+  corrections: Record<string, string>;
+  bedType: string;
+  base: PrintSettings;
+  /** Settings whose profile value has no exact Spoolroom equivalent, and that the user has set. */
+  touched: SettingId[];
+  firmware: "marlin" | "marlin2" | "klipper";
+  excluded: [number, number][][];
+  templateCommands: string[];
+  templateMoves: { x0: number; y0: number; x1: number; y1: number } | null;
+  startMacro: string | null;
+  relativeE: boolean;
+  nozzleRange: [number, number];
 }
 
 export const SV06_SLICING: SlicingPrinterProfile = {
@@ -56,6 +92,7 @@ export const SV06_SLICING: SlicingPrinterProfile = {
   maxSpeedXY: 80,
   maxAccelExtruding: 1000,
   layerHeight: { min: 0.07, max: 0.25 },
+  materials: ["PLA", "PLA+", "PETG", "TPU", "ABS", "ASA"],
   levelling: "The start G-code homes (G28) and loads the bed mesh saved on the printer (M420 S1). Run the printer's automatic bed levelling and save the mesh before printing.",
   engineProfile: { orcawasm: "sv06" },
   provenance: "OrcaSlicer v2.4.2 “Sovol SV06 0.4 nozzle” (resources/profiles/Sovol, commit 8500fcd); limits from the Sovol SV06 manual.",
@@ -95,8 +132,8 @@ export interface MaterialPreset {
   density: number;
   /** Manufacturer-typical nozzle range (from the upstream profile). */
   nozzleRange: [number, number];
-  /** Upstream base profile the engine starts from. */
-  engineBase: "PLA" | "PETG" | "ABS" | "ASA" | "TPU";
+  /** Upstream base profile the reviewed SV06 chain starts from (null: catalog printers only). */
+  engineBase: "PLA" | "PETG" | "ABS" | "ASA" | "TPU" | null;
   notes: string[];
 }
 
@@ -130,6 +167,18 @@ export const MATERIAL_PRESETS: Record<MaterialType, MaterialPreset> = {
     type: "ASA", label: "ASA", engineBase: "ASA", density: 1.04, nozzleRange: [240, 280],
     values: { nozzleTemp: 260, nozzleTempFirstLayer: 260, bedTemp: 100, bedTempFirstLayer: 100, flowRatio: 0.926, maxVolumetricSpeed: 12, fanMin: 10, fanMax: 80, noCoolingFirstLayers: 3, overhangFan: 80 },
     notes: ["OrcaSlicer “Generic ASA”, except the first-layer bed (upstream 105 °C, capped at the SV06's 100 °C).", "Open-frame printer: an enclosure and ventilation are recommended."],
+  },
+  // PA and PC exist only for catalog printers whose vendor ships a tuned profile; their values
+  // there come from that profile. These entries describe the material for checks and labels.
+  PA: {
+    type: "PA", label: "PA (nylon)", engineBase: null, density: 1.14, nozzleRange: [260, 300],
+    values: { nozzleTemp: 280, nozzleTempFirstLayer: 280, bedTemp: 90, bedTempFirstLayer: 90, flowRatio: 1, maxVolumetricSpeed: 8, fanMin: 0, fanMax: 30, noCoolingFirstLayers: 3, overhangFan: 30 },
+    notes: ["Nylon absorbs moisture: dry it before printing. It needs a hot end rated for its temperature and usually an enclosure."],
+  },
+  PC: {
+    type: "PC", label: "PC", engineBase: null, density: 1.2, nozzleRange: [260, 300],
+    values: { nozzleTemp: 270, nozzleTempFirstLayer: 270, bedTemp: 100, bedTempFirstLayer: 100, flowRatio: 1, maxVolumetricSpeed: 8, fanMin: 0, fanMax: 30, noCoolingFirstLayers: 3, overhangFan: 30 },
+    notes: ["Polycarbonate needs a hot end rated for its temperature, a hot bed and an enclosure."],
   },
 };
 

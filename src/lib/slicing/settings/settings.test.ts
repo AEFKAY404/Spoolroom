@@ -24,11 +24,17 @@ describe("settings schema", () => {
   });
 
   it("every built-in preset combination validates without errors on the SV06", () => {
-    for (const m of Object.keys(MATERIAL_PRESETS) as (keyof typeof MATERIAL_PRESETS)[]) {
+    expect(SV06_SLICING.materials).toEqual(["PLA", "PLA+", "PETG", "TPU", "ABS", "ASA"]);
+    for (const m of SV06_SLICING.materials) {
       for (const q of Object.keys(QUALITY_PRESETS) as (keyof typeof QUALITY_PRESETS)[]) {
         const issues = validateSettings(defaultSettings(m, q), SV06_SLICING, ORCA_SETTINGS_SUPPORT);
         expect(issues.filter((i) => i.severity === "error"), `${m}/${q}`).toEqual([]);
       }
+    }
+    // PA and PC exist only for registry printers whose vendor ships a tuned profile.
+    for (const m of ["PA", "PC"] as const) {
+      expect(validateSettings(defaultSettings(m), SV06_SLICING, ORCA_SETTINGS_SUPPORT).map((i) => i.code)).toContain("material_unavailable");
+      expect(MATERIAL_PRESETS[m].engineBase).toBeNull();
     }
   });
 
@@ -52,7 +58,7 @@ describe("settings validation", () => {
     expect(codes({ layerHeight: 0.3, firstLayerHeight: 0.3 })).toEqual([]);
     // 0.32 mm is the nozzle limit, but it makes the 0.38 mm top-surface/support lines too narrow.
     expect(codes({ layerHeight: 0.32 })).toEqual(["topSurfaceWidth:width_vs_layer", "supportWidth:width_vs_layer"]);
-    expect(codes({ layerHeight: 0.33 })).toContain("layerHeight:range");
+    expect(codes({ layerHeight: 0.33 })).toContain("layerHeight:layer_vs_nozzle");
     expect(codes({ acceleration: 1500 })).toContain("acceleration:printer_limit");
     expect(codes({ filamentDiameter: 2.85 })).toContain("filamentDiameter:filament_diameter");
     expect(codes({ lineWidth: 0.25, layerHeight: 0.24 })).toContain("lineWidth:width_vs_layer");

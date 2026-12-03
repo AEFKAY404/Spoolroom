@@ -30,6 +30,8 @@ export interface StudioCapabilities {
   empty?: { preview?: EmptyCopy; prepare?: EmptyCopy };
   /** A line under the empty states. */
   privacyNote?: string;
+  /** Public slicer: printers come from the catalog selector (docs/PRINTER_REGISTRY.md). */
+  printerCatalog?: boolean;
 }
 
 export const HOUSEHOLD_STUDIO: StudioCapabilities = { household: true, modes: ["prepare", "preview"], embedded: false };
@@ -39,7 +41,7 @@ export const PRIVACY_NOTE = "Your files never leave your device.";
 export function guestStudio(tool: "home" | "analyze" | "slice"): StudioCapabilities {
   if (tool === "slice") {
     return {
-      household: false, modes: ["prepare", "preview"], embedded: true, privacyNote: PRIVACY_NOTE,
+      household: false, modes: ["prepare", "preview"], embedded: true, privacyNote: PRIVACY_NOTE, printerCatalog: true,
       empty: {
         prepare: { eyebrow: "Slice STL", title: "Import a 3D model", text: "STL, OBJ or 3MF. Arrange it, slice it and download the G-code, right in your browser.", action: "Choose models" },
         preview: { eyebrow: "Preview", title: "Nothing sliced yet", text: "Slice the plate in Prepare to see its G-code here." },

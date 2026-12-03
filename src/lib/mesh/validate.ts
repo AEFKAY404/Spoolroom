@@ -7,7 +7,7 @@ import type { Bounds } from "./types";
  * touch, not that they do — confirming an intersection needs a triangle test, which isn't
  * done here, and the wording says so. Nothing is ever moved or changed to clear a warning.
  */
-export type PlateIssueCode = "outside_xy" | "too_tall" | "below_plate" | "floating" | "bbox_overlap" | "hidden";
+export type PlateIssueCode = "outside_xy" | "excluded_area" | "too_tall" | "below_plate" | "floating" | "bbox_overlap" | "hidden";
 
 export interface PlateIssue {
   code: PlateIssueCode;
@@ -27,6 +27,16 @@ export function validatePlate(objects: { id: string; name: string; bounds: Bound
     const b = o.bounds;
     if (b.min[0] < area.x0 - TOL || b.max[0] > area.x1 + TOL || b.min[1] < area.y0 - TOL || b.max[1] > area.y1 + TOL) {
       issues.push({ code: "outside_xy", ids: [o.id], severity: "error", message: `${o.name} extends outside the ${printer.bedX} × ${printer.bedY} mm printable area.` });
+    }
+    // Regions the printer must not print in (clips, sensors): checked against the footprint's box,
+    // which is conservative — an object whose box overlaps one has to move.
+    for (const poly of printer.excluded ?? []) {
+      const xs = poly.map((q) => q[0]), ys = poly.map((q) => q[1]);
+      const ex = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+      if (b.min[0] < ex.x1 - TOL && b.max[0] > ex.x0 + TOL && b.min[1] < ex.y1 - TOL && b.max[1] > ex.y0 + TOL) {
+        issues.push({ code: "excluded_area", ids: [o.id], severity: "error", message: `${o.name} overlaps an area of ${printer.name}'s bed that can't be printed on (X ${ex.x0}–${ex.x1}, Y ${ex.y0}–${ex.y1} mm).` });
+        break;
+      }
     }
     if (b.max[2] > printer.maxZ + TOL) issues.push({ code: "too_tall", ids: [o.id], severity: "error", message: `${o.name} is ${(b.max[2]).toFixed(1)} mm tall — over ${printer.name}'s ${printer.maxZ} mm build height.` });
     if (b.min[2] < -TOL) issues.push({ code: "below_plate", ids: [o.id], severity: "error", message: `${o.name} goes ${(-b.min[2]).toFixed(2)} mm below the build plate. Use “Drop to plate”.` });
