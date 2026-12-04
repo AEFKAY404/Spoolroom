@@ -12,7 +12,10 @@ import type { MeshAsset, Vec3 } from "@/lib/mesh/types";
  * normal buffer: saves 36 bytes per triangle). Selection is shown with a tint and a bounds
  * box, never by modifying the mesh.
  */
-export type Appearance = "solid" | "wireframe" | "xray" | "normals";
+export type Appearance = "solid" | "wireframe" | "xray" | "normals" | "overhangs";
+
+/** Colour of estimated overhangs (distinct from the orange selection accent). */
+export const OVERHANG_COLOR = "#d63384";
 
 export interface ModelInstance {
   id: string;
@@ -49,6 +52,13 @@ export class ModelRenderer {
   private readonly meshes = new Map<string, { mesh: THREE.Mesh; box: THREE.Box3Helper; instance: ModelInstance }>();
   private readonly materials = new Map<string, THREE.Material>();
   private appearance: Appearance = "solid";
+  /**
+   * Overhang view (v1.8): shared uniforms, so changing the threshold or rotating an object
+   * recolours every model without rebuilding anything. Faces are tested in world space (printer
+   * Z is world Y): a downward face leaning more than the threshold from vertical, above the first
+   * layer, is tinted. An estimate from geometry — the slicer decides the real supports.
+   */
+  private readonly overhang = { uOhSin: { value: Math.sin(Math.PI / 4) }, uOhColor: { value: new THREE.Color(OVERHANG_COLOR) } };
   private readonly marker: THREE.Mesh;
   private readonly measure: THREE.Group;
   /** Triangles currently drawn (preview where used). */
@@ -94,7 +104,29 @@ export class ModelRenderer {
     if (!m) {
       const base = new THREE.Color(color);
       if (this.appearance === "normals") m = new THREE.MeshNormalMaterial({ flatShading: true });
-      else
+      else if (this.appearance === "overhangs") {
+        const sm = new THREE.MeshStandardMaterial({
+          color: base, flatShading: true, roughness: 0.62, metalness: 0.04,
+          emissive: selected ? new THREE.Color("#ff4f12") : new THREE.Color(0), emissiveIntensity: selected ? 0.12 : 0,
+        });
+        sm.onBeforeCompile = (sh) => {
+          Object.assign(sh.uniforms, this.overhang);
+          sh.vertexShader = sh.vertexShader
+            .replace("#include <common>", "#include <common>\nvarying vec3 vOhWorld;")
+            .replace("#include <project_vertex>", "#include <project_vertex>\nvOhWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+          sh.fragmentShader = sh.fragmentShader
+            .replace("#include <common>", "#include <common>\nvarying vec3 vOhWorld;\nuniform float uOhSin;\nuniform vec3 uOhColor;")
+            .replace("#include <color_fragment>", `#include <color_fragment>
+              vec3 ohN = normalize(cross(dFdx(vOhWorld), dFdy(vOhWorld)));
+              float ohDown = -ohN.y;
+              if (ohDown > uOhSin && vOhWorld.y > 0.2) {
+                float k = 0.65 + 0.35 * clamp((ohDown - uOhSin) / max(1.0 - uOhSin, 1e-3), 0.0, 1.0);
+                diffuseColor.rgb = mix(diffuseColor.rgb, uOhColor, k);
+              }`);
+        };
+        sm.customProgramCacheKey = () => "spoolroom-overhangs";
+        m = sm;
+      } else
         m = new THREE.MeshStandardMaterial({
           color: base, flatShading: true, roughness: 0.62, metalness: 0.04,
           emissive: selected ? new THREE.Color("#ff4f12") : new THREE.Color(0), emissiveIntensity: selected ? 0.22 : 0,
@@ -113,6 +145,11 @@ export class ModelRenderer {
     for (const m of this.materials.values()) m.dispose();
     this.materials.clear();
     for (const r of this.meshes.values()) r.mesh.material = this.material(r.instance.color, r.instance.selected);
+  }
+
+  /** Overhang threshold in degrees from vertical (the print settings' convention). */
+  setOverhangThreshold(deg: number) {
+    this.overhang.uOhSin.value = Math.sin((Math.max(0, Math.min(89, deg)) * Math.PI) / 180);
   }
 
   /** Reconciles drawn objects with the given instances (adds, updates, removes). */

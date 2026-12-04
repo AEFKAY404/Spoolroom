@@ -9,8 +9,8 @@ import { type Bounds, type MeshAnalysis, type Vec3, boundsOf } from "./types";
  * closed, so the UI calls them "possible" problems.
  */
 
-/** Open-addressing hash of float32 triplets → vertex id. */
-function weld(p: Float32Array) {
+/** Open-addressing hash of float32 triplets → vertex id (exact float equality). */
+export function weld(p: Float32Array) {
   const n = p.length / 3;
   const bits = new Uint32Array(p.buffer, p.byteOffset, p.length);
   let cap = 1;

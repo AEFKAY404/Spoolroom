@@ -42,7 +42,11 @@ DOM-free and unit-tested; runs in the worker and in Node.
 | `transform.ts` | Placement in printer coordinates (X right, Y back, Z up), scale → rotate (XYZ Euler) → translate about the mesh's bounding-box centre. Exact transformed bounds come from the distinct-vertex hull. Also: drop to plate, place on face, and baking a transform for export (flipping winding when the determinant is negative). |
 | `arrange.ts` | `ArrangeProvider` interface plus a deterministic shelf packer, which reports anything that doesn't fit instead of overlapping it. |
 | `validate.ts` | Plate checks: outside XY, too tall, below plate, floating, **bounding-box** overlap ("may overlap"), hidden objects. |
-| `repair.ts` | `RepairProvider` contract. No provider ships: Prepare reports problems and does not repair. |
+| `repair.ts` | Local repair (v1.8): tolerance weld (≤ 0.01 mm), degenerate and duplicate faces, consistent outward normals, ear-clipped fill of simple holes (≤ 64 edges, near-planar). Returns a new soup and a report of what changed and what wasn't repaired. |
+| `overhang.ts` | Orientation metrics (v1.8): overhang area past a threshold (from vertical), support-volume estimate, bed contact, height, centre of mass over the contact hull. |
+| `orient.ts` | Auto orient (v1.8): 26 cube directions + 24 largest face-normal clusters + the current orientation, each turned about Z to the smallest footprint that fits; scored per objective. |
+| `health.ts` | Mesh health (v1.8): duplicate faces, self-intersections (uniform grid + Möller triangle test, up to 400 000 triangles; coplanar overlaps not counted), zero volume, sampled wall thickness (inward rays). |
+| `printability.ts` | Observations from geometry, placement and the selected printer's nozzle and build area, each labelled Geometry (measured) or Estimate (risk), with a linked fix. No score. |
 
 ### Store and history
 
@@ -88,6 +92,20 @@ own toolbar, header actions, overlays and inspector.
 - **Unsaved work.** Leaving with models on the plate asks first (a `beforeunload` handler
   and a confirm on the back link).
 
+## Model preparation (v1.8)
+
+- **Where:** Overhangs in the View menu (with a threshold slider in its legend); Auto orient
+  (O) in the tool palette; Print readiness in the object inspector; counts under Details.
+- **Workers:** `src/workers/geometry.worker.ts` via `geometry-client.ts`. Health, orientation
+  search and repair each run in their own worker (progress, cancel = terminate); orientation
+  metrics for the selected object use one persistent worker that keeps each asset's geometry.
+  Health is cached per asset, metrics per transform and threshold.
+- **Overhang view:** a patch of the standard material that tests each fragment's world-space
+  normal against shared uniforms, so rotation and threshold changes recolour without rebuilding.
+- **Undo:** Auto orient previews with a gesture and records one "Auto orient" step on Apply;
+  repair swaps the asset (`replaceAsset`) as one step, keeping the original for Undo. Both change
+  the plate signature, so an earlier slice becomes outdated.
+
 ## Guarantees and how they're tested
 
 | Guarantee | Where |
@@ -120,7 +138,12 @@ bundled, and `slicingProviders` is empty.
   for interlocking shapes.
 - **Arrange.** Shelf packing is deterministic but not optimal, and it uses bounding-box
   footprints (no rotation, no nesting).
-- **No repair.** Open edges, flipped faces and non-manifold edges are reported, not fixed.
+- **Repair is conservative.** Non-manifold edges, self-intersections and large or irregular
+  holes are reported, not fixed; there is no remeshing or boolean repair.
+- **Overhang view and metrics are estimates.** They ignore shadowing (one surface over another),
+  bridges and the slicer's own support rules; the supports actually generated appear in Preview.
+- **Self-intersections** are not checked above 400 000 triangles, and coplanar overlaps aren't
+  counted. Wall thickness is sampled (4 000 inward rays) and only on closed meshes.
 - **Picking cost.** Picking has no acceleration structure: 40–85 ms per pick at 1–2 M drawn
   triangles. A worker-built BVH is the planned fix.
 - **Memory held for undo.** Deleted models stay in memory while undo can still restore them;

@@ -2,6 +2,25 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.8.0 — Model preparation
+
+- **Overhangs view** (View menu): surfaces leaning past an adjustable threshold are tinted, live
+  as objects rotate. Labelled as an estimate; the slicer's real supports appear in Preview.
+- **Auto orient** (tool palette, O): compares candidate orientations by overhang area and
+  estimated support volume, bed contact, height, stability and fit; Balanced, Fewer supports,
+  More bed contact or Lower height. Preview, then Apply (one Undo step) or Cancel. Never rescales;
+  presented as a geometric recommendation.
+- **Print readiness** in the object inspector: holes, non-manifold and inconsistent edges,
+  self-intersections, duplicate and degenerate faces, separate pieces, zero volume, plus
+  estimated risks — overhangs, small bed contact, tipping, walls thinner than the nozzle — each
+  marked Geometry or Estimate and linked to a fix (Auto orient, Repair, Overhangs, Support or
+  Adhesion settings). Technical counts sit under Details.
+- **Repair model:** welds near-coincident vertices (≤ 0.01 mm), removes degenerate and duplicate
+  faces, makes normals consistent and fills simple holes, after showing what will change. Undo
+  restores the original; what can't be repaired reliably is said so.
+- All analysis runs in background workers on this device, with progress and cancel. The engine,
+  printer catalog, G-code checks and export acknowledgement are unchanged.
+
 ## 1.7.0 — Custom printers and OrcaSlicer imports
 
 - **Your printers** in the printer selector: create a custom printer from a similar catalog

@@ -580,6 +580,16 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
       register(status, sliceConfig);
     } : undefined,
   });
+  // Prepare's printability feedback reads the print settings and links to their sections.
+  const openPanelRef = useRef(slicing.openPanel);
+  useEffect(() => { openPanelRef.current = slicing.openPanel; });
+  const { setHints } = prep;
+  const ps = slicing.settings;
+  useEffect(() => setHints({
+    supports: ps.supportEnabled, adhesion: ps.adhesion, supportThreshold: ps.supportThreshold,
+    openSettings: (section) => openPanelRef.current(section),
+  }), [setHints, ps.supportEnabled, ps.adhesion, ps.supportThreshold]);
+
   // Desktop: print settings live in the toolbar capsule and its panel; the inspector holds the
   // plate (objects, transform, display) plus printer and slicing status. The phone/tablet sheet
   // keeps a Plate / Print settings switch.

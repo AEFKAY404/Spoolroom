@@ -64,7 +64,7 @@ export class PrepareStore {
   private dirty = false;
   private notice: PrepareSnapshot["notice"] = null;
   private gesture: Map<string, Transform> | null = null;
-  private boundsCache = new Map<string, { t: Transform; b: Bounds }>();
+  private boundsCache = new Map<string, { t: Transform; a: string; b: Bounds }>();
   private disposed = false;
 
   constructor(
@@ -109,10 +109,10 @@ export class PrepareStore {
   // ---- geometry helpers -------------------------------------------------------------------
   boundsOf(m: MeshEntity): Bounds {
     const c = this.boundsCache.get(m.id);
-    if (c && c.t === m.transform) return c.b;
+    if (c && c.t === m.transform && c.a === m.assetId) return c.b;
     const asset = this.assets.get(m.assetId);
     const b = asset ? transformedBounds(asset.hull, m.transform) : { min: [0, 0, 0] as Vec3, max: [0, 0, 0] as Vec3 };
-    this.boundsCache.set(m.id, { t: m.transform, b });
+    this.boundsCache.set(m.id, { t: m.transform, a: m.assetId, b });
     return b;
   }
   entity(id: string) {
@@ -306,6 +306,32 @@ export class PrepareStore {
     this.state = { ...this.state, entities: this.state.entities.map((e) => (e.kind === "mesh" && before.has(e.id) ? { ...e, transform: before.get(e.id)! } : e)) };
     if (changed) this.run(setTransforms(this.state, after, label));
     else this.emit();
+  }
+
+  /** Ends a live preview without recording anything (Auto orient's Cancel). */
+  cancelGesture() {
+    const before = this.gesture;
+    this.gesture = null;
+    if (!before) return;
+    this.state = { ...this.state, entities: this.state.entities.map((e) => (e.kind === "mesh" && before.has(e.id) ? { ...e, transform: before.get(e.id)! } : e)) };
+    this.emit();
+  }
+  get inGesture() {
+    return this.gesture !== null;
+  }
+
+  /**
+   * Swaps an asset's geometry for every object that uses it (mesh repair) as one undo step. The
+   * original asset stays in memory while undo can bring it back. Placement is unchanged: the
+   * new geometry is in the same mesh coordinates.
+   */
+  replaceAsset(oldId: string, next: Omit<MeshAsset, "id">, label: string) {
+    const asset: MeshAsset = { ...next, id: uid("asset") };
+    this.assets.set(asset.id, asset);
+    this.events.added(asset);
+    const swap = (from: string, to: string) => (st: WorkspaceState): WorkspaceState => ({ ...st, entities: st.entities.map((e) => (e.kind === "mesh" && e.assetId === from ? { ...e, assetId: to } : e)) });
+    this.run({ label, assets: [oldId, asset.id], apply: swap(oldId, asset.id), revert: swap(asset.id, oldId) });
+    return asset.id;
   }
 
   private selectedMeshes() {

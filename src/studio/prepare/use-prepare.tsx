@@ -1,7 +1,7 @@
 "use client";
 
 import { FailureDetails } from "@/studio/ui/failure-details";
-import { ArrowDownToLine, Copy, Download, Eye, EyeOff, FileUp, LayoutGrid, Lock, MousePointer2, Move3d, PanelBottom, Redo2, Rotate3d, RotateCcw, RotateCw, Ruler, Scaling, Trash2, Undo2, Unlock, X } from "lucide-react";
+import { ArrowDownToLine, Compass, Copy, Download, Eye, EyeOff, FileUp, LayoutGrid, Lock, MousePointer2, Move3d, PanelBottom, Redo2, Rotate3d, RotateCcw, RotateCw, Ruler, Scaling, Trash2, Undo2, Unlock, X } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Euler, Quaternion, Vector3 } from "three";
 import { writeBinaryStl } from "@/lib/mesh/stl";
@@ -19,6 +19,7 @@ import type { DeviceBudget } from "../budget";
 import { meshBudgetFor } from "./budget";
 import { type PrepareSnapshot, PrepareStore } from "./store";
 import type { EmptyCopy } from "../capabilities";
+import { usePrepareInsights, type PrepareHints } from "./insights";
 
 export type PrepareTool = "select" | "move" | "rotate" | "scale" | "face" | "measure";
 const D2R = Math.PI / 180;
@@ -105,6 +106,14 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
     engine?.models.setAppearance(appearance);
     engine?.requestRender();
   }, [engine, appearance]);
+
+  // v1.8: health, orientation, repair and printability for the selected object.
+  const [hints, setHints] = useState<PrepareHints>({});
+  const insights = usePrepareInsights({ store, snap, printer, active, appearance, setAppearance, hints });
+  useEffect(() => {
+    engine?.models.setOverhangThreshold(insights.thresholdDeg);
+    engine?.requestRender();
+  }, [engine, insights.thresholdDeg]);
 
   // Gizmo: single object → move/rotate/scale; several → move together.
   const sel = snap.selected;
@@ -251,6 +260,8 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
     seenAssets.current = n;
   }, [active, store, snap.version, fitView]);
 
+  const orientRef = useRef(insights.startOrient);
+  useEffect(() => { orientRef.current = insights.startOrient; });
   // Keyboard shortcuts (Prepare only; ignored while typing in a field).
   useEffect(() => {
     if (!active || !store) return;
@@ -289,6 +300,7 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
       else if (k === "u") setTool("measure");
       else if (k === "d") store.dropToPlate();
       else if (k === "a") store.arrange(spacing);
+      else if (k === "o") orientRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -297,12 +309,13 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
   // ---- UI pieces ---------------------------------------------------------------------------
   const ib = (on = false) => cn("flex size-9 items-center justify-center rounded-lg text-ink-2 hover:bg-surface-2 hover:text-ink disabled:opacity-35", on && "bg-ink text-bg hover:bg-ink hover:text-bg");
   const hasSel = sel.length > 0;
-  const tools: { id: PrepareTool | "drop" | "arrange" | "delete"; icon: typeof Move3d; label: string; key: string; run?: () => void; disabled?: boolean }[] = [
+  const tools: { id: PrepareTool | "drop" | "arrange" | "delete" | "orient"; icon: typeof Move3d; label: string; key: string; run?: () => void; disabled?: boolean }[] = [
     { id: "select", icon: MousePointer2, label: "Select", key: "V" },
     { id: "move", icon: Move3d, label: "Move", key: "M" },
     { id: "rotate", icon: Rotate3d, label: "Rotate", key: "R" },
     { id: "scale", icon: Scaling, label: "Scale", key: "S" },
     { id: "face", icon: PanelBottom, label: "Lay flat", key: "F" },
+    { id: "orient", icon: Compass, label: "Auto orient", key: "O", run: insights.startOrient, disabled: !insights.canOrient || sel.length !== 1 },
     { id: "drop", icon: ArrowDownToLine, label: "Drop to plate", key: "D", run: () => store?.dropToPlate(), disabled: !hasSel },
     { id: "arrange", icon: LayoutGrid, label: "Arrange", key: "A", run: () => store?.arrange(spacing), disabled: !snap.meshes.length },
     { id: "measure", icon: Ruler, label: "Measure", key: "U" },
@@ -407,6 +420,8 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
           <span className="font-medium">Simplified display:</span> some models are drawn with fewer triangles to fit this device. Measuring, export and slicing use the full mesh.
         </p>
       )}
+      {insights.legend}
+      {insights.orientPanel}
       {active && tool === "face" && <p className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-xl border border-line bg-surface/95 px-3 py-2 text-[12.5px] shadow-[var(--shadow)]">Click a face to lay it on the plate · Esc to finish</p>}
     </>
   );
@@ -416,11 +431,12 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
       store={store} snap={snap} ground={ground} setGround={setGround} lockRatio={lockRatio} setLockRatio={setLockRatio}
       snapRot={snapRot} setSnapRot={setSnapRot} snapMove={snapMove} setSnapMove={setSnapMove}
       copies={copies} setCopies={setCopies} spacing={spacing} setSpacing={setSpacing} exportStl={exportStl} tool={tool} setTool={setTool}
+      readiness={insights.readiness} meshDetails={insights.details}
     />
   ) : null;
 
   return {
-    store, snap, tool, setTool, toolbar, headerActions, overlays, inspector, importFiles, fitView, appearance, setAppearance,
+    store, snap, tool, setTool, toolbar, setHints, headerActions, overlays, inspector, importFiles, fitView, appearance, setAppearance,
     openImport: () => importInput.current?.click(),
     dirty: snap.dirty && snap.meshes.length > 0,
     stats: engine ? { triangles: engine.models.drawnTriangles, geometryBytes: engine.models.geometryBytes, objects: engine.models.instanceCount } : null,
@@ -462,6 +478,7 @@ function PrepareInspector(p: {
   snapRot: number | null; setSnapRot: (v: number | null) => void; snapMove: number | null; setSnapMove: (v: number | null) => void;
   copies: number; setCopies: (n: number) => void; spacing: number; setSpacing: (n: number) => void; exportStl: (w: "selected" | "all") => void;
   tool: PrepareTool; setTool: (t: PrepareTool) => void;
+  readiness: ReactNode; meshDetails: ReactNode;
 }) {
   const { store, snap } = p;
   const sel = snap.selected;
@@ -625,6 +642,8 @@ function PrepareInspector(p: {
             </div>
           </section>
 
+          {p.readiness}
+
           <details className="border-b border-line px-4 py-3 text-[12.5px]" data-testid="object-details">
             <summary className="cursor-pointer text-ink-2">Details <span className="num text-muted">· {a.triangles.toLocaleString("en")} triangles</span></summary>
             <p className="mt-2 text-muted">{asset.fileName} · {asset.format.toUpperCase()}{asset.unit === "unknown" ? " · units assumed mm" : ""}</p>
@@ -636,6 +655,7 @@ function PrepareInspector(p: {
               <dd className="num text-right" data-testid="mesh-volume">{a.closed ? `${fmt((a.volumeMm3 * one.transform.scale[0] * one.transform.scale[1] * one.transform.scale[2]) / 1000, 2)} cm³` : "— (not closed)"}</dd>
               <dt className="text-muted">Pieces</dt><dd className="num text-right">{a.components}</dd>
             </dl>
+            {p.meshDetails}
             <p className="mt-1.5 text-[11.5px] text-muted">Volume is geometry, not filament use: that depends on walls, infill and supports and is known only after slicing.</p>
             <label className="mt-2 flex items-center gap-2 text-[12px] text-muted">Units
               <select className="h-7 rounded-md border border-line bg-surface px-1.5 text-[12px] text-ink" value="" aria-label="Convert units"
@@ -652,7 +672,6 @@ function PrepareInspector(p: {
             </label>
           </details>
           {asset.warnings.map((w) => <p key={w} className="border-b border-line px-4 py-2 text-[12px] text-warn">{w}</p>)}
-          {!a.closed && <p className="border-b border-line px-4 py-2 text-[12px] text-muted">This mesh has holes or non-manifold edges; slicing it can give unexpected results.</p>}
         </>
       )}
 

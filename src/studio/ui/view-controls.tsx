@@ -30,7 +30,7 @@ function ViewGlyph({ face }: { face: "top" | "front" | "side" | "iso" | "ortho" 
 }
 
 const APPEARANCES: { v: Appearance; label: string }[] = [
-  { v: "solid", label: "Solid" }, { v: "xray", label: "X-ray" }, { v: "wireframe", label: "Wireframe" }, { v: "normals", label: "Normals" },
+  { v: "solid", label: "Solid" }, { v: "overhangs", label: "Overhangs" }, { v: "xray", label: "X-ray" }, { v: "wireframe", label: "Wireframe" }, { v: "normals", label: "Normals" },
 ];
 
 /**
@@ -70,7 +70,7 @@ export function ViewControls({ camera, toggles, setToggles, preview, quality, se
   const seg = <T extends string>(label: string, value: T, set: (v: T) => void, opts: { v: T; label: string }[]) => (
     <div className="px-2 pt-2">
       <p className="mb-1 text-[11.5px] text-muted">{label}</p>
-      <div className="flex rounded-lg border border-line bg-sunken p-0.5" role="radiogroup" aria-label={label}>
+      <div className={cn("rounded-lg border border-line bg-sunken p-0.5", opts.length > 3 ? "grid grid-cols-3 gap-0.5" : "flex")} role="radiogroup" aria-label={label}>
         {opts.map((o) => (
           <button key={o.v} type="button" role="radio" aria-checked={value === o.v} onClick={() => set(o.v)}
             className={cn("flex-1 rounded-md px-1.5 py-1 text-[11.5px] font-medium", value === o.v ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink")}>{o.label}</button>
