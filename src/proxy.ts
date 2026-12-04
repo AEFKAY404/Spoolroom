@@ -61,6 +61,12 @@ export async function proxy(request: NextRequest) {
     to.pathname = "/register";
     return NextResponse.redirect(to, 308);
   }
+  // v1.5.0: one Studio. The former Analyze G-code tool opens it (G-code goes straight to Preview).
+  if (path === "/analyze") {
+    const to = request.nextUrl.clone();
+    to.pathname = "/slice";
+    return NextResponse.redirect(to, 307);
+  }
   if (isPublicTool(path)) return withCacheRepair(request, path, NextResponse.next());
   // Design prototypes (src/app/lab): development builds only; the pages 404 in production.
   if (process.env.NODE_ENV !== "production" && path.startsWith("/lab/")) return NextResponse.next();

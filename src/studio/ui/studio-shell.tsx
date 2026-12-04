@@ -4,7 +4,7 @@ import { FailureDetails } from "./failure-details";
 import { useWakeLock } from "@/lib/use-wake-lock";
 import { WORKSPACE_MODES } from "@/studio/scene/workspace";
 import {
-  ArrowLeft, Box, Lock, ChevronRight, ChevronUp, ClipboardCheck, FolderOpen, Maximize2, Minimize2, PanelRightClose,
+  ArrowLeft, Lock, ChevronRight, ChevronUp, ClipboardCheck, FolderOpen, Maximize2, Minimize2, PanelRightClose,
   PanelRightOpen, Printer, Route, Scan,
 } from "lucide-react";
 import Link from "next/link";
@@ -15,7 +15,7 @@ import { ensureContrast } from "@/lib/color";
 import { MAX_LOCAL_ANALYSIS_BYTES } from "@/lib/env";
 import { formatRemaining } from "@/lib/eta";
 import { isGcodeFilename } from "@/lib/gcode";
-import { ACCEPTED_EXTENSIONS } from "@/lib/mesh/import";
+import { STUDIO_ACCEPT, fileKind } from "@/lib/files/kind";
 import { type PrinterProfile, SOVOL_SV06, checkBounds } from "@/lib/printers/profile";
 import { ALL_FEATURES_MASK, maskWith } from "@/lib/toolpath/features";
 import { PlaybackIndex, layerAtSeq, layerAtTime } from "@/lib/toolpath/playback";
@@ -35,7 +35,7 @@ import { useCatalogPrinter } from "../slicing/catalog-printer";
 import { PrinterSelector } from "../slicing/printer-selector";
 import type { QualityPresetId } from "@/lib/slicing/settings/presets";
 import type { PrintSettings } from "@/lib/slicing/settings/schema";
-import { Legend, LayerDetails, MaterialBreakdown, Performance, PickCard, PrintInfo, Section, type StudioSpool, Warnings } from "./inspector";
+import { AnalysisStrip, Legend, LayerDetails, MaterialBreakdown, Performance, PickCard, PrintInfo, Section, type StudioSpool, Warnings } from "./inspector";
 import { ViewControls } from "./view-controls";
 import { type DetailChoice, HighDetailDialog, detailDecision } from "./high-detail";
 import { LayerControls, type LayerMode, LayerRail, PlaybackBar, PlaybackControls, type PlaybackProps, type PlayMode, modeFor } from "./timeline";
@@ -80,10 +80,9 @@ const subscribeRoomy = (cb: () => void) => {
 const useRoomy = () => useSyncExternalStore(subscribeRoomy, () => matchMedia(ROOMY).matches, () => true);
 
 const ordinal = (n: number) => (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
-const isModelFilename = (n: string) => ACCEPTED_EXTENSIONS.some((x) => n.toLowerCase().endsWith(x));
 const isDark = () => typeof document !== "undefined" && document.documentElement.dataset.theme === "dark";
 
-export function StudioShell({ printers, spools, defaultSpoolId, job, from, budgetOverride, diag = false, renderOff = false, initialMode = "preview", initialSlice = null, caps = HOUSEHOLD_STUDIO, onBusyChange, active = true, onPlateCount, incomingModels = null, onIncomingTaken, onModelFiles }: {
+export function StudioShell({ printers, spools, defaultSpoolId, job, from, budgetOverride, diag = false, renderOff = false, initialMode = "preview", initialSlice = null, caps = HOUSEHOLD_STUDIO, onBusyChange, active = true, onStage }: {
   printers: PrinterProfile[];
   spools: StudioSpool[];
   defaultSpoolId: string | null;
@@ -104,20 +103,14 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   onBusyChange?: (busy: boolean) => void;
   /** This workspace is the one on screen. A hidden one keeps all its state and stops rendering. */
   active?: boolean;
-  /** Objects on the plate (the public Slice STL tab shows the count). */
-  onPlateCount?: (n: number) => void;
-  /** Models handed over from the other tool (dropped or chosen in Analyze G-code). */
-  incomingModels?: File[] | null;
-  onIncomingTaken?: () => void;
-  /** Analyze G-code: a 3D model was dropped or chosen, to be opened in Slice STL. */
-  onModelFiles?: (files: File[]) => void;
+  /** Public Studio: its workflow stage, shown and switched by the page's navigation bar. */
+  onStage?: (stage: { mode: "prepare" | "preview"; previewReady: boolean; plate: number } | null, setMode: ((m: "prepare" | "preview") => void) | null) => void;
 }) {
   const router = useRouter();
   const wide = useWide();
   const rootRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const modelInput = useRef<HTMLInputElement>(null);
   const engineRef = useRef<StudioEngine | null>(null);
   const index = useRef(new PlaybackIndex());
   const budgetRef = useRef<DeviceBudget | null>(null);
@@ -178,20 +171,19 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   };
   const printer = (caps.printerCatalog ? catalog.plate : null) ?? printers.find((p) => p.id === printerId) ?? printers[0] ?? SOVOL_SV06;
   const spool = spools.find((s) => s.id === spoolId) ?? null;
-  const prep = usePrepare({ engine: eng, active: mode === "prepare" && active, printer, budget, color: spool?.colorHex ?? null, wide, dark, empty: caps.empty?.prepare, privacyNote: caps.privacyNote });
+  // Every way of opening files (pickers, drops) goes through routeFiles: models to Prepare, G-code to Preview.
+  const routeRef = useRef<(files: File[]) => void>(() => {});
+  const onFiles = useCallback((files: File[]) => routeRef.current(files), []);
+  const prep = usePrepare({ engine: eng, active: mode === "prepare" && active, printer, budget, color: spool?.colorHex ?? null, wide, dark, empty: file && caps.empty?.prepareNoModel ? caps.empty.prepareNoModel : caps.empty?.prepare, privacyNote: caps.privacyNote, onFiles });
   const busy = !!file || prep.snap.meshes.length > 0;
   useEffect(() => onBusyChange?.(busy), [busy, onBusyChange]);
-  useEffect(() => onPlateCount?.(prep.snap.meshes.length), [prep.snap.meshes.length, onPlateCount]);
+  useEffect(() => {
+    if (!onStage) return;
+    onStage(active ? { mode, previewReady: !!file, plate: prep.snap.meshes.length } : null, active ? setMode : null);
+  }, [onStage, active, mode, file, prep.snap.meshes.length]);
+  useEffect(() => () => onStage?.(null, null), [onStage]);
   // A hidden workspace keeps its scene, plate and G-code but draws nothing.
   useEffect(() => eng?.setRenderingEnabled(active && !renderOff), [eng, active, renderOff]);
-  // Models handed over from Analyze G-code: opened in Prepare once this workspace is on screen.
-  useEffect(() => {
-    if (!incomingModels?.length || !active || !prep.store || !budget) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- a hand-over from the other tool, consumed once
-    setMode("prepare");
-    prep.importFiles(incomingModels);
-    onIncomingTaken?.();
-  }, [incomingModels, active, prep, budget, onIncomingTaken]);
   // Test and diagnostics hooks: always the workspace on screen.
   useEffect(() => {
     if (!active || !eng) return;
@@ -352,6 +344,39 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
     const b = budgetRef.current ?? deviceBudget(budgetOverride, "auto", glRenderer.current);
     tp.start(f, b.geometry, fromSession?.analysis.layerHeightMm);
   }, [tp, budgetOverride]);
+
+  /**
+   * The one importer: each file is recognised (extension, confirmed by its first bytes); models
+   * go onto the plate in Prepare, G-code opens in Preview. The plate is never cleared by opening
+   * G-code, and nothing is dropped silently: what wasn't opened is said in a notice.
+   */
+  const [importNotice, setImportNotice] = useState<string | null>(null);
+  const routeFiles = async (files: File[]) => {
+    if (!files.length) return;
+    const kinds = await Promise.all(files.map((f) => fileKind(f).catch(() => null)));
+    const models = files.filter((_, i) => kinds[i] === "model");
+    const gcodes = files.filter((_, i) => kinds[i] === "gcode");
+    const other = files.filter((_, i) => kinds[i] === null);
+    const notes: string[] = [];
+    if (models.length && caps.modes.includes("prepare")) prep.importFiles(models);
+    else if (models.length) notes.push(`3D models open in Studio's Prepare stage: ${models.map((f) => f.name).join(", ")} wasn't opened here.`);
+    if (gcodes.length) {
+      openFile(gcodes[0]);
+      setMode("preview");
+      if (gcodes.length > 1) notes.push(`One G-code file is previewed at a time: opened ${gcodes[0].name}, not ${gcodes.slice(1).map((f) => f.name).join(", ")}.`);
+      if (models.length && caps.modes.includes("prepare")) notes.push(`${models.length} model${models.length === 1 ? " was" : "s were"} added to the plate in Prepare.`);
+    } else if (models.length && caps.modes.includes("prepare")) setMode("prepare");
+    if (other.length) notes.push(`Not opened: ${other.map((f) => f.name).join(", ")} — Studio opens STL, OBJ, 3MF and G-code.`);
+    setImportNotice(notes.length ? notes.join(" ") : null);
+  };
+  useEffect(() => {
+    routeRef.current = (fs) => void routeFiles(fs);
+  });
+  useEffect(() => {
+    if (!importNotice) return;
+    const t = setTimeout(() => setImportNotice(null), 9000);
+    return () => clearTimeout(t);
+  }, [importNotice]);
 
   /** Explicit preview detail: recomputes the budget and reloads the open file with it. */
   const changeDetail = (level: DetailLevel) => {
@@ -602,7 +627,9 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   };
 
   // The configuration capsule: in Prepare, and in Preview while it shows the generated G-code.
-  const showCapsule = wide && (prepare || slicing.showingGenerated);
+  // Opened G-code (not a slice of the plate) gets its own statistics strip in the public Studio.
+  const showingOpened = !prepare && !!file && !slicing.showingGenerated && !!caps.printerCatalog;
+  const showCapsule = wide && (prepare || slicing.showingGenerated || showingOpened);
 
   // ---- render --------------------------------------------------------------------------
   const iconBtn = (active = false) =>
@@ -717,7 +744,8 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
         </Link>
         <div className="mx-1 hidden h-5 w-px bg-line sm:block" />
         </>}
-        {caps.modes.length > 1 && <div className="flex items-center gap-0.5 rounded-lg border border-line bg-sunken p-0.5" role="tablist" aria-label="Studio mode">
+        {/* The public Studio's stages are in the page's navigation bar (PublicNav). */}
+        {caps.modes.length > 1 && !caps.printerCatalog && <div className="flex items-center gap-0.5 rounded-lg border border-line bg-sunken p-0.5" role="tablist" aria-label="Studio mode">
           {caps.printerCatalog ? (["prepare", "preview"] as const).map((id, i) => {
             const ready = id === "prepare" || !!slicing.generated;
             return (
@@ -739,8 +767,9 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
         <p className={cn("min-w-0 truncate px-1 font-mono text-[12px] text-muted", showCapsule ? "hidden shrink min-[1560px]:block min-[1560px]:max-w-[14rem]" : "flex-1")} title={prepare ? undefined : file?.name}>{prepare ? (prep.snap.meshes.length ? `Plate · ${prep.snap.meshes.length} object${prep.snap.meshes.length === 1 ? "" : "s"}` : "New plate") : file ? file.name : caps.household ? "Studio" : ""}</p>
         {/* A size container: the capsule's labels give way to the room it actually has (household
             toolbars carry more items than the public one). */}
-        {showCapsule && <div className="@container flex min-w-0 flex-1 justify-center">{prepare ? slicing.configControl(false) : slicing.resultStrip}</div>}
-        {(!wide || !showCapsule) && (caps.printerCatalog
+        {showCapsule && <div className="@container flex min-w-0 flex-1 justify-center">{prepare ? slicing.configControl(false) : slicing.showingGenerated ? slicing.resultStrip
+          : <AnalysisStrip analysis={analysis} summary={summary} fileName={file?.name ?? ""} onPlatePreview={slicing.generated ? () => openFile(slicing.generated!.file) : undefined} />}</div>}
+        {(!wide || !showCapsule) && !(caps.printerCatalog && !prepare && !slicing.showingGenerated) && (caps.printerCatalog
           ? <button type="button" onClick={openSelector} className="flex h-8 max-w-52 min-w-0 items-center gap-1.5 rounded-lg border border-line bg-surface px-2 text-[12.5px] hover:bg-surface-2" aria-label={`Printer: ${printer.name}. Change printer`} data-testid="printer-button">
               <Printer size={14} className="shrink-0 text-muted" aria-hidden /><span className="hidden truncate sm:inline">{printer.name}</span><span className="num hidden shrink-0 text-muted lg:inline">· {printer.nozzleMm}</span>
             </button>
@@ -752,18 +781,18 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
         {prepare && prep.headerActions}
         {prepare && slicing.sliceButton}
         {!prepare && wide && slicing.resultActions}
-        <button type="button" onClick={() => fileInput.current?.click()} className={cn("h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-[12.5px] font-medium hover:bg-surface-2", prepare ? "hidden" : "flex")} aria-label="Open local G-code file" title="Open a G-code file from this device">
+        <button type="button" onClick={() => fileInput.current?.click()} className={cn("h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-[12.5px] font-medium hover:bg-surface-2", prepare ? "hidden" : "flex")} aria-label="Open files" title="Open 3D models or a G-code file from this device">
           <FolderOpen size={15} /> <span className={cn("hidden", !slicing.showingGenerated && "sm:inline")}>Open</span>
         </button>
         <button type="button" onClick={toggleFullscreen} className={cn(iconBtn(), "hidden sm:flex")} aria-label="Fullscreen"><Maximize2 size={16} /></button>
         {caps.household && <button type="button" onClick={() => register()} disabled={!tp.result} className={cn("h-8 items-center gap-1.5 rounded-lg bg-accent px-3 text-[12.5px] font-semibold text-accent-ink disabled:opacity-40", prepare ? "hidden" : "flex")} data-testid="register-print">
           <ClipboardCheck size={15} /> <span className="hidden sm:inline">Register print</span>
         </button>}
-        <input ref={fileInput} type="file" accept=".gcode,.gco,.gc,text/x-gcode" className="sr-only" data-testid="studio-file-input" aria-label="Choose a G-code file"
+        <input ref={fileInput} type="file" multiple accept={STUDIO_ACCEPT} className="sr-only" data-testid="studio-file-input" aria-label="Choose 3D models or a G-code file"
           onChange={(e) => {
-            const f = e.target.files?.[0];
+            const fs = [...(e.target.files ?? [])];
             e.target.value = "";
-            if (f) openFile(f);
+            routeFiles(fs);
           }} />
       </header>
 
@@ -777,10 +806,7 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
           onDrop={(e) => {
             e.preventDefault();
             setDragOver(false);
-            const files = [...(e.dataTransfer.files ?? [])];
-            if (prepare) prep.importFiles(files);
-            else if (files[0] && onModelFiles && isModelFilename(files[0].name)) onModelFiles(files.filter((f) => isModelFilename(f.name)));
-            else if (files[0]) openFile(files[0]);
+            routeFiles([...(e.dataTransfer.files ?? [])]);
           }}
         >
           {glError && (
@@ -804,6 +830,12 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
                 // A sampled or truncated preview reloads with every layer (same file: the approval holds).
                 if (summary && (summary.sampledEvery > 1 || summary.truncatedAfterLayer !== null)) changeDetail("full");
               }} />
+          )}
+          {importNotice && (
+            <div className="absolute top-3 left-1/2 z-20 flex w-[min(92%,30rem)] -translate-x-1/2 items-start gap-2 rounded-xl border border-line bg-surface/95 p-3 text-[12.5px] shadow-[var(--shadow)] backdrop-blur" role="status" data-testid="import-notice">
+              <p className="min-w-0 flex-1">{importNotice}</p>
+              <button type="button" onClick={() => setImportNotice(null)} className="shrink-0 text-muted hover:text-ink" aria-label="Dismiss">×</button>
+            </div>
           )}
           {renderFailure && !prepare && (
             <div className="absolute top-3 left-1/2 z-20 w-[min(92%,26rem)] -translate-x-1/2 rounded-xl border border-danger/50 bg-surface p-3 text-[12.5px] shadow-[var(--shadow)]" role="alert" data-testid="render-failure">
@@ -849,17 +881,6 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
                     {caps.empty.preview.action && <button type="button" onClick={() => fileInput.current?.click()} className="inline-flex h-11 items-center gap-2 rounded-xl bg-accent px-5 text-[14px] font-semibold text-accent-ink" data-testid="studio-open">
                       <FolderOpen size={17} /> {caps.empty.preview.action}
                     </button>}
-                    {caps.empty.preview.modelAction && onModelFiles && <>
-                      <button type="button" onClick={() => modelInput.current?.click()} className="inline-flex h-11 items-center gap-2 rounded-xl border border-line-strong bg-surface px-5 text-[14px] font-semibold hover:bg-surface-2" data-testid="home-slice">
-                        <Box size={17} /> {caps.empty.preview.modelAction}
-                      </button>
-                      <input ref={modelInput} type="file" multiple accept={ACCEPTED_EXTENSIONS.join(",")} className="sr-only" aria-label="Choose 3D model files" data-testid="home-model-input"
-                        onChange={(e) => {
-                          const fs = [...(e.target.files ?? [])].filter((f) => isModelFilename(f.name));
-                          e.target.value = "";
-                          if (fs.length) onModelFiles(fs);
-                        }} />
-                    </>}
                   </div>
                   {caps.empty.preview.drop && <p className="mt-3 hidden text-[12px] text-muted sm:block">{caps.empty.preview.drop}</p>}
                   {caps.privacyNote && <p className="mt-6 inline-flex items-center gap-1.5 text-[12px] text-muted" data-testid="privacy-note"><Lock size={12} aria-hidden /> {caps.privacyNote}</p>}

@@ -59,7 +59,8 @@ test.describe("Studio Prepare", () => {
     await page.getByTestId("model-file-input").setInputFiles({ name: "broken.stl", mimeType: "model/stl", buffer: Buffer.from("solid x\nendsolid x\n") });
     await expect(page.getByTestId("import-job")).toContainText("no triangles");
     await page.getByTestId("model-file-input").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") });
-    await expect(page.getByTestId("prepare-notice")).toContainText("not a supported model file");
+    // Studio's one importer says what it didn't open (and why).
+    await expect(page.getByTestId("import-notice")).toContainText("Not opened: notes.txt");
     expect((await snap(page)).meshes).toHaveLength(5);
   });
 

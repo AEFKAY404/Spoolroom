@@ -2,6 +2,23 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.5.0 — Unified Studio
+
+One editor instead of two tools, and a landing page. The engine, printer catalog, generated
+G-code, safety checks, rendering behaviour, accounting, authentication and database are unchanged.
+- **Routes:** `/` is the new landing page; `/slice` is Studio; `/analyze` redirects to Studio
+  (its household deep links still reach `/register`); `/dashboard` and `/open-source` as before.
+- **One importer.** Choose or drop files without picking a tool: each file is recognised by its
+  extension and confirmed by its first bytes. Models (STL, OBJ, 3MF) go onto the plate in Prepare;
+  G-code opens in Preview. Mixed selections are handled together, and anything not opened is said.
+- **One workflow navigation.** *Prepare* and *Preview* sit in the main bar (where Analyze G-code
+  and Slice STL were); the plate's object count shows on Prepare.
+- **Opened G-code is not a slice.** Preview shows the file's own statistics (time, filament with
+  its density basis, layers, slicer) — no safety approval, comparison, slice-again or download.
+  The prepared plate is kept, and *Plate slice* returns to the G-code sliced from it.
+- **Landing page:** an introduction to the workflow, the printer catalog (read from the pinned
+  index, marked experimental), local processing and open source. It loads none of Studio.
+
 ## 1.4.3 — Detailed rendering by default
 
 The engine, generated G-code, printer profiles, safety checks, accounting and permissions are unchanged.

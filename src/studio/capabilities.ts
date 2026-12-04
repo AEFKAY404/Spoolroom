@@ -4,7 +4,7 @@
  *
  *  - household (/studio, signed in): spool selection, print registration and the hand-offs to
  *    the household's analyse-and-register flow (/register) and print history;
- *  - guest (/, /analyze, /slice, anyone): the same processing with no household integration at
+ *  - guest (/slice, anyone): one Studio for models and G-code with no household integration at
  *    all — no spools, no registration, no accounting, no Supabase.
  *
  * Components read these capabilities instead of checking who is signed in. They gate the UI
@@ -17,10 +17,10 @@ export interface EmptyCopy {
   text: string;
   /** Button label; without one the empty state has no button. */
   action?: string;
-  /** Second button (home): choose 3D models, handed to the slicer. */
-  modelAction?: string;
-  /** Hint under the buttons. */
+  /** Hint under the button. */
   drop?: string;
+  /** Formats the importer accepts, shown quietly under the hint. */
+  formats?: string;
 }
 
 export interface StudioCapabilities {
@@ -31,7 +31,7 @@ export interface StudioCapabilities {
   /** Laid out under the public navigation bar instead of taking the whole screen. */
   embedded: boolean;
   /** Empty-state copy per workspace (defaults to the household wording). */
-  empty?: { preview?: EmptyCopy; prepare?: EmptyCopy };
+  empty?: { preview?: EmptyCopy; prepare?: EmptyCopy; prepareNoModel?: EmptyCopy };
   /** A line under the empty states. */
   privacyNote?: string;
   /** Public slicer: printers come from the catalog selector (docs/PRINTER_REGISTRY.md). */
@@ -42,22 +42,15 @@ export const HOUSEHOLD_STUDIO: StudioCapabilities = { household: true, modes: ["
 
 export const PRIVACY_NOTE = "Your files never leave your device.";
 
-export function guestStudio(tool: "home" | "analyze" | "slice"): StudioCapabilities {
-  if (tool === "slice") {
-    return {
-      household: false, modes: ["prepare", "preview"], embedded: true, privacyNote: PRIVACY_NOTE, printerCatalog: true,
-      empty: {
-        prepare: { eyebrow: "Slice STL", title: "Import a 3D model", text: "STL, OBJ or 3MF. Arrange it, slice it and download the G-code, right in your browser.", action: "Choose models" },
-        preview: { eyebrow: "Preview", title: "Nothing sliced yet", text: "Slice the plate in Prepare to see its G-code here." },
-      },
-    };
-  }
+/** The public Studio (/slice): one importer, models to Prepare and G-code to Preview. */
+export function guestStudio(): StudioCapabilities {
+  const open: EmptyCopy = { eyebrow: "Spoolroom Studio", title: "Open a file", text: "Import a 3D model or G-code to get started.", action: "Choose files", drop: "Drop your files anywhere.", formats: "STL · OBJ · 3MF · G-code" };
   return {
-    household: false, modes: ["preview"], embedded: true, privacyNote: PRIVACY_NOTE,
+    household: false, modes: ["prepare", "preview"], embedded: true, privacyNote: PRIVACY_NOTE, printerCatalog: true,
     empty: {
-      preview: tool === "home"
-        ? { eyebrow: "Spoolroom", title: "From file to print.", text: "Check a G-code file before you print it, or slice a 3D model for your printer — right in your browser.", action: "Open G-code", modelAction: "Slice a 3D model", drop: "Drop G-code, STL, OBJ or 3MF anywhere" }
-        : { eyebrow: "Analyze G-code", title: "Open a G-code file", text: "Toolpaths, layers, time and filament, right in your browser.", action: "Open G-code", drop: "or drop a .gcode file anywhere" },
+      prepare: open,
+      prepareNoModel: { eyebrow: "Prepare", title: "Prepare needs a 3D model", text: "Import an STL, OBJ or 3MF to arrange and slice it. Your G-code stays open in Preview.", action: "Choose files", drop: "Drop your files anywhere.", formats: "STL · OBJ · 3MF · G-code" },
+      preview: open,
     },
   };
 }

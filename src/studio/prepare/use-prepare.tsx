@@ -9,6 +9,7 @@ import { type Transform, applyTransform, dropToPlate, matrixOf } from "@/lib/mes
 import { ACCEPTED_EXTENSIONS } from "@/lib/mesh/import";
 import type { Vec3 } from "@/lib/mesh/types";
 import type { PrinterProfile } from "@/lib/printers/profile";
+import { STUDIO_ACCEPT } from "@/lib/files/kind";
 import { cn } from "@/components/ui/cn";
 import { ensureContrast } from "@/lib/color";
 import { THEMES } from "../engine/build-volume";
@@ -38,7 +39,7 @@ interface MeasurePoint {
  * active tool, the transform gizmo, measuring, keyboard shortcuts and export, and returns the
  * pieces the Studio shell places in its toolbar, viewport, inspector and mobile sheet.
  */
-export function usePrepare({ engine, active, printer, budget, color, wide, dark, empty, privacyNote }: {
+export function usePrepare({ engine, active, printer, budget, color, wide, dark, empty, privacyNote, onFiles }: {
   engine: StudioEngine | null;
   active: boolean;
   printer: PrinterProfile;
@@ -49,6 +50,8 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
   /** Empty-state copy for this context (src/studio/capabilities.ts). */
   empty?: EmptyCopy;
   privacyNote?: string;
+  /** Studio's importer (models and G-code); without it the picker takes models only. */
+  onFiles?: (files: File[]) => void;
 }) {
   const [store, setStore] = useState<PrepareStore | null>(null);
   // One store per engine: geometry assets mirror into that engine's GPU buffers.
@@ -326,11 +329,12 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
       </button>
       <button type="button" className={ib()} onClick={() => store?.undo()} disabled={!snap.canUndo} aria-label="Undo" title={snap.undoLabel ? `Undo ${snap.undoLabel} (⌘Z)` : "Undo (⌘Z)"}><Undo2 size={16} /></button>
       <button type="button" className={ib()} onClick={() => store?.redo()} disabled={!snap.canRedo} aria-label="Redo" title={snap.redoLabel ? `Redo ${snap.redoLabel} (⇧⌘Z)` : "Redo (⇧⌘Z)"}><Redo2 size={16} /></button>
-      <input ref={importInput} type="file" multiple accept=".stl,.obj,.3mf,model/stl,model/obj,model/3mf" className="sr-only" data-testid="model-file-input" aria-label="Choose 3D model files"
+      <input ref={importInput} type="file" multiple accept={onFiles ? STUDIO_ACCEPT : ".stl,.obj,.3mf,model/stl,model/obj,model/3mf"} className="sr-only" data-testid="model-file-input" aria-label={onFiles ? "Choose 3D models or a G-code file" : "Choose 3D model files"}
         onChange={(e) => {
           const fs = [...(e.target.files ?? [])];
           e.target.value = "";
-          importFiles(fs);
+          if (onFiles) onFiles(fs);
+          else importFiles(fs);
         }} />
     </>
   );
@@ -347,13 +351,13 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
           {empty ? (
             <div className="pointer-events-auto max-w-sm px-2 text-center" data-testid="prepare-empty">
-              <p className="font-mono text-[10.5px] tracking-[0.18em] text-muted uppercase">{empty.eyebrow}</p>
-              <p className="mt-3 text-[26px] font-semibold tracking-tight sm:text-[30px]">{empty.title}</p>
+              <p className="text-[26px] font-semibold tracking-tight sm:text-[30px]">{empty.title}</p>
               <p className="mt-2 text-[14px] text-muted">{empty.text}</p>
-              <button type="button" onClick={() => importInput.current?.click()} className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-accent px-5 text-[14px] font-semibold text-accent-ink">
+              <button type="button" onClick={() => importInput.current?.click()} className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-accent px-5 text-[14px] font-semibold text-accent-ink" data-testid="studio-choose">
                 <FileUp size={17} /> {empty.action ?? "Choose models"}
               </button>
-              <p className="mt-3 hidden text-[12px] text-muted sm:block">or drop STL, OBJ or 3MF files anywhere</p>
+              <p className="mt-3 hidden text-[12.5px] text-muted sm:block">{empty.drop ?? "or drop STL, OBJ or 3MF files anywhere"}</p>
+              {empty.formats && <p className="num mt-1 text-[11.5px] text-muted" data-testid="studio-formats">{empty.formats}</p>}
               {privacyNote && <p className="mt-6 inline-flex items-center gap-1.5 text-[12px] text-muted" data-testid="privacy-note"><Lock size={12} aria-hidden /> {privacyNote}</p>}
             </div>
           ) : (

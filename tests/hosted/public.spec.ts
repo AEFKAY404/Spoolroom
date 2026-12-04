@@ -39,23 +39,25 @@ function watch(page: Page) {
 }
 const ready = (page: Page) => expect(page.getByTestId("studio")).toHaveAttribute("data-phase", "ready", { timeout: 120_000 });
 
-test("P1. homepage and Analyze G-code, anonymously: real G-code, toolpaths, layers; local only, no engine, no Supabase", async ({ page, context }) => {
+test("P1. landing page, then Studio opens G-code anonymously: real G-code, toolpaths, layers; local only, no engine, no Supabase", async ({ page, context }) => {
   expect(await context.cookies()).toEqual([]);
   const net = watch(page);
   const r = await page.goto("/");
   expect(r?.status()).toBe(200);
   await expect(page).toHaveURL(new RegExp(`^${BASE}/?$`));
-  await expect(page.getByTestId("studio-empty")).toContainText("From file to print.");
+  await expect(page.getByTestId("landing-counts")).toContainText("219");
+  await page.getByTestId("landing-launch").click();
+  await expect(page).toHaveURL(/\/slice$/);
+  await expect(page.getByTestId("prepare-empty")).toContainText("Open a file");
   await expect(page.getByTestId("privacy-note")).toHaveText("Your files never leave your device.");
   await expect(page.getByTestId("nav-sign-in")).toBeVisible();
   expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
-  await page.getByTestId("tool-analyze").click();
-  await expect(page).toHaveURL(/\/analyze$/);
   await page.waitForFunction(() => !!(window as unknown as W).__spoolroomStudio);
   await page.getByTestId("studio-file-input").setInputFiles(GCODE());
   await ready(page);
+  await expect(page.getByTestId("studio")).toHaveAttribute("data-mode", "preview");
   await expect.poll(() => page.evaluate(() => (window as unknown as W).__spoolroomStudio!.engine.diagnostics().extrudeSegments)).toBeGreaterThan(10_000);
-  await expect(page.getByTestId("inspector-layers")).toHaveText("208");
+  await expect(page.getByTestId("analysis-layers")).toHaveText("208");
   await showLayers(page, null, 40);
   await expect(page.getByTestId("layer-readout")).toHaveText(/Layer 40 \/ 208/);
   await expect(page.getByTestId("register-print")).toHaveCount(0);
@@ -177,7 +179,7 @@ test("P3. private routes and data refuse anonymous access", async ({ request }) 
 });
 
 test("P4. isolation and cache-repair headers on the public tools", async ({ playwright }) => {
-  for (const path of ["/", "/analyze", "/slice"]) {
+  for (const path of ["/", "/slice"]) {
     const fresh = await playwright.request.newContext({ baseURL: BASE, proxy: process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY } : undefined });
     const r = await fresh.get(path, { headers: { "sec-fetch-dest": "document" }, maxRedirects: 0 });
     expect(r.status(), path).toBe(200);
@@ -194,13 +196,12 @@ test.describe("phone", () => {
   const { defaultBrowserType: _b, ...pixel } = devices["Pixel 7"];
   void _b;
   test.use(pixel);
-  test("P5. phone: both tools; analysis works; slicing explained; the engine is never contacted", async ({ page }) => {
+  test("P5. phone: one Studio; analysis works; slicing explained; the engine is never contacted", async ({ page }) => {
     const net = watch(page);
-    await page.goto("/");
+    await page.goto("/slice");
     await page.waitForFunction(() => !!(window as unknown as W).__spoolroomStudio);
     await page.getByTestId("studio-file-input").setInputFiles(GCODE());
     await ready(page);
-    await page.getByTestId("tool-slice").click();
     await page.waitForFunction(() => !!(window as unknown as W).__spoolroomPrepare);
     await page.getByTestId("model-file-input").setInputFiles(["tests/fixtures/models/realworld/openscad-bracket-binary.stl"]);
     await expect.poll(() => page.evaluate(() => (window as unknown as W).__spoolroomPrepare!.getSnapshot().meshes.length), { timeout: 60_000 }).toBe(1);

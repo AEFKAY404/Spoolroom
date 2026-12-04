@@ -34,7 +34,8 @@
   color-scheme: light;
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="dark"],
+.landing {
   --bg: #0b0b0a;
   --bg-sunken: #080807;
   --surface: #141412;
@@ -253,3 +254,9 @@ body {
 .settings-range:focus-visible { outline: none; }
 .settings-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--accent-soft), 0 1px 3px rgb(0 0 0 / 0.35); }
 .settings-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(--accent-soft); }
+
+/* Landing page (src/app/(landing)): always the near-black product palette; motion only when allowed. */
+.landing { background: var(--bg); color: var(--ink); }
+@keyframes landing-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.landing-rise { animation: landing-rise 900ms cubic-bezier(.2,.7,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .landing-rise { animation: none; } }

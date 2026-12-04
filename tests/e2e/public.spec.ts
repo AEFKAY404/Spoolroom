@@ -67,28 +67,38 @@ async function openGcode(page: Page) {
 
 async function importStl(page: Page, files = [STL]) {
   await page.waitForFunction(() => !!(window as unknown as W).__spoolroomPrepare);
-  await page.getByTestId("model-file-input").setInputFiles(files);
+  // Studio's one importer (present in Prepare and Preview): models go onto the plate.
+  await page.getByTestId("studio-file-input").setInputFiles(files);
   await expect.poll(() => page.evaluate(() => (window as unknown as W).__spoolroomPrepare!.getSnapshot().meshes.length), { timeout: 60_000 }).toBe(files.length);
 }
 
 test.describe("public Studio, anonymous", () => {
-  test("1–5, 14, 16: homepage and Analyze G-code without an account; real G-code, toolpaths, layers; no household UI, no uploads, no Supabase, no engine", async ({ page, context }) => {
+  test("1–5, 14, 16: landing page, then Studio opens G-code without an account; real G-code, toolpaths, layers; no household UI, no uploads, no Supabase, no engine", async ({ page, context }) => {
     expect(await context.cookies()).toEqual([]);
     const net = watch(page);
     const res = await page.goto("/");
     expect(res?.status()).toBe(200);
     expect(page.url()).toMatch(/\/$/); // no redirect to sign in
+    // The landing page: the catalog's real counts; nothing of Studio is started.
+    await expect(page.getByTestId("landing")).toBeVisible();
+    await expect(page.getByTestId("landing-counts")).toContainText("219");
+    await expect(page.getByTestId("landing-counts")).toContainText("519");
+    expect(net.all.filter((r) => /\/engines\/|\/profiles\/|worker/.test(r.url()))).toEqual([]);
+    await page.getByTestId("landing-launch").click();
+    await expect(page).toHaveURL(/\/slice$/);
+    expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
     await expect(page.getByTestId("public-nav")).toBeVisible();
-    await expect(page.getByTestId("tool-analyze")).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByTestId("studio-empty")).toContainText("From file to print.");
+    await expect(page.getByTestId("prepare-empty")).toContainText("Open a file");
+    await expect(page.getByTestId("studio-formats")).toHaveText("STL · OBJ · 3MF · G-code");
     await expect(page.getByTestId("privacy-note")).toHaveText("Your files never leave your device.");
     await expect(page.getByTestId("nav-sign-in")).toBeVisible();
-    expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
-
-    await page.goto("/analyze");
-    await expect(page.getByTestId("studio-empty")).toContainText("Open a G-code file");
+    await expect(page.getByTestId("stage-preview")).toBeDisabled();
+    // G-code goes straight to Preview, with the file's own statistics (no slice approval).
     await openGcode(page);
-    await expect(page.getByTestId("studio-empty")).toHaveCount(0); // the workspace takes over
+    await expect(studio(page)).toHaveAttribute("data-mode", "preview");
+    await expect(page.getByTestId("stage-preview")).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("analysis-layers")).toHaveText("208");
+    for (const id of ["result-strip", "download-gcode", "reslice", "result-checks-status", "plate-preview"]) await expect(page.getByTestId(id)).toHaveCount(0);
     // Toolpaths are drawn.
     await expect.poll(async () => (await diag(page)).extrudeSegments).toBeGreaterThan(10_000);
     expect((await diag(page)).visibleSegments).toBeGreaterThan(0);
@@ -120,8 +130,8 @@ test.describe("public Studio, anonymous", () => {
     const before = await counts();
     const net = watch(page);
     await page.goto("/slice");
-    await expect(page.getByTestId("tool-slice")).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByTestId("prepare-empty")).toContainText("Import a 3D model");
+    await expect(page.getByTestId("stage-prepare")).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("prepare-empty")).toContainText("Open a file");
     expect(net.engineGets(), "no engine download before slicing").toEqual([]);
     await importStl(page);
     const tri = await page.evaluate(() => { const p = (window as unknown as W).__spoolroomPrepare!; return p.assets.get(p.getSnapshot().meshes[0].assetId)!.analysis.triangles; });
@@ -278,17 +288,22 @@ test.describe("public Studio, anonymous", () => {
   test("19: the tools work with Supabase unreachable", async ({ page, context }) => {
     await context.route(`${SUPABASE_URL}/**`, (r) => r.abort());
     const net = watch(page);
-    await page.goto("/analyze");
+    await page.goto("/slice");
     await openGcode(page);
     await expect.poll(async () => (await diag(page)).extrudeSegments).toBeGreaterThan(10_000);
-    await page.getByTestId("tool-slice").click();
-    await expect(page).toHaveURL(/\/slice$/);
     await importStl(page);
     expect(net.supabase()).toEqual([]);
   });
 
   test("21, 22: isolation headers on the public tools and their workers; cache repair on the first full load", async ({ page, request, playwright, baseURL }) => {
-    for (const path of ["/", "/analyze", "/slice"]) {
+    // The former Analyze G-code tool opens Studio; its household deep links still reach /register.
+    const old = await request.get("/analyze", { maxRedirects: 0 });
+    expect(old.status()).toBe(307);
+    expect(old.headers()["location"]).toMatch(/\/slice$/);
+    const legacy = await request.get("/analyze?repeat=abc", { maxRedirects: 0 });
+    expect(legacy.status()).toBe(308);
+    expect(legacy.headers()["location"]).toMatch(/\/register\?repeat=abc$/);
+    for (const path of ["/", "/slice"]) {
       // A new client each time: no epoch cookie, as on a browser's first visit.
       const fresh = await playwright.request.newContext({ baseURL });
       const r = await fresh.get(path, { headers: { "sec-fetch-dest": "document" }, maxRedirects: 0 });
@@ -308,7 +323,7 @@ test.describe("public Studio, anonymous", () => {
     // The worker scripts the page actually starts carry COEP + CORP.
     const workers: Record<string, string | undefined>[] = [];
     page.on("response", (r) => { if (/turbopack-worker|\/_next\/static\/.*worker/.test(r.url())) workers.push(r.headers()); });
-    await page.goto("/analyze");
+    await page.goto("/slice");
     await openGcode(page);
     expect(workers.length).toBeGreaterThan(0);
     for (const h of workers) {
@@ -317,64 +332,66 @@ test.describe("public Studio, anonymous", () => {
     }
   });
 
-  test("23, v1.4.2: one workspace — switching tools keeps both; grouped printer + nozzle; slice; layer rail; exact download", async ({ page }) => {
+  test("23, v1.5.0: one Studio — landing to Studio; STL → Prepare → slice → Preview → download; external G-code → Preview with the plate kept; back to the plate's slice; /analyze redirects", async ({ page }) => {
     test.setTimeout(600_000);
     const net = watch(page);
-    await page.goto("/");
-    await page.getByTestId("tool-slice").click();
+    // Backward-compatible navigation: the former Analyze G-code tool opens Studio.
+    await page.goto("/analyze");
     await expect(page).toHaveURL(/\/slice$/);
+    await page.goto("/");
+    await page.getByTestId("landing-launch").click();
+    await expect(page).toHaveURL(/\/slice$/);
+    // A model goes to Prepare.
     await importStl(page);
+    await expect(studio(page)).toHaveAttribute("data-mode", "prepare");
     await expect(page.getByTestId("plate-count")).toHaveText("· 1");
-    await page.getByTestId("tool-analyze").click();
-    await expect(page).toHaveURL(/\/analyze$/);
+    if (ENGINE) {
+      // The grouped selector: one row per model, a chip per nozzle.
+      await page.getByTestId("machine-button").click();
+      await page.getByTestId("browse-printers").click();
+      const sel = page.getByTestId("printer-selector");
+      await sel.getByTestId("printer-search").fill("Creality K1");
+      const k1 = sel.getByTestId("printer-row").filter({ has: page.locator('[data-printer="creality-k1-0.4-nozzle"]') });
+      await expect(k1.locator("[data-printer]")).not.toHaveCount(1);
+      await k1.locator('[data-printer="creality-k1-0.4-nozzle"]').click();
+      await expect(page.getByTestId("machine-button")).toContainText("Creality K1");
+      // Slice: Preview opens with the slice's result strip.
+      await page.getByTestId("slice-plate").click();
+      await expect(page.getByTestId("result-strip")).toBeVisible({ timeout: 300_000 });
+      await expect(studio(page)).toHaveAttribute("data-mode", "preview");
+      await expect(studio(page)).toHaveAttribute("data-phase", "ready", { timeout: 90_000 });
+      await expect(page.getByTestId("result-checks-status")).not.toBeEmpty();
+      await showLayers(page, null, 10);
+      await expect(page.getByTestId("layer-readout")).toHaveText(/^Layer 10 \/ \d+ · Z \d+\.\d\d mm$/);
+      const shown = await page.evaluate(() => (window as unknown as W).__spoolroomStudio!.preview());
+      await page.getByTestId("download-gcode").click();
+      await expect(page.getByTestId("export-validation")).toHaveText("Not physically validated on the Creality K1 with PLA");
+      await page.getByTestId("export-ack").check();
+      const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-confirm").click()]);
+      expect(createHash("sha256").update(readFileSync((await dl.path())!)).digest("hex")).toBe(shown!.sha256);
+    }
+    // External G-code: straight to Preview, shown as an opened file — never as the plate's slice.
     await openGcode(page);
-    await expect(page.getByTestId("inspector-layers")).toHaveText("208");
-    // Back in Slice STL the plate is still there, and the analyzer keeps its file in turn.
-    await page.getByTestId("tool-slice").click();
+    await expect(studio(page)).toHaveAttribute("data-mode", "preview");
+    await expect(page.getByTestId("analysis-strip")).toBeVisible();
+    await expect(page.getByTestId("analysis-layers")).toHaveText("208");
+    for (const id of ["result-strip", "download-gcode"]) await expect(page.getByTestId(id)).toHaveCount(0);
+    // The prepared plate is kept.
+    await expect(page.getByTestId("plate-count")).toHaveText("· 1");
+    if (ENGINE) {
+      // And its slice is one click away.
+      await page.getByTestId("plate-preview").click();
+      await expect(page.getByTestId("result-strip")).toBeVisible({ timeout: 90_000 });
+    }
+    await page.getByTestId("stage-prepare").click();
     await expect(page.getByTestId("object-list")).toContainText("openscad-bracket-binary");
-    await page.getByTestId("tool-analyze").click();
-    await expect(page.getByTestId("inspector-layers")).toHaveText("208");
     expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
-    if (!ENGINE) return;
-
-    await page.getByTestId("tool-slice").click();
-    // The grouped selector: one row per model, a chip per nozzle.
-    await page.getByTestId("machine-button").click();
-    await page.getByTestId("browse-printers").click();
-    const sel = page.getByTestId("printer-selector");
-    await sel.getByTestId("printer-search").fill("Creality K1");
-    const k1 = sel.getByTestId("printer-row").filter({ has: page.locator('[data-printer="creality-k1-0.4-nozzle"]') });
-    await expect(k1.locator("[data-printer]")).not.toHaveCount(1);
-    await k1.locator('[data-printer="creality-k1-0.4-nozzle"]').click();
-    await expect(page.getByTestId("machine-button")).toContainText("Creality K1");
-    await page.getByTestId("slice-plate").click();
-    await expect(page.getByTestId("result-strip")).toBeVisible({ timeout: 300_000 });
-    await expect(studio(page)).toHaveAttribute("data-phase", "ready", { timeout: 90_000 });
-    await expect(page.getByTestId("result-checks-status")).not.toBeEmpty();
-    await expect(page.getByTestId("legend-card").getByRole("radio", { name: "Features" })).toHaveAttribute("aria-checked", "true");
-    // The layer rail: precise choice, then keyboard stepping.
-    await showLayers(page, null, 10);
-    await expect(page.getByTestId("layer-readout")).toHaveText(/^Layer 10 \/ \d+ · Z \d+\.\d\d mm$/);
-    await page.getByTestId("layer-hi").press("ArrowDown");
-    await expect(page.getByTestId("layer-readout")).toHaveText(/^Layer 9 \//);
-    await page.getByTestId("layer-hi").press("End");
-    await expect(page.getByTestId("layer-readout")).toHaveText(/ layers$/);
-    // Switching away and back keeps the generated G-code and Preview.
-    await page.getByTestId("tool-analyze").click();
-    await page.getByTestId("tool-slice").click();
-    await expect(page.getByTestId("result-strip")).toBeVisible();
-    const shown = await page.evaluate(() => (window as unknown as W).__spoolroomStudio!.preview());
-    await page.getByTestId("download-gcode").click();
-    await expect(page.getByTestId("export-validation")).toHaveText("Not physically validated on the Creality K1 with PLA");
-    await page.getByTestId("export-ack").check();
-    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-confirm").click()]);
-    expect(createHash("sha256").update(readFileSync((await dl.path())!)).digest("hex")).toBe(shown!.sha256);
     expect(net.supabase()).toEqual([]);
     expect(net.bodies()).toEqual([]);
   });
 
   test("24: signing in leads to the household workspace; the tools then link to it", async ({ page }) => {
-    await page.goto("/analyze");
+    await page.goto("/slice");
     await page.getByTestId("nav-sign-in").click();
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.getByTestId("auth-tools-link")).toBeVisible();
@@ -383,7 +400,7 @@ test.describe("public Studio, anonymous", () => {
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.getByRole("link", { name: "Overview" }).first()).toBeVisible();
-    await page.goto("/");
+    await page.goto("/slice");
     await expect(page.getByTestId("nav-dashboard")).toBeVisible();
     await expect(page.getByTestId("nav-sign-in")).toHaveCount(0);
     // Signed in or not, the public tools are guest tools: no household actions there.
@@ -403,15 +420,14 @@ test.describe("public Studio on a phone", () => {
   void _b;
   test.use(pixel);
 
-  test("13 (mobile), 20: the same two tools; analysis works; slicing is explained and the engine is never downloaded", async ({ page }) => {
+  test("13 (mobile), 20: one Studio; analysis works; slicing is explained and the engine is never downloaded", async ({ page }) => {
     const net = watch(page);
-    await page.goto("/");
-    await expect(page.getByTestId("tool-analyze")).toBeVisible();
-    await expect(page.getByTestId("tool-slice")).toBeVisible();
+    await page.goto("/slice");
+    await expect(page.getByTestId("stage-prepare")).toBeVisible();
     await openGcode(page);
     await expect.poll(async () => (await diag(page)).extrudeSegments).toBeGreaterThan(1000);
-    await page.getByTestId("tool-slice").click();
     await importStl(page);
+    await expect(studio(page)).toHaveAttribute("data-mode", "prepare");
     await page.getByRole("button", { name: /Objects, transform & print settings/ }).click();
     await page.getByTestId("prep-tab-print").click();
     await expect(page.getByTestId("slice-readiness")).toContainText("phones and tablets");

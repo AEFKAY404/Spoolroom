@@ -1,7 +1,8 @@
 /**
- * The public Studio tools (v1.3.0): Analyze G-code and Slice STL, for anyone, without an
- * account. They run entirely in the browser and never touch Supabase. Like /studio, they are
- * cross-origin isolated (next.config.ts) because they start Studio's workers and the engine.
+ * The public pages: the landing page (/) and Studio (/slice, v1.5.0: one editor for models and
+ * G-code), for anyone, without an account. They never touch Supabase. Like /studio they are
+ * cross-origin isolated (next.config.ts): Studio starts workers and the engine, and the landing
+ * page shares that context so "Launch Studio" can stay in the same document. /analyze redirects.
  */
 export const PUBLIC_TOOLS = ["/", "/analyze", "/slice"] as const;
 export type PublicTool = "analyze" | "slice";

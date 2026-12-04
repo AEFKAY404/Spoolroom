@@ -1,14 +1,9 @@
 "use client";
 
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { cn } from "@/components/ui/cn";
-import { isWorkspaceBusy, usePlateCount } from "./workspace";
-
-const TOOLS = [
-  { href: "/analyze", label: "Analyze G-code", short: "Analyze", match: ["/", "/analyze"] },
-  { href: "/slice", label: "Slice STL", short: "Slice", match: ["/slice"] },
-] as const;
+import { isWorkspaceBusy, requestStudioMode, useStudioStage } from "./workspace";
 
 function GithubMark({ size = 15 }: { size?: number }) {
   return (
@@ -19,35 +14,41 @@ function GithubMark({ size = 15 }: { size?: number }) {
 }
 
 /**
- * The public navigation: wordmark, the two tools, open source and sign in (or the household
- * dashboard when signed in). Account pages aren't cross-origin isolated, so links to them are
- * full page loads; switching tools stays in the isolated document.
+ * Studio's navigation: wordmark (to the landing page), the workflow stages, open source and
+ * sign in (or the household dashboard when signed in). Account pages aren't cross-origin
+ * isolated, so links to them are full page loads.
  */
 export function PublicNav({ signedIn }: { signedIn: boolean }) {
-  const pathname = usePathname();
-  const plate = usePlateCount();
+  const stage = useStudioStage();
   const leave = (e: React.MouseEvent) => {
     if (isWorkspaceBusy() && !window.confirm("This opens a new page and closes the files in your workspace. They stay on your device — you can open them again. Continue?")) e.preventDefault();
   };
   return (
     <nav aria-label="Spoolroom" className="relative z-30 flex h-12 shrink-0 items-center gap-2 border-b border-line bg-bg px-3 pt-[env(safe-area-inset-top)] sm:px-4" style={{ height: "calc(3rem + env(safe-area-inset-top))" }} data-testid="public-nav">
-      <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight" aria-label="Spoolroom home">
+      <Link href="/" onClick={leave} className="flex items-center gap-2 font-semibold tracking-tight" aria-label="Spoolroom home">
         <span className="size-2.5 rounded-full bg-accent" aria-hidden />
         <span className="hidden text-[15px] sm:inline">Spoolroom</span>
       </Link>
       <div className="flex flex-1 justify-center">
-        <div className="flex items-center gap-0.5 rounded-lg border border-line bg-sunken p-0.5" role="tablist" aria-label="Tools">
-          {TOOLS.map((t) => {
-            const active = (t.match as readonly string[]).includes(pathname);
-            return (
-              <Link key={t.href} href={t.href} role="tab" aria-selected={active} data-testid={`tool-${t.short.toLowerCase()}`}
-                className={cn("rounded-md px-3 py-1 text-[13px] font-medium transition-colors", active ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink")}>
-                <span className="hidden sm:inline">{t.label}</span><span className="sm:hidden">{t.short}</span>
-                {t.href === "/slice" && plate > 0 && <span className="num ml-1.5 text-muted" aria-label={`, ${plate} object${plate === 1 ? "" : "s"} on the plate`} data-testid="plate-count">· {plate}</span>}
-              </Link>
-            );
-          })}
-        </div>
+        {stage && (
+          <div className="flex items-center gap-0.5 rounded-lg border border-line bg-sunken p-0.5" role="tablist" aria-label="Workflow">
+            {(["prepare", "preview"] as const).map((id, i) => {
+              const ready = id === "prepare" || stage.previewReady;
+              const on = stage.mode === id;
+              return (
+                <span key={id} className="flex items-center">
+                  {i > 0 && <ChevronRight size={13} className="mx-0.5 text-faint" aria-hidden />}
+                  <button type="button" role="tab" aria-selected={on} aria-label={id === "prepare" ? "Prepare" : "Preview"} disabled={!ready} onClick={() => requestStudioMode(id)}
+                    title={ready ? undefined : "Slice the plate or open a G-code file to preview it"} data-testid={`stage-${id}`}
+                    className={cn("flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[13px] font-medium transition-colors sm:px-3 disabled:cursor-not-allowed disabled:text-faint", on ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink")}>
+                    <span className="num text-[11.5px] text-muted">{i + 1}</span>{id === "prepare" ? "Prepare" : "Preview"}
+                    {id === "prepare" && stage.plate > 0 && <span className="num text-muted" aria-label={`, ${stage.plate} object${stage.plate === 1 ? "" : "s"} on the plate`} data-testid="plate-count">· {stage.plate}</span>}
+                  </button>
+                </span>
+              );
+            })}
+          </div>
+        )}
       </div>
       <a href="/open-source" onClick={leave} className="flex h-8 items-center gap-1.5 rounded-lg px-2 text-[12.5px] text-muted hover:text-ink" aria-label="Open source: licence and source code" data-testid="nav-open-source">
         <GithubMark /> <span className="hidden md:inline">Open source</span>

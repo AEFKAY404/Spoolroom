@@ -179,7 +179,7 @@ test("public tools: a guest with a v1.1.0-era cache gets working G-code analysis
   test.skip(!longCached, "static assets aren't long-cached here (dev server): the upgrade path applies to production builds");
   const page = ctx.pages()[0] ?? (await ctx.newPage());
   const analyze = async () => {
-    await page.goto("/analyze");
+    await page.goto("/slice");
     await page.waitForFunction(() => !!(window as unknown as W).__spoolroomStudio);
     await page.getByTestId("studio-file-input").setInputFiles(GCODE);
     await expect(page.getByTestId("studio")).toHaveAttribute("data-phase", /ready|error/, { timeout: 90_000 });

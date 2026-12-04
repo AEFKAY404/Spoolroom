@@ -231,3 +231,34 @@ export function Performance({ stats, basis, firstMs, parseMs, summary }: { stats
     </dl>
   );
 }
+
+/**
+ * Preview of an opened G-code file (not a slice of the plate): the toolbar's statistics, from
+ * Spoolroom's own analysis of the file. Nothing the file doesn't say is shown; weights name
+ * the density they assume. No safety approval, comparison or download: those belong to slices.
+ */
+export function AnalysisStrip({ analysis, summary, fileName, onPlatePreview }: { analysis: GcodeAnalysis | null; summary: ToolpathSummary | null; fileName: string; onPlatePreview?: () => void }) {
+  const est = analysis ? estimateMassMg(toStoredAnalysis(analysis), analysis.reportedDiameterMm ?? 1.75, analysis.reportedDensity ?? 1.24) : null;
+  const time = analysis?.durationS ? duration(analysis.durationS) : summary ? `~${duration(summary.timeS)}` : null;
+  const layers = summary?.layers ?? analysis?.layerCount ?? null;
+  const metric = (value: string, label: string, testId: string, title?: string) => (
+    <div className="flex shrink-0 flex-col items-center leading-tight" title={title}>
+      <span className="num text-[17px] font-medium" data-testid={testId}>{value}</span>
+      <span className="text-[10.5px] text-muted">{label}</span>
+    </div>
+  );
+  return (
+    <div className="flex min-w-0 items-center gap-5" data-testid="analysis-strip">
+      <span className="hidden shrink-0 items-center rounded-full border border-line px-2 py-0.5 text-[11px] text-muted @min-[620px]:inline-flex" data-testid="opened-file-badge" title={fileName}>Opened G-code</span>
+      {time && metric(time, analysis?.durationS ? "print time (slicer)" : "print time (commanded)", "analysis-time")}
+      {est?.massMg != null && metric(grams(est.massMg), analysis?.filamentLengthMm ? `filament · ${(analysis.filamentLengthMm / 1000).toFixed(2)} m` : "filament", "analysis-weight", analysis?.reportedDensity ? `At the file's ${analysis.reportedDensity} g/cm³` : "At PLA's 1.24 g/cm³")}
+      {layers !== null && metric(String(layers), "layers", "analysis-layers")}
+      {analysis?.slicerName && <span className="hidden min-w-0 truncate text-[12px] text-muted @min-[760px]:inline">{[analysis.slicerName, analysis.slicerVersion].filter(Boolean).join(" ")}</span>}
+      {onPlatePreview && (
+        <button type="button" onClick={onPlatePreview} className="shrink-0 rounded-lg border border-line px-2.5 py-1 text-[12px] font-medium text-ink-2 hover:bg-surface-2 hover:text-ink" data-testid="plate-preview" title="Show the G-code sliced from your plate">
+          Plate slice
+        </button>
+      )}
+    </div>
+  );
+}
