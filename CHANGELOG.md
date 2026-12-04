@@ -2,6 +2,26 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.6.0 — Extended printer compatibility
+
+The catalog grows from 519 to **589** printer + nozzle configurations (219 → 240 models, 38 → 41
+manufacturers, all experimental); no previously offered printer was lost. The engine is unchanged.
+- **One printable-area model** (`printableArea()`) for the plate, placement, arrange, bounds
+  checks, the engine and the G-code checks: beds whose printable area is offset (Creality CR-10
+  V3, CR-6 Max / SE, LH Stinger, OpenEYE Peacock V2) are supported. Travel may reach the axis
+  origin the firmware homes to; printed lines stay inside the printable area.
+- **Excluded areas** written as several rings in one list are read as separate areas, or as a
+  frame around the printable area; one-string point lists (Qidi) are read correctly.
+- **Machine temperatures:** temperatures a manufacturer's own start G-code sets (Snapmaker's
+  ≥ 250 °C purge) count as within the machine's limits, under the 300 °C / 120 °C ceilings.
+- **Skirt and brim stay on the bed:** a model too close to the edge for its skirt, brim or raft is
+  reported before slicing (with a conservative margin), not only after.
+- **Only nozzle-compatible print profiles** are offered (layer and first layer ≤ 80 % of the
+  nozzle); printers with none say so.
+- Deferred, with reasons in docs/PRINTER_COMPATIBILITY.md: centre-origin beds (the engine bridge
+  only places objects at positive coordinates), multiple extruders, Bambu Lab job packaging,
+  RepRapFirmware, and start G-code relying on undocumented commands.
+
 ## 1.5.0 — Unified Studio
 
 One editor instead of two tools, and a landing page. The engine, printer catalog, generated

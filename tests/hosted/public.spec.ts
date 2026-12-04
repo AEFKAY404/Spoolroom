@@ -14,6 +14,8 @@ import { gunzipSync } from "node:zlib";
 import { type Page, type Request, devices, expect, test } from "@playwright/test";
 import { showLayers } from "../e2e/helpers";
 
+/** The landing page reads its counts from the pinned catalog; so does this check. */
+const PIN_COUNTS = (JSON.parse(readFileSync("profiles/catalog/index.json", "utf8")) as { counts: { experimentalModels: number; experimentalVariants: number } }).counts;
 const BASE = process.env.HOSTED_BASE_URL ?? "";
 const SUPABASE = process.env.HOSTED_SUPABASE_URL ?? "";
 const KEY = process.env.HOSTED_SUPABASE_PUBLISHABLE_KEY ?? "";
@@ -45,7 +47,7 @@ test("P1. landing page, then Studio opens G-code anonymously: real G-code, toolp
   const r = await page.goto("/");
   expect(r?.status()).toBe(200);
   await expect(page).toHaveURL(new RegExp(`^${BASE}/?$`));
-  await expect(page.getByTestId("landing-counts")).toContainText("219");
+  await expect(page.getByTestId("landing-counts")).toContainText(String(PIN_COUNTS.experimentalModels));
   await page.getByTestId("landing-launch").click();
   await expect(page).toHaveURL(/\/slice$/);
   await expect(page.getByTestId("prepare-empty")).toContainText("Open a file");
@@ -203,7 +205,8 @@ test.describe("phone", () => {
     await page.getByTestId("studio-file-input").setInputFiles(GCODE());
     await ready(page);
     await page.waitForFunction(() => !!(window as unknown as W).__spoolroomPrepare);
-    await page.getByTestId("model-file-input").setInputFiles(["tests/fixtures/models/realworld/openscad-bracket-binary.stl"]);
+    // Studio's one importer: the model goes onto the plate and Prepare opens.
+    await page.getByTestId("studio-file-input").setInputFiles(["tests/fixtures/models/realworld/openscad-bracket-binary.stl"]);
     await expect.poll(() => page.evaluate(() => (window as unknown as W).__spoolroomPrepare!.getSnapshot().meshes.length), { timeout: 60_000 }).toBe(1);
     await page.getByRole("button", { name: /Objects, transform & print settings/ }).click();
     await page.getByTestId("prep-tab-print").click();

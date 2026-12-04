@@ -14,7 +14,7 @@ import type { CatalogMaterial, VariantSafety } from "./types";
 
 export interface PrinterInputs {
   catalogVersion: string;
-  variant: { id: string; name: string; displayName: string; model: string; nozzle: number; bed: { x1: number; y1: number }; maxZ: number; firmware: "marlin" | "marlin2" | "klipper"; excluded: [number, number][][]; filamentDiameter: number; safety: VariantSafety; materials: CatalogMaterial[] };
+  variant: { id: string; name: string; displayName: string; model: string; nozzle: number; bed: { x0: number; y0: number; x1: number; y1: number }; maxZ: number; firmware: "marlin" | "marlin2" | "klipper"; excluded: [number, number][][]; filamentDiameter: number; safety: VariantSafety; materials: CatalogMaterial[] };
   process: { id: string; name: string; chain: string[] };
   filament: { id: string; name: string; material: CatalogMaterial; chain: string[]; nozzleRange: [number, number]; templateCommands: string[] };
   machineChain: string[];
@@ -34,8 +34,10 @@ export function catalogPrinter(p: PrinterInputs): { printer: SlicingPrinterProfi
   const b = derived.settings;
   const [lo, hi] = p.filament.nozzleRange;
   const rangeHigh = Number.isFinite(hi) && hi > 0 ? Math.min(hi, NOZZLE_CEILING_C) : NOZZLE_CEILING_C;
-  const maxNozzle = Math.max(rangeHigh, b.nozzleTemp, b.nozzleTempFirstLayer);
-  const maxBed = Math.max(Math.min(BED_CEILING_C, Math.max(b.bedTemp, b.bedTempFirstLayer, 50) + 10), b.bedTemp, b.bedTempFirstLayer);
+  // Limits: the filament's range and the settings, plus what the manufacturer's own templates set
+  // for this machine — never above the absolute ceilings.
+  const maxNozzle = Math.max(rangeHigh, b.nozzleTemp, b.nozzleTempFirstLayer, Math.min(s.templateNozzleC ?? 0, NOZZLE_CEILING_C));
+  const maxBed = Math.max(Math.min(BED_CEILING_C, Math.max(b.bedTemp, b.bedTempFirstLayer, 50) + 10), b.bedTemp, b.bedTempFirstLayer, Math.min(s.templateBedC ?? 0, BED_CEILING_C));
   const cmds = new Set(s.templateCommands);
   const levelling = [
     s.startMacro ? `The start G-code calls the printer's ${s.startMacro} macro, which homes, heats and levels as configured on the printer itself — Spoolroom can't see what it does.` : "",
@@ -67,10 +69,11 @@ export function catalogPrinter(p: PrinterInputs): { printer: SlicingPrinterProfi
     id: `catalog:${v.id}|${p.process.id}|${p.filament.id}`,
     name: v.displayName,
     model: v.model,
-    bedX: v.bed.x1,
-    bedY: v.bed.y1,
+    bedX: v.bed.x1 - v.bed.x0,
+    bedY: v.bed.y1 - v.bed.y0,
     maxZ: v.maxZ,
     origin: "front_left",
+    ...(v.bed.x0 !== 0 || v.bed.y0 !== 0 ? { bedMin: [v.bed.x0, v.bed.y0] as [number, number] } : {}),
     nozzleMm: v.nozzle,
     filamentDiameterMm: b.filamentDiameter || v.filamentDiameter,
     flavor: v.firmware === "klipper" ? "klipper" : "marlin",

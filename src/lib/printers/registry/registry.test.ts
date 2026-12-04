@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { compatible, evalCondition } from "../../../../scripts/profiles/lib/compat";
 import { simplePolygon } from "../../../../scripts/profiles/import";
-import { templateFacts } from "../../../../scripts/profiles/lib/classify";
+import { points, rings, templateFacts } from "../../../../scripts/profiles/lib/classify";
 import { catalogSettings } from "@/lib/slicing/engines/orcawasm/mapping";
 import { validateGeneratedGcode } from "@/lib/slicing/gcode-validate";
 import { validateSettings } from "@/lib/slicing/settings/validate";
@@ -28,7 +28,7 @@ function inputs(over: Partial<PrinterInputs> = {}): PrinterInputs {
   return {
     catalogVersion: "test",
     variant: {
-      id: "test-k1-0.4", name: "Test K1 (0.4 nozzle)", displayName: "Test K1", model: "Test K1", nozzle: 0.4, bed: { x1: 220, y1: 220 }, maxZ: 250, firmware: "klipper",
+      id: "test-k1-0.4", name: "Test K1 (0.4 nozzle)", displayName: "Test K1", model: "Test K1", nozzle: 0.4, bed: { x0: 0, y0: 0, x1: 220, y1: 220 }, maxZ: 250, firmware: "klipper",
       excluded: [[[200, 200], [220, 200], [220, 220], [200, 220]]], filamentDiameter: 1.75, materials: ["PLA"],
       safety: { templateCommands: ["G28", "G90", "M83", "M104", "M109", "M140", "M190", "G1", "G92", "PRINT_START"], templateMoves: { x0: 0, y0: 0, x1: 0, y1: 0 }, maxSpeedXY: 600, maxAccel: 20000, layerHeight: { min: 0.08, max: 0.32 }, bedType: "Textured PEI Plate", relativeE: true, startMacro: null },
     },
@@ -122,6 +122,21 @@ describe("importer shape checks", () => {
     expect(simplePolygon([[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]])).toBe(true);
     expect(simplePolygon([[0, 0], [10, 10], [10, 0], [0, 10]])).toBe(false);
     expect(simplePolygon([[25, 245], [25, 240], [115, 240], [115, 245], [208, 245], [208, 240], [245, 240], [245, 245], [208, 245]])).toBe(false);
+  });
+  it("reads bed outlines written as one string or as several rings in one list", () => {
+    expect(points(["0x0,11x0,11x16,0x16"])).toEqual([[0, 0], [11, 0], [11, 16], [0, 16]]);
+    // Kobra 3: the whole bed, then the printable inside (a 2 mm frame).
+    const frame = points(["0x0", "255x0", "255x255", "0x255", "0x0", "2x2", "2x253", "253x253", "253x2", "2x2"])!;
+    expect(rings(frame).map((r) => r.length)).toEqual([4, 4]);
+    // Kobra 3 Max: two side strips and zero-area padding.
+    const strips = points(["0x0", "3x0", "3x420", "0x420", "0x0", "423x0", "423x0", "426x0", "426x420", "423x420", "423x0", "0x0", "0x0"])!;
+    expect(rings(strips)).toEqual([[[0, 0], [3, 0], [3, 420], [0, 420]], [[423, 0], [426, 0], [426, 420], [423, 420]]]);
+  });
+  it("records the temperatures a machine's own templates set, not placeholders", () => {
+    const t = templateFacts({ machine_start_gcode: "M104 S250 ; clean\nM109 S[nozzle_temperature_initial_layer]\nM140 S60" }, ["machine_start_gcode"]);
+    expect([t.nozzleC, t.bedC]).toEqual([250, 60]);
+    const flush = templateFacts({ machine_start_gcode: "M109 S{max(250, min(290, nozzle_temperature_initial_layer[0] + 15))} C2 W1" }, ["machine_start_gcode"]);
+    expect(flush.nozzleC).toBe(250);
   });
   it("reads template commands, macros and non-command lines", () => {
     const t = templateFacts({ machine_start_gcode: "PRINT_START BED=[bed_temperature_initial_layer_single]\nT[initial_tool]\nG1 X5 Y-2 F3000", layer_change_gcode: "[layer_num] @ [layer_z]mm" }, ["machine_start_gcode", "layer_change_gcode"]);

@@ -68,8 +68,10 @@ Vercel build that ships the engine without the pinned index.
 - **Candidate rules.** A machine is a candidate only if it has all of the following:
   - one extruder;
   - Marlin, Marlin 2 or Klipper firmware;
-  - a rectangular bed whose G-code origin is 0,0;
-  - a build height and a compatible process;
+  - a rectangular printable area at non-negative coordinates (front-left origin, or offset
+    like a CR-10 V3's 5, 5): every part of Studio reads it through `printableArea()`;
+  - a build height and at least one process whose layer and first-layer heights are at most
+    80 % of the nozzle (only those are offered);
   - G-code templates free of commands that change persistent printer state (M500, M502, M211,
     M206 and others; see `FORBIDDEN` in `scripts/profiles/lib/classify.ts`);
   - templates free of lines that aren't commands;
@@ -77,9 +79,14 @@ Vercel build that ships the engine without the pinned index.
 
   Bambu Lab machines are excluded: their G-code relies on proprietary job packaging and the
   AMS. Every rejection is recorded with its reason.
-- **Excluded areas:** a non-simple excluded area (several areas written as one list) becomes the
-  box around it. That box is never smaller than upstream's area. If the box would cover more
-  than a quarter of the bed, the printer is unsupported.
+- **Excluded areas:** a list holding several closed rings is split into them. Separate simple
+  rings are separate excluded areas; the whole bed followed by an inner rectangle (a frame, as on
+  the Kobra 3) makes that rectangle the printable area. Anything else becomes the box around it,
+  never smaller than upstream's area; if that box would cover more than a quarter of the bed, the
+  printer is unsupported. The engine always gets upstream's own list.
+- **Temperatures:** the limit is the filament's range and the settings, plus literal temperatures
+  the machine's own templates set (Snapmaker heats to 250 °C to clean the nozzle), never above
+  300 °C nozzle / 120 °C bed.
 
 ### Harness (`scripts/profiles/harness.ts`)
 
@@ -190,7 +197,9 @@ npm run profiles:merge -- fix
   for it.
 - **Not supported by the engine and export path:** multi-material, multiple extruders, AMS or
   other automatic material systems, Bambu job packaging, network printing, and beds with a
-  centre or negative origin.
+  centre or negative origin — the engine bridge accepts objects only between 0 and the printable
+  area's maximum (OrcaWasm `bridge/slicer.cpp`, `validate_project_model_footprints`); supporting
+  them needs an engine change.
 
 ## Licensing and provenance
 

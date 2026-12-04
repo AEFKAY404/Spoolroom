@@ -28,9 +28,10 @@ import type { MeshAsset } from "../../src/lib/mesh/types";
 import type { Transform } from "../../src/lib/mesh/transform";
 import { effectiveProcess, mergeChain, type Config } from "../../src/lib/printers/registry/derive";
 import { catalogKeysFor } from "../../src/lib/slicing/engines/orcawasm/mapping";
+import { printableArea } from "../../src/lib/printers/profile";
 import { catalogPrinter } from "../../src/lib/printers/registry/printer";
 import type { CatalogMaterial } from "../../src/lib/printers/registry/types";
-import { sliceObjectFrom, SLICING_CONTRACT_VERSION, validateSliceRequest, type SliceObject, type SliceRequest } from "../../src/lib/slicing/contract";
+import { adhesionMargin, sliceObjectFrom, SLICING_CONTRACT_VERSION, validateSliceRequest, type SliceObject, type SliceRequest } from "../../src/lib/slicing/contract";
 import { OrcaHost, verifyProfiles, type OsArtifact, type ProfileBundle } from "../../src/lib/slicing/engines/orcawasm/host";
 import { ORCAWASM } from "../../src/lib/slicing/engines/orcawasm/manifest";
 import { validateGeneratedGcode } from "../../src/lib/slicing/gcode-validate";
@@ -42,7 +43,7 @@ import { displayNames } from "./lib/naming";
 
 /** The upstream variant that the reviewed SV06 profile (SV06_SLICING) stands for. */
 export const REVIEWED_SV06 = "sovol-sv06-0.4-nozzle";
-export const CATALOG_VERSION = "1.4.0-1";
+export const CATALOG_VERSION = "1.6.0-1";
 
 const sha = (b: Uint8Array | string) => createHash("sha256").update(b).digest("hex");
 const file = (s: string) => {
@@ -150,7 +151,9 @@ async function run(h: OrcaHost, imp: ImportResult, c: Combo, names: Map<string, 
   const t0 = performance.now();
   const out: Outcome = { variant: c.variant.id, material: c.material, scenario: c.scenario, process: c.process ?? c.variant.defaultProcess ?? "", ok: false, failures: [], warnings: [], commands: [] };
   const { printer, base, cfg, foreign } = printerFor(imp, c.variant, c.material, names, c.process);
-  const cx = printer.bedX / 2, cy = printer.bedY / 2;
+  // Positions in the printer's G-code coordinates (any origin): printableArea is the one source.
+  const area = printableArea(printer);
+  const cx = (area.minX + area.maxX) / 2, cy = (area.minY + area.maxY) / 2;
   const cube = asset("tests/fixtures/models/cube20-binary.stl");
   let objects: SliceObject[] = [onPlate(cube, cx, cy, "cube")];
   let over: Partial<PrintSettings> = {};
@@ -159,7 +162,8 @@ async function run(h: OrcaHost, imp: ImportResult, c: Combo, names: Map<string, 
     case "multi-object": objects = [onPlate(cube, cx - 20, cy, "a"), onPlate(asset("tests/fixtures/models/cylinder30x40.stl"), cx + 25, cy, "b")]; break;
     case "thin-wall": objects = [onPlate(asset("thin-wall-40x0.8x15", box(40, 0.8, 15)), cx, cy, "wall")]; break;
     case "overhang-supports": objects = [onPlate(asset("tests/fixtures/models/tee_overhang.stl"), cx, cy, "tee")]; over = { supportEnabled: true }; break;
-    case "near-boundary": objects = [onPlate(cube, 16, 16, "corner")]; break;
+    // 6 mm from the corner (as before), or further when the profile's skirt or brim needs it.
+    case "near-boundary": { const d = 10 + Math.max(6, adhesionMargin(base) + 0.5); objects = [onPlate(cube, area.minX + d, area.minY + d, "corner")]; break; }
     case "setting-change": over = { infillDensity: base.infillDensity === 30 ? 35 : 30, wallLoops: base.wallLoops === 3 ? 4 : 3 }; break;
     case "oversize": objects = [onPlate(cube, cx, cy, "big", { scale: [(printer.bedX + 20) / 20, 1, 1] })]; break;
   }

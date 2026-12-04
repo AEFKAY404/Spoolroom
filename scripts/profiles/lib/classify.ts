@@ -15,7 +15,8 @@ export const text = (v: unknown): string => (Array.isArray(v) ? v.map(String).jo
 
 /** Point lists come as ["0x0", …] or as one "0x0,220x0,…" string. Null when any point is malformed. */
 export function points(v: unknown): [number, number][] | null {
-  const items = Array.isArray(v) ? v.map(String) : typeof v === "string" ? v.split(",") : null;
+  // Some profiles (Qidi) put the whole comma-separated list inside a one-element array.
+  const items = Array.isArray(v) ? v.flatMap((x) => String(x).split(",")).filter((x) => x.trim() !== "") : typeof v === "string" ? v.split(",") : null;
   if (!items) return null;
   const out: [number, number][] = [];
   for (const s of items) {
@@ -24,6 +25,27 @@ export function points(v: unknown): [number, number][] | null {
     out.push([Number(m[1]), Number(m[2])]);
   }
   return out;
+}
+
+/**
+ * A point list written as several closed rings one after another (a ring ends where it returns
+ * to its first point), without zero-area rings (repeated padding points).
+ */
+export function rings(p: [number, number][]): [number, number][][] {
+  const out: [number, number][][] = [];
+  let cur: [number, number][] = [];
+  for (const q of p) {
+    if (cur.length >= 3 && q[0] === cur[0][0] && q[1] === cur[0][1]) {
+      out.push(cur);
+      cur = [];
+      continue;
+    }
+    if (cur.length && q[0] === cur[cur.length - 1][0] && q[1] === cur[cur.length - 1][1]) continue;
+    cur.push(q);
+  }
+  if (cur.length >= 3) out.push(cur);
+  const area = (r: [number, number][]) => Math.abs(r.reduce((s, [x, y], i) => { const [x2, y2] = r[(i + 1) % r.length]; return s + x * y2 - x2 * y; }, 0)) / 2;
+  return out.filter((r) => area(r) > 1e-6);
 }
 
 export function rectOf(p: [number, number][]): Rect | null {
@@ -76,6 +98,9 @@ export interface TemplateFacts {
   /** Template lines that aren't a command (text the firmware would try to run), e.g. "[layer_num] @ [layer_z]mm". */
   textLines: string[];
   startMacro: string | null;
+  /** Highest literal temperatures the templates set (M104/M109 nozzle, M140/M190 bed), 0 if none. */
+  nozzleC: number;
+  bedC: number;
 }
 
 export function templateFacts(cfg: Json, keys: readonly string[]): TemplateFacts {
@@ -84,6 +109,7 @@ export function templateFacts(cfg: Json, keys: readonly string[]): TemplateFacts
   const textLines = new Set<string>();
   let box: Rect | null = null;
   let startMacro: string | null = null;
+  let nozzleC = 0, bedC = 0;
   for (const k of keys) {
     let abs = true;
     let homed = false;
@@ -98,6 +124,13 @@ export function templateFacts(cfg: Json, keys: readonly string[]): TemplateFacts
         continue;
       }
       commands.add(cmd);
+      // A literal temperature (not a [placeholder], which reads 0 here) the manufacturer wrote for this machine.
+      // Or the guaranteed floor of a template expression, e.g. Snapmaker's flush step
+      // S{max(250, min(290, nozzle_temperature_initial_layer + 15))} heats to at least 250 °C.
+      const floor = /\bS\{\s*max\(\s*(\d+(?:\.\d+)?)\s*,/i.exec(raw)?.[1];
+      const sv = Number(/\bS(\d+(?:\.\d+)?)\b/i.exec(code)?.[1] ?? floor ?? NaN);
+      if (Number.isFinite(sv) && (cmd === "M104" || cmd === "M109")) nozzleC = Math.max(nozzleC, sv);
+      if (Number.isFinite(sv) && (cmd === "M140" || cmd === "M190")) bedC = Math.max(bedC, sv);
       if (FORBIDDEN[cmd] && !(cmd === "M302" && m302Ok(code))) forbidden.add(`${cmd} (${FORBIDDEN[cmd]})`);
       if (cmd === "G90") abs = true;
       if (cmd === "G91") abs = false;
@@ -120,7 +153,7 @@ export function templateFacts(cfg: Json, keys: readonly string[]): TemplateFacts
     if (!Number.isFinite(box.x0)) { box.x0 = 0; box.x1 = 0; }
     if (!Number.isFinite(box.y0)) { box.y0 = 0; box.y1 = 0; }
   }
-  return { commands: [...commands].sort(), moves: box, forbidden: [...forbidden].sort(), textLines: [...textLines].sort(), startMacro };
+  return { commands: [...commands].sort(), moves: box, forbidden: [...forbidden].sort(), textLines: [...textLines].sort(), startMacro, nozzleC, bedC };
 }
 
 export function firmwareOf(m: Json): FirmwareFamily | null {

@@ -21,6 +21,8 @@ export interface SlicingPrinterProfile {
   bedY: number;
   maxZ: number;
   origin: "front_left";
+  /** Printable rectangle's front-left corner in G-code coordinates when not 0, 0 (see printableArea). */
+  bedMin?: [number, number];
   nozzleMm: number;
   filamentDiameterMm: number;
   flavor: "marlin" | "klipper";

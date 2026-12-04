@@ -7,6 +7,7 @@
  * can't see the printer, its firmware settings or its mechanical state. Output stays labelled
  * experimental until the physical validation protocol has been completed.
  */
+import { printableArea } from "@/lib/printers/profile";
 import type { SlicingPrinterProfile } from "./settings/presets";
 import type { PrintSettings } from "./settings/schema";
 
@@ -281,13 +282,18 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
   const bedSeen = firstBedWait ?? (delegated ? macroBed : null);
   const tempsMatch = cat ? nozzleSeen === settings.nozzleTempFirstLayer && (bedSeen === null || bedSeen === settings.bedTempFirstLayer) : firstNozzleWait === settings.nozzleTempFirstLayer && (firstBedWait === null || firstBedWait === settings.bedTempFirstLayer);
   add("temps-settings", "Temperatures match the settings", tempsMatch ? "pass" : "warn", tempsMatch ? "First-layer temperatures are the ones you chose." : `First-layer temperatures differ from the settings (nozzle ${nozzleSeen ?? "—"} vs ${settings.nozzleTempFirstLayer} °C, bed ${bedSeen ?? "—"} vs ${settings.bedTempFirstLayer} °C).`);
-  const inside = hasPrint && pb.minX >= -TOL && pb.minY >= -TOL && pb.maxX <= printer.bedX + TOL && pb.maxY <= printer.bedY + TOL && pb.maxZ <= printer.maxZ + TOL && pb.minZ >= 0;
+  const area = printableArea(printer);
+  const inside = hasPrint && pb.minX >= area.minX - TOL && pb.minY >= area.minY - TOL && pb.maxX <= area.maxX + TOL && pb.maxY <= area.maxY + TOL && pb.maxZ <= printer.maxZ + TOL && pb.minZ >= 0;
   add("print-bounds", "Printed lines inside the build volume", hasPrint ? (inside ? "pass" : "fail") : "fail",
     hasPrint ? `X ${f1(pb.minX)}–${f1(pb.maxX)}, Y ${f1(pb.minY)}–${f1(pb.maxY)}, Z up to ${pb.maxZ.toFixed(2)} mm (bed ${printer.bedX} × ${printer.bedY} × ${printer.maxZ}).` : "No printed lines found.");
   // Registry printers: the printer's own templates may move outside the printable area (purge
   // lines, parking) — exactly as far as the coordinates written in them, and no further.
   const tm = cat?.templateMoves;
-  const reach = { x0: Math.min(0, tm?.x0 ?? 0), y0: Math.min(0, tm?.y0 ?? 0), x1: Math.max(printer.bedX, tm?.x1 ?? 0), y1: Math.max(printer.bedY, tm?.y1 ?? 0) };
+  // Travel may reach the printable area, the profile's own template moves (purge lines, parking)
+  // and the axis origin 0, 0 the firmware homes to — on beds whose printable area is offset
+  // (a CR-6's starts at 5, 5) the nozzle still parks at 0. Printed lines are held to the
+  // printable area itself (print-bounds above).
+  const reach = { x0: Math.min(0, area.minX, tm?.x0 ?? 0), y0: Math.min(0, area.minY, tm?.y0 ?? 0), x1: Math.max(area.maxX, tm?.x1 ?? area.maxX), y1: Math.max(area.maxY, tm?.y1 ?? area.maxY) };
   const movesInside = Number.isFinite(mb.minX) && mb.minX >= reach.x0 - TOL && mb.minY >= reach.y0 - TOL && mb.maxX <= reach.x1 + TOL && mb.maxY <= reach.y1 + TOL && mb.maxZ <= printer.maxZ + 10;
   add("move-bounds", "All moves within reach", movesInside ? "pass" : "fail", Number.isFinite(mb.minX) ? `${movesInside ? "Every move, including start-up and parking, stays" : "Moves reach"} X ${f1(mb.minX)}–${f1(mb.maxX)}, Y ${f1(mb.minY)}–${f1(mb.maxY)}${cat ? ` (allowed: X ${f1(reach.x0)}–${f1(reach.x1)}, Y ${f1(reach.y0)}–${f1(reach.y1)})` : ""}.` : "No moves.");
   if (cat && cat.excluded.length)

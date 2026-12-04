@@ -21,6 +21,7 @@ import { Matrix4 } from "three";
 import { Sha256 } from "@/lib/hash/sha256";
 import { matrixOf, transformedBounds, type Transform } from "@/lib/mesh/transform";
 import type { MeshAsset } from "@/lib/mesh/types";
+import { printableArea } from "@/lib/printers/profile";
 import type { SlicingPrinterProfile } from "./settings/presets";
 import type { PrintSettings } from "./settings/schema";
 import { validateSettings, type SettingIssue, type SettingsSupport } from "./settings/validate";
@@ -154,6 +155,10 @@ export function validateSliceRequest(req: SliceRequest, caps: SlicerCapabilities
 
   const m = new Matrix4();
   const p = req.printer;
+  const area = printableArea(p);
+  const st = req.settings;
+  const margin = adhesionMargin(st);
+  const adhesionName = st.adhesion === "skirt" ? `skirt (${st.skirtDistance} mm away, ${st.skirtLoops} loop${st.skirtLoops === 1 ? "" : "s"})` : st.adhesion === "brim" ? `${st.brimWidth} mm brim` : "raft";
   for (const o of req.objects) {
     if (o.positions.length !== o.triangleCount * 9 || o.triangleCount === 0) {
       err("mesh_mismatch", `${o.name}: the geometry doesn't match the imported model (a reduced display copy can't be sliced).`, o.id);
@@ -169,12 +174,28 @@ export function validateSliceRequest(req: SliceRequest, caps: SlicerCapabilities
       err("not_finite", `${o.name}: geometry has invalid coordinates.`, o.id);
       continue;
     }
-    if (b.min[0] < -TOL || b.max[0] > p.bedX + TOL || b.min[1] < -TOL || b.max[1] > p.bedY + TOL) err("outside_plate", `${o.name} extends outside the printable area.`, o.id);
+    if (b.min[0] < area.minX - TOL || b.max[0] > area.maxX + TOL || b.min[1] < area.minY - TOL || b.max[1] > area.maxY + TOL) err("outside_plate", `${o.name} extends outside the printable area.`, o.id);
+    // The skirt or brim is printed around the model: it has to fit on the bed too, or the
+    // G-code would move outside the printable area (src/lib/slicing/gcode-validate.ts refuses it).
+    else if (margin > 0 && (b.min[0] - margin < area.minX - TOL || b.max[0] + margin > area.maxX + TOL || b.min[1] - margin < area.minY - TOL || b.max[1] + margin > area.maxY + TOL))
+      err("adhesion_outside", `${o.name} is too close to the edge for its ${adhesionName}: keep it at least ${margin.toFixed(1)} mm inside the printable area.`, o.id);
     if (b.min[2] < -TOL) err("below_plate", `${o.name} goes below the build plate.`, o.id);
     if (b.max[2] > p.maxZ + TOL) err("too_tall", `${o.name} is taller than the build volume.`, o.id);
     if (b.min[2] > TOL) err("floating", `${o.name} floats ${b.min[2].toFixed(2)} mm above the plate. Drop it to the plate first.`, o.id);
   }
   return issues;
+}
+
+/** How far a skirt, brim or raft reaches beyond the model's footprint (mm). */
+export function adhesionMargin(s: Pick<SliceRequest["settings"], "adhesion" | "skirtLoops" | "skirtDistance" | "brimWidth" | "lineWidth">): number {
+  // Conservative: the engine's first-layer lines are wider than the default line width, and
+  // travel and wipe moves around the skirt reach a little further (measured up to ~2 mm).
+  const slop = 2;
+  if (s.adhesion === "skirt") return s.skirtDistance + s.skirtLoops * s.lineWidth * 1.5 + slop;
+  if (s.adhesion === "brim") return s.brimWidth + slop;
+  // OrcaSlicer's raft expands 1.5 mm past the model by default.
+  if (s.adhesion === "raft") return 1.5 + slop;
+  return 0;
 }
 
 function boundsUnder(pos: Float32Array, m: Matrix4) {

@@ -46,6 +46,18 @@ describe("slicing contract", () => {
     expect(errors(request([at(asset, [110, 110, 140], [0, 0, 0], 14)]))).toEqual(["outside_plate", "too_tall"]);
   });
 
+  it("places on offset beds in the printer's own coordinates, and keeps the skirt or brim on the bed", () => {
+    const asset = cube();
+    // A CR-10 V3–style bed: the printable rectangle runs from 5, 5 to 305, 305.
+    const offset = { ...SV06_SLICING, bedX: 300, bedY: 300, bedMin: [5, 5] as [number, number] };
+    const req = (o: SliceRequest["objects"][number], over = {}) => ({ ...request([o], over), printer: offset });
+    expect(errors(req(at(asset, [155, 155, 10])))).toEqual([]);
+    expect(errors(req(at(asset, [12, 155, 10]), { adhesion: "none" }))).toEqual(["outside_plate"]); // 2–22: left of x 5
+    // Fully on the bed, but a 10 mm skirt (5 mm away, 3 loops) would print past the edge.
+    expect(errors(req(at(asset, [20, 155, 10]), { adhesion: "skirt", skirtDistance: 5, skirtLoops: 3 }))).toEqual(["adhesion_outside"]);
+    expect(errors(req(at(asset, [20, 155, 10]), { adhesion: "none" }))).toEqual([]);
+  });
+
   it("needs cross-origin isolation for OrcaWasm, and refuses unsupported option values", () => {
     const o = at(cube(), [110, 110, 10]);
     expect(errors(request([o]), false)).toEqual(["cross_origin_isolation"]);

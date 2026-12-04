@@ -66,6 +66,12 @@ export interface VariantSafety {
   relativeE: boolean;
   /** Start G-code hands homing and heating to a firmware macro (Klipper START_PRINT etc.). */
   startMacro: string | null;
+  /**
+   * Highest literal temperatures the machine's own templates set (e.g. Snapmaker heats to 250 °C
+   * to clean the nozzle): within the absolute ceilings they count as the machine's capability.
+   */
+  templateNozzleC?: number;
+  templateBedC?: number;
 }
 
 /**
@@ -106,7 +112,7 @@ export interface CatalogVariantDetail {
   displayName: string;
   model: string;
   nozzle: number;
-  /** Printable area in G-code coordinates. Only rectangles at origin 0,0 are imported. */
+  /** Printable rectangle in G-code coordinates (any origin: front-left, centre or offset). */
   bed: Rect;
   maxZ: number;
   /** Regions where the printer must not print (clips, sensors), as polygons in G-code mm. */

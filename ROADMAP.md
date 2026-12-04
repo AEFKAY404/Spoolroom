@@ -72,7 +72,33 @@ Releases are listed in [CHANGELOG.md](CHANGELOG.md).
       replacing choices, engine-accurate wall and shell values, a simpler inspector
       (docs/SLICER_CONTROLS.md).
 
-## Next
+### Unified Studio (v1.5)
+
+- [x] One editor for models and G-code with automatic file recognition, a Prepare / Preview
+      workflow, and a public landing page.
+
+## Next (in order, one release each)
+
+- **v1.6 — Extended printer compatibility** (in progress): offset printable areas, excluded
+  areas written as several rings, machine-template temperatures within the absolute ceilings,
+  skirt and brim kept on the bed, only nozzle-compatible processes offered.
+  Deferred, with reasons in [docs/PRINTER_COMPATIBILITY.md](docs/PRINTER_COMPATIBILITY.md):
+  centre-origin beds (the engine bridge places objects only at positive coordinates — an
+  engine change), multiple extruders, Bambu Lab job packaging, RepRapFirmware, and machines
+  whose start G-code relies on undocumented commands.
+- **v1.7 — Custom printers and OrcaSlicer preset import:** a Custom printer in the selector,
+  importing machine / filament / process JSON with inheritance resolved against the pinned
+  catalog, local versioned storage, a portable Spoolroom profile format.
+- **v1.8 — Model preparation:** overhang display, geometric auto-orientation (with preview and
+  Undo), mesh health analysis and conservative repairs, printability notes — deterministic
+  algorithms in local workers.
+- **v1.9 — Discoverability:** SEO foundation, a public printer directory generated from the
+  catalog (/printers), deep links into Studio with a validated printer, landing-page refinements,
+  feedback through GitHub Issues.
+
+AI features are deferred until these are mature.
+
+## Also next
 
 - **Physical validation** of the Sovol SV06 + PLA profile (first-layer patch, 20 mm cube),
   then further materials one at a time ([docs/PRINTER_VALIDATION.md](docs/PRINTER_VALIDATION.md)).

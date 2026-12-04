@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { FEATURES } from "@/lib/toolpath/features";
 import type { Bounds3, LayerInfo, SegmentChunk } from "@/lib/toolpath/types";
-import type { PrinterProfile } from "@/lib/printers/profile";
+import { type PrinterProfile, printableArea } from "@/lib/printers/profile";
 import { ensureContrast } from "@/lib/color";
 import { BuildVolume, THEMES } from "./build-volume";
 import { CameraController, type NavTool, type ViewPreset } from "./camera";
@@ -495,9 +495,8 @@ export class StudioEngine {
   private bedBox(): THREE.Box3 | null {
     const p = this.profile;
     if (!p) return new THREE.Box3(new THREE.Vector3(0, 0, -220), new THREE.Vector3(220, 60, 0));
-    const x0 = p.origin === "center" ? -p.bedX / 2 : 0;
-    const y0 = p.origin === "center" ? -p.bedY / 2 : 0;
-    return new THREE.Box3(new THREE.Vector3(x0, 0, -(y0 + p.bedY)), new THREE.Vector3(x0 + p.bedX, Math.min(p.maxZ, 60), -y0));
+    const a = printableArea(p);
+    return new THREE.Box3(new THREE.Vector3(a.minX, 0, -a.maxY), new THREE.Vector3(a.maxX, Math.min(p.maxZ, 60), -a.minY));
   }
 
   // ---- playback ----------------------------------------------------------------------

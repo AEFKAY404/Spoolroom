@@ -15,6 +15,12 @@ export interface PrinterProfile {
   maxZ: number;
   /** Where G-code X0 Y0 sits on the bed. */
   origin: BedOrigin;
+  /**
+   * The printable rectangle's front-left corner in G-code coordinates, when it isn't simply
+   * 0, 0 or the centre (catalog beds such as Flashforge's −110, −110 or a CR-10 V3's 5, 5).
+   * Wins over `origin`. Every consumer goes through printableArea().
+   */
+  bedMin?: [number, number];
   nozzleMm: number;
   /** Regions where the printer must not print (clips, sensors), as polygons in G-code mm. */
   excluded?: [number, number][][];
@@ -58,7 +64,8 @@ export function profileFromRow(row: PrinterRow): PrinterProfile {
 }
 
 /** Printable area in G-code coordinates. */
-export function printableArea(p: PrinterProfile) {
+export function printableArea(p: Pick<PrinterProfile, "bedX" | "bedY" | "maxZ" | "origin" | "bedMin">) {
+  if (p.bedMin) return { minX: p.bedMin[0], maxX: p.bedMin[0] + p.bedX, minY: p.bedMin[1], maxY: p.bedMin[1] + p.bedY, maxZ: p.maxZ };
   return p.origin === "center"
     ? { minX: -p.bedX / 2, maxX: p.bedX / 2, minY: -p.bedY / 2, maxY: p.bedY / 2, maxZ: p.maxZ }
     : { minX: 0, maxX: p.bedX, minY: 0, maxY: p.bedY, maxZ: p.maxZ };

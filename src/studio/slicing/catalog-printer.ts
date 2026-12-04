@@ -92,16 +92,18 @@ export interface CatalogChoice {
   setMaterial: (m: CatalogMaterial) => void;
 }
 
-/** The plate for a catalog entry: G-code origin at the front-left corner, as every imported bed is. */
+/** The plate for a catalog entry, in the printer's own G-code coordinates (printableArea). */
 export function plateFor(entry: CatalogEntry, detail: CatalogVariantDetail | null): PrinterProfile {
+  const b = detail?.bed;
   return {
     id: `catalog:${entry.id}`,
     name: entry.displayName,
     model: entry.model,
-    bedX: detail ? detail.bed.x1 : entry.volume[0],
-    bedY: detail ? detail.bed.y1 : entry.volume[1],
+    bedX: b ? b.x1 - b.x0 : entry.volume[0],
+    bedY: b ? b.y1 - b.y0 : entry.volume[1],
     maxZ: entry.volume[2],
     origin: "front_left",
+    ...(b && (b.x0 !== 0 || b.y0 !== 0) ? { bedMin: [b.x0, b.y0] as [number, number] } : {}),
     nozzleMm: entry.nozzle,
     excluded: detail?.excluded ?? [],
   };

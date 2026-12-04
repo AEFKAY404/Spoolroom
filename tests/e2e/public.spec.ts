@@ -16,6 +16,8 @@ import { type Page, type Request, devices, expect, test } from "@playwright/test
 import pg from "pg";
 import { openPrintSettings, showLayers } from "./helpers";
 
+/** The landing page reads its counts from the pinned catalog; so does this check. */
+const PIN_COUNTS = (JSON.parse(readFileSync("profiles/catalog/index.json", "utf8")) as { counts: { experimentalModels: number; experimentalVariants: number } }).counts;
 const ENGINE = existsSync(join(process.cwd(), "public/engines/orcawasm/2.4.2-patch29/slicer-mt.wasm"));
 const env = Object.fromEntries(
   (existsSync(".env.local") ? readFileSync(".env.local", "utf8") : "").split("\n").map((l) => l.match(/^([A-Z_]+)=(.*)$/)).filter(Boolean).map((m) => [m![1], m![2].trim()]),
@@ -81,8 +83,8 @@ test.describe("public Studio, anonymous", () => {
     expect(page.url()).toMatch(/\/$/); // no redirect to sign in
     // The landing page: the catalog's real counts; nothing of Studio is started.
     await expect(page.getByTestId("landing")).toBeVisible();
-    await expect(page.getByTestId("landing-counts")).toContainText("219");
-    await expect(page.getByTestId("landing-counts")).toContainText("519");
+    await expect(page.getByTestId("landing-counts")).toContainText(String(PIN_COUNTS.experimentalModels));
+    await expect(page.getByTestId("landing-counts")).toContainText(String(PIN_COUNTS.experimentalVariants));
     expect(net.all.filter((r) => /\/engines\/|\/profiles\/|worker/.test(r.url()))).toEqual([]);
     await page.getByTestId("landing-launch").click();
     await expect(page).toHaveURL(/\/slice$/);

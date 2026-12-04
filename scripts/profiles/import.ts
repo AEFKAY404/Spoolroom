@@ -20,7 +20,7 @@ import { join } from "node:path";
 import { REGISTRY_UPSTREAM } from "../../src/lib/printers/registry/upstream";
 import { CATALOG_MATERIALS, type CatalogMaterial } from "../../src/lib/printers/registry/types";
 import { compatible } from "./lib/compat";
-import { bedTypeOf, BED_TEMP_KEY, firmwareOf, num, points, rectOf, slug, TEMPLATE_KEYS, templateFacts, text } from "./lib/classify";
+import { bedTypeOf, BED_TEMP_KEY, firmwareOf, num, points, rectOf, rings, slug, TEMPLATE_KEYS, templateFacts, text } from "./lib/classify";
 import { get, LIBRARY, loadUpstream, resolve, sha256, type Json, type Upstream, type UpstreamFile } from "./lib/upstream";
 
 export const OUT_DIR = "profiles/catalog";
@@ -77,6 +77,8 @@ export interface ImportedVariant {
     bedType: string;
     relativeE: boolean;
     startMacro: string | null;
+    templateNozzleC?: number;
+    templateBedC?: number;
   };
   popular: boolean;
   candidate: boolean;
@@ -176,16 +178,31 @@ export function importTree(up: Upstream): ImportResult {
       if (text(m.printer_technology || "FFF") !== "FFF") reasons.push("Not an FFF printer.");
       if (!area) reasons.push("The printable area in the profile isn't a valid list of points.");
       else if (!rect) reasons.push("The printable area isn't a rectangle (round or irregular beds aren't supported yet).");
-      else if (rect.x0 !== 0 || rect.y0 !== 0) reasons.push(`The printable area starts at ${rect.x0}, ${rect.y0} instead of 0, 0; the slicing engine's plate placement assumes 0, 0.`);
+      // Offset beds are fine (objects and G-code use the printer's own coordinates), but the engine
+      // bridge only accepts objects at positive coordinates (OrcaWasm bridge/slicer.cpp,
+      // validate_project_model_footprints: bed = 0…max of the printable area). Centre-origin
+      // beds need an engine change (docs/PRINTER_COMPATIBILITY.md).
+      if (rect && (rect.x0 < 0 || rect.y0 < 0)) reasons.push(`The printable area starts at ${rect.x0}, ${rect.y0} (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change.`);
       if (!(maxZ > 0)) reasons.push("No valid build height in the profile.");
       const ex = (Array.isArray(m.bed_exclude_area) || typeof m.bed_exclude_area === "string" ? points(m.bed_exclude_area) : []) ?? null;
       if (ex === null) reasons.push("The excluded bed area in the profile isn't a valid list of points.");
-      let excluded: [number, number][][] = ex && ex.length >= 3 && ex.some(([x, y]) => x !== 0 || y !== 0) ? [ex] : [];
-      // A shape that isn't a simple polygon (several areas written as one list) is replaced by the
-      // box around it — never smaller than upstream's area. If that box takes a large part of the
-      // bed, the profile's intent can't be read safely and the printer isn't offered.
-      if (excluded.length && !simplePolygon(ex!)) {
-        const xs = ex!.map((q) => q[0]), ys = ex!.map((q) => q[1]);
+      // Excluded areas may be several closed rings in one list (side strips, or a frame written as
+      // the whole bed followed by the printable inside). Spoolroom's reading is never more
+      // permissive than upstream's: the engine still gets upstream's own list unchanged.
+      let excluded: [number, number][][] = [];
+      let bed = rect;
+      const parts = ex && ex.some(([x, y]) => x !== 0 || y !== 0) ? rings(ex) : [];
+      const isBed = (r: [number, number][]) => { const q = rectOf(r); return !!q && !!rect && q.x0 <= rect.x0 && q.y0 <= rect.y0 && q.x1 >= rect.x1 && q.y1 >= rect.y1; };
+      if (parts.length === 2 && rect && isBed(parts[0]) && rectOf(parts[1])) {
+        // A frame: everything but the inner rectangle is excluded, so that rectangle is the printable area.
+        bed = rectOf(parts[1]);
+      } else if (parts.length && parts.every((r) => simplePolygon(r))) {
+        excluded = parts;
+      } else if (parts.length) {
+        // Not readable as simple shapes: replaced by the box around them — never smaller than
+        // upstream's area. If that box takes a large part of the bed, the printer isn't offered.
+        const all = parts.flat();
+        const xs = all.map((q) => q[0]), ys = all.map((q) => q[1]);
         const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
         const bedArea = rect ? (rect.x1 - rect.x0) * (rect.y1 - rect.y0) : 0;
         if (!bedArea || (x1 - x0) * (y1 - y0) > 0.25 * bedArea) reasons.push("The excluded bed area in the profile isn't a simple shape Spoolroom can check against.");
@@ -197,6 +214,7 @@ export function importTree(up: Upstream): ImportResult {
 
       // Processes (same vendor) compatible with this machine.
       const procIds: string[] = [];
+      let unfit = 0;
       for (const pf of vendorProcesses) {
         const p = resolved.get(pf.path)!;
         const v = compatible(p.merged, mf.name, m);
@@ -206,6 +224,10 @@ export function importTree(up: Upstream): ImportResult {
         }
         const lh = layerOf(pf.name, p.merged);
         if (!(lh > 0)) continue;
+        // Only processes this nozzle can print: layer and first layer at most 80 % of the nozzle
+        // (the rule Studio applies to every slice, src/lib/slicing/settings/validate.ts).
+        const first = num(p.merged.initial_layer_print_height) || lh;
+        if (lh > 0.8 * num(nozzles[0]) + 1e-9 || first > 0.8 * num(nozzles[0]) + 1e-9) { unfit++; continue; }
         const id = `${slug(vendor)}/${slug(pf.name)}`;
         processes[id] ??= { id, name: pf.name, label: processLabel(pf.name), layerHeight: lh, path: pf.path, chain: chainOf(p) };
         procIds.push(id);
@@ -213,7 +235,7 @@ export function importTree(up: Upstream): ImportResult {
       procIds.sort((a, b) => processes[a].layerHeight - processes[b].layerHeight || (processes[a].name < processes[b].name ? -1 : 1));
       const dp = text(m.default_print_profile).trim();
       const defaultProcess = procIds.find((id) => processes[id].name === dp) ?? procIds.slice().sort((a, b) => Math.abs(processes[a].layerHeight - 0.5 * num(nozzles[0])) - Math.abs(processes[b].layerHeight - 0.5 * num(nozzles[0])))[0] ?? null;
-      if (!procIds.length) reasons.push("No print (process) profile upstream is compatible with it.");
+      if (!procIds.length) reasons.push(unfit ? `No upstream print profile fits the ${num(nozzles[0])} mm nozzle: every one has a layer or first layer above 80 % of it.` : "No print (process) profile upstream is compatible with it.");
 
       // Filaments: the machine's own default first, then the vendor's tuned generics, then (for
       // PLA, PETG and TPU only) the shared library's generic.
@@ -270,7 +292,7 @@ export function importTree(up: Upstream): ImportResult {
       const plaDiameter = materials.PLA ? filaments[materials.PLA].diameter : NaN;
       variants.push({
         id, name: mf.name, vendor, vendorName: VENDOR_NAMES[vendor] ?? vendor, model, modelId: slug(model), path: mf.path,
-        nozzle: num(nozzles[0]), bed: rect, maxZ, excluded, flavor, extruders,
+        nozzle: num(nozzles[0]), bed, maxZ, excluded, flavor, extruders,
         filamentDiameter: Number.isFinite(plaDiameter) ? plaDiameter : 1.75,
         chain: reasons.length ? chain.map((f) => f.sha256) : chainOf({ chain }),
         processes: reasons.length ? [] : procIds, defaultProcess: reasons.length ? null : defaultProcess,
@@ -283,6 +305,8 @@ export function importTree(up: Upstream): ImportResult {
           bedType: bedTypeOf(m),
           relativeE: m.use_relative_e_distances === undefined ? true : ["1", "true"].includes(text(m.use_relative_e_distances).trim().toLowerCase()),
           startMacro: t.startMacro,
+          ...(t.nozzleC ? { templateNozzleC: t.nozzleC } : {}),
+          ...(t.bedC ? { templateBedC: t.bedC } : {}),
         },
         popular: POPULAR_MODELS.includes(model) || (modelFile ? POPULAR_MODELS.includes(modelFile.name) : false),
         candidate: reasons.length === 0,
