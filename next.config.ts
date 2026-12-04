@@ -1,6 +1,7 @@
 import { execSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import type { NextConfig } from "next";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 
 const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
 /** The exact commit this build is made from: shown on /open-source so users can get its source. */
@@ -93,4 +94,10 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+/**
+ * Design prototypes (src/app/lab/**, files named `page.dev.tsx`) are pages only on the
+ * development server: a production build has no such route and ships none of their code.
+ */
+export default function config(phase: string): NextConfig {
+  return phase === PHASE_DEVELOPMENT_SERVER ? { ...nextConfig, pageExtensions: ["dev.tsx", "tsx", "ts", "jsx", "js"] } : nextConfig;
+}

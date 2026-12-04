@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { expect, test } from "@playwright/test";
 import { ORCAWASM } from "../../src/lib/slicing/engines/orcawasm/manifest";
-import { addSpool, gotoStudio, signup } from "./helpers";
+import { addSpool, gotoStudio, openPrintSettings, signup } from "./helpers";
 
 test.skip(process.env.E2E_EXPECT_SLICING !== "off", "runs against engine-free builds only");
 
@@ -38,7 +38,7 @@ test("engine-free build: Prepare and Preview work, slicing is unavailable, no en
   await gotoStudio(page, "/studio?mode=prepare");
   await page.getByTestId("model-file-input").setInputFiles("tests/fixtures/models/cube20-binary.stl");
   await expect.poll(() => page.evaluate(() => (window as unknown as W).__spoolroomPrepare?.getSnapshot().meshes.length ?? 0), { timeout: 60_000 }).toBe(1);
-  await page.getByTestId("prep-tab-print").click();
+  await openPrintSettings(page);
   await expect(page.getByTestId("print-settings")).toContainText("Sovol SV06");
   await page.getByTestId("set-infillDensity").fill("20");
   await page.getByTestId("set-infillDensity").press("Enter");
@@ -46,11 +46,11 @@ test("engine-free build: Prepare and Preview work, slicing is unavailable, no en
 
   // Slicing: clearly unavailable, one concise message, nothing pretending otherwise.
   await expect(page.getByTestId("slice-readiness")).toContainText("Local slicing is coming soon.");
-  await expect(page.getByTestId("slice-plate-panel")).toBeDisabled();
   await expect(page.getByTestId("slice-plate")).toBeDisabled();
   await expect(page.getByTestId("validation-prints")).toHaveCount(0);
   await expect(page.getByText("Prepare the slicing engine now")).toHaveCount(0);
   await expect(page.getByTestId("print-settings")).not.toContainText("Experimental");
+  await expect(page.getByTestId("studio")).not.toContainText("Experimental");
 
   // No engine traffic of any kind, no service worker, no caches.
   expect(engineRequests).toEqual([]);

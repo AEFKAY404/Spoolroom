@@ -326,12 +326,12 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
   const headerActions: ReactNode = (
     <>
       <button type="button" onClick={() => importInput.current?.click()} className="flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-[12.5px] font-medium hover:bg-surface-2" aria-label="Import model">
-        <FileUp size={15} /> <span className="hidden sm:inline">Import</span>
+        <FileUp size={15} /> <span className="hidden min-[640px]:inline min-[1024px]:hidden min-[1180px]:inline">Import</span>
       </button>
       <button type="button" className={ib()} onClick={() => store?.undo()} disabled={!snap.canUndo} aria-label="Undo" title={snap.undoLabel ? `Undo ${snap.undoLabel} (⌘Z)` : "Undo (⌘Z)"}><Undo2 size={16} /></button>
       <button type="button" className={ib()} onClick={() => store?.redo()} disabled={!snap.canRedo} aria-label="Redo" title={snap.redoLabel ? `Redo ${snap.redoLabel} (⇧⌘Z)` : "Redo (⇧⌘Z)"}><Redo2 size={16} /></button>
       <button type="button" onClick={() => exportStl(hasSel ? "selected" : "all")} disabled={!snap.meshes.length} className="flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-[12.5px] font-medium hover:bg-surface-2 disabled:opacity-40" aria-label={hasSel ? "Export selected as STL" : "Export plate as STL"} title="Download the prepared geometry as STL (not printer-ready G-code)" data-testid="export-stl">
-        <Download size={15} /> <span className="hidden sm:inline">{hasSel && sel.length < snap.meshes.length ? "Export selected" : "Export STL"}</span>
+        <Download size={15} /> <span className="hidden min-[640px]:inline min-[1024px]:hidden min-[1440px]:inline">{hasSel && sel.length < snap.meshes.length ? "Export selected" : "Export STL"}</span>
       </button>
       <input ref={importInput} type="file" multiple accept=".stl,.obj,.3mf,model/stl,model/obj,model/3mf" className="sr-only" data-testid="model-file-input" aria-label="Choose 3D model files"
         onChange={(e) => {
@@ -636,7 +636,7 @@ function PrepareInspector(p: {
       )}
 
       {sel.length === 0 && (
-        <Section title="Printer">
+        <Section title="Build plate">
           <p className="text-[13px] font-medium">{p.printer.name}</p>
           <p className="num mt-0.5 text-[12.5px] text-muted">{p.printer.bedX} × {p.printer.bedY} × {p.printer.maxZ} mm · {p.printer.nozzleMm} mm nozzle · origin {p.printer.origin === "center" ? "centre" : "front-left"}</p>
           <p className="mt-2 text-[12.5px] text-muted">Click a model to select it, Shift-click to add more. Shortcuts: V M R S F D A U, Del, ⌘A, ⌘D, ⌘Z, ⇧⌘Z.</p>

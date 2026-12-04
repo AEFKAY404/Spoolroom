@@ -67,6 +67,14 @@ const subscribeWide = (cb: () => void) => {
   return () => m.removeEventListener("change", cb);
 };
 const useWide = () => useSyncExternalStore(subscribeWide, () => matchMedia(WIDE).matches, () => true);
+/** From 1280 px the inspector starts open; on smaller laptops it starts collapsed so the canvas keeps its width. */
+const ROOMY = "(min-width: 1280px)";
+const subscribeRoomy = (cb: () => void) => {
+  const m = matchMedia(ROOMY);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+const useRoomy = () => useSyncExternalStore(subscribeRoomy, () => matchMedia(ROOMY).matches, () => true);
 
 const ordinal = (n: number) => (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
 const isDark = () => typeof document !== "undefined" && document.documentElement.dataset.theme === "dark";
@@ -120,7 +128,9 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   const [toggles, setToggles] = useState({ grid: true, volume: true, travel: false, bounds: false, ortho: false });
   const [tool, setTool] = useState<NavTool>("orbit");
   const [pick, setPick] = useState<PickInfo | null>(null);
-  const [inspector, setInspector] = useState(true);
+  const roomy = useRoomy();
+  const [inspectorPref, setInspector] = useState<boolean | null>(null);
+  const inspector = inspectorPref ?? roomy;
   const [sheet, setSheet] = useState(false);
   const [immersive, setImmersive] = useState(false);
   const [stats, setStats] = useState<EngineStats | null>(null);
@@ -482,7 +492,10 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   // Print configuration + local slicing (Prepare). Generated G-code opens in Preview, from memory.
   const slicing = useSlicing({
     store: prep.store, snap: prep.snap, printer, spool, spools, setSpoolId, budget, active: prepare, initialSlice,
-    catalog: catalog.selection, onChangePrinter: caps.printerCatalog ? openSelector : undefined,
+    catalog: catalog.selection, wide,
+    machine: caps.printerCatalog
+      ? { catalog: { index: catalog.index, recent: catalog.prefs.recent, siblings: catalog.siblings, currentId: catalog.currentId, choose: catalog.choose, snapshot: catalog.snapshot, restore: catalog.restore, openIndex: catalog.openIndex, openSelector } }
+      : { household: { printers, id: printerId, choose: setPrinterId } },
     previewFile: file, previewAnalysis: tp.result?.analysis ?? null, previewSummary: tp.result?.summary ?? null,
     onGenerated: (f) => {
       openFile(f);
@@ -494,8 +507,16 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
       register(status, sliceConfig);
     } : undefined,
   });
+  // Desktop: print settings live in the toolbar capsule and its panel; the inspector holds the
+  // plate (objects, transform, display) plus printer and slicing status. The phone/tablet sheet
+  // keeps a Plate / Print settings switch.
   const [prepTab, setPrepTab] = useState<"plate" | "print">(initialSlice ? "print" : "plate");
-  const prepInspector = (
+  const prepInspector = wide ? (
+    <>
+      {prep.inspector}
+      {slicing.plateSection}
+    </>
+  ) : (
     <>
       <div className="flex gap-0.5 border-b border-line px-3 py-2" role="tablist" aria-label="Prepare panels">
         {([["plate", "Plate"], ["print", "Print settings"]] as const).map(([id, label]) => (
@@ -503,7 +524,7 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
             className={cn("rounded-md px-2.5 py-1 text-[12px] font-medium", prepTab === id ? "bg-ink text-bg" : "text-muted hover:text-ink")}>{label}</button>
         ))}
       </div>
-      {prepTab === "plate" ? prep.inspector : slicing.settingsPanel}
+      {prepTab === "plate" ? prep.inspector : <>{slicing.mobileSettings}{slicing.plateSection}</>}
     </>
   );
   const back = () => {
@@ -520,6 +541,9 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   const loading = tp.phase === "loading";
   const pct = tp.progress.total ? Math.min(100, (tp.progress.bytes / tp.progress.total) * 100) : 0;
   const detailedBlocked = !!budget && quality === "detailed" && (stats?.extrudeSegments ?? summary?.extrudeSegments ?? 0) > budget.detailedBudget;
+
+  // The configuration capsule: in Prepare, and in Preview while it shows the generated G-code.
+  const showCapsule = wide && (prepare || slicing.showingGenerated);
 
   // ---- render --------------------------------------------------------------------------
   const iconBtn = (active = false) =>
@@ -602,16 +626,16 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   return (
     <div ref={rootRef} className={cn("flex flex-col overflow-hidden overscroll-none bg-bg text-ink", caps.embedded ? "relative h-full" : "fixed inset-0")} data-testid="studio" data-phase={tp.phase} data-mode={mode} data-context={caps.household ? "household" : "guest"}>
       {/* Top toolbar */}
-      <header className={cn("z-20 flex h-12 shrink-0 items-center gap-2 border-b border-line bg-surface/90 px-2 pt-[env(safe-area-inset-top)] backdrop-blur-md sm:px-3", immersive && "hidden")} style={{ height: "calc(3rem + env(safe-area-inset-top))" }}>
+      <header className={cn("relative z-30 flex h-12 shrink-0 items-center gap-2 border-b border-line bg-surface/90 px-2 pt-[env(safe-area-inset-top)] backdrop-blur-md sm:px-3", immersive && "hidden")} style={{ height: "calc(3rem + env(safe-area-inset-top))" }}>
         {caps.household && <>
-        <Link href={from === "analyze" ? "/register" : "/dashboard"} onClick={(e) => {
+        <Link href={from === "analyze" ? "/register" : "/dashboard"} aria-label={from === "analyze" ? "Back to Analyze" : "Back to Spoolroom"} onClick={(e) => {
           if (prep.dirty && !window.confirm("Leave Studio? The models on the plate aren't saved anywhere and will be closed.")) {
             e.preventDefault();
             return;
           }
           back();
         }} className="flex h-9 items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-ink-2 hover:bg-surface-2 hover:text-ink">
-          <ArrowLeft size={16} /> <span className="hidden sm:inline">{from === "analyze" ? "Analyze" : "Spoolroom"}</span>
+          <ArrowLeft size={16} /> <span className="hidden min-[640px]:inline min-[1024px]:hidden min-[1440px]:inline">{from === "analyze" ? "Analyze" : "Spoolroom"}</span>
         </Link>
         <div className="mx-1 hidden h-5 w-px bg-line sm:block" />
         </>}
@@ -619,17 +643,22 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
           {WORKSPACE_MODES.filter((m) => caps.household || caps.modes.includes(m.id as "prepare" | "preview")).map((m) => m.available
             ? <button key={m.id} type="button" role="tab" aria-selected={mode === m.id} title={m.note} onClick={() => setMode(m.id as "prepare" | "preview")}
                 className={cn("rounded-md px-2 py-1 text-[12px] font-medium sm:px-2.5", mode === m.id ? "bg-surface shadow-sm" : "text-muted hover:text-ink")}>{m.label}</button>
-            : <span key={m.id} role="tab" aria-selected="false" aria-disabled="true" title={m.note} className="hidden cursor-not-allowed rounded-md px-2.5 py-1 text-[12px] text-faint md:inline">{m.label}</span>)}
+            : <span key={m.id} role="tab" aria-selected="false" aria-disabled="true" title={m.note} className="hidden cursor-not-allowed rounded-md px-2.5 py-1 text-[12px] text-faint min-[1440px]:inline">{m.label}</span>)}
         </div>}
-        <p className="min-w-0 flex-1 truncate px-1 font-mono text-[12px] text-muted" title={prepare ? undefined : file?.name}>{prepare ? (prep.snap.meshes.length ? `Plate · ${prep.snap.meshes.length} object${prep.snap.meshes.length === 1 ? "" : "s"}` : "New plate") : file ? file.name : caps.household ? "Studio" : ""}</p>
-        {caps.printerCatalog
+        {/* The plate name gives way first (prototype: shown from 1560 px in Prepare). */}
+        <p className={cn("min-w-0 truncate px-1 font-mono text-[12px] text-muted", showCapsule ? "hidden shrink min-[1560px]:block min-[1560px]:max-w-[14rem]" : "flex-1")} title={prepare ? undefined : file?.name}>{prepare ? (prep.snap.meshes.length ? `Plate · ${prep.snap.meshes.length} object${prep.snap.meshes.length === 1 ? "" : "s"}` : "New plate") : file ? file.name : caps.household ? "Studio" : ""}</p>
+        {/* A size container: the capsule's labels give way to the room it actually has (household
+            toolbars carry more items than the public one). */}
+        {showCapsule && <div className="@container flex min-w-0 flex-1 justify-center">{slicing.configControl(!prepare)}</div>}
+        {(!wide || !showCapsule) && (caps.printerCatalog
           ? <button type="button" onClick={openSelector} className="flex h-8 max-w-52 min-w-0 items-center gap-1.5 rounded-lg border border-line bg-surface px-2 text-[12.5px] hover:bg-surface-2" aria-label={`Printer: ${printer.name}. Change printer`} data-testid="printer-button">
               <Printer size={14} className="shrink-0 text-muted" aria-hidden /><span className="hidden truncate sm:inline">{printer.name}</span><span className="num hidden shrink-0 text-muted lg:inline">· {printer.nozzleMm}</span>
             </button>
           : <select aria-label="Printer" value={printerId} onChange={(e) => setPrinterId(e.target.value)} className="hidden h-8 max-w-44 truncate rounded-lg border border-line bg-surface px-2 text-[12.5px] md:block">
           {printers.length ? printers.map((p) => <option key={p.id ?? p.name} value={p.id ?? "default"}>{p.name} · {p.bedX}×{p.bedY}×{p.maxZ}</option>) : <option value="default">{SOVOL_SV06.name} (default)</option>}
-        </select>}
-        {caps.printerCatalog && <PrinterSelector open={selectorOpen} onClose={() => setSelectorOpen(false)} index={catalog.index} error={catalog.indexError} selected={catalog.selection?.entry.id ?? (catalog.prefs.selected ? null : "sovol-sv06-0.4-nozzle")} recent={catalog.prefs.recent} onChoose={catalog.choose} />}
+        </select>)}
+        {wide && !showCapsule && !prepare && file && <span className="flex-1" />}
+        {caps.printerCatalog && <PrinterSelector open={selectorOpen} onClose={() => setSelectorOpen(false)} index={catalog.index} error={catalog.indexError} selected={catalog.currentId} recent={catalog.prefs.recent} onChoose={slicing.choosePrinter} />}
         {prepare && prep.headerActions}
         {prepare && slicing.sliceButton}
         {!prepare && wide && <div className="flex items-center rounded-lg border border-line bg-sunken p-0.5" role="radiogroup" aria-label="Colour by">
@@ -702,6 +731,8 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
 
           {prepare && !glError && prep.overlays}
           {slicing.overlay}
+          {prepare && slicing.toast}
+          {slicing.floating}
           {prepare && !glError && wide && prep.toolbar}
           {!prepare && !file && !glError && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">

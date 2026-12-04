@@ -64,7 +64,9 @@ Spoolroom keeps one shared, exact answer:
   - **OrcaSlicer 2.4.2 via OrcaWasm**, with OrcaSlicer's own printer profiles: the public
     slicer offers 519 printer + nozzle combinations (219 models from 38 manufacturers) that
     passed real test slices ([docs/PRINTER_COMPATIBILITY.md](docs/PRINTER_COMPATIBILITY.md));
-  - Basic and Advanced print settings, with presets for PLA, PLA+, PETG, TPU, ABS and ASA;
+  - a toolbar summary of the settings that matter, a short Recommended panel and every
+    engine setting in Custom ([docs/SLICER_CONTROLS.md](docs/SLICER_CONTROLS.md)), with each
+    printer's own quality and material presets and Undo when a preset replaces your changes;
   - supports, brim, skirt and raft;
   - preview the generated toolpaths, compare slices, download the G-code, and register the
     print against your spool when you choose to.

@@ -58,12 +58,23 @@ async function books() {
   return { jobs: await count("print_jobs"), reservations: await count("filament_reservations"), ledger: await count("filament_ledger"), artifacts: await count("print_artifacts") };
 }
 
+/** Opens the print-settings panel from the toolbar capsule (desktop) in the given view. */
+async function openPrintSettings(page: Page, view: "recommended" | "custom" = "recommended") {
+  const panel = page.getByTestId("print-settings");
+  if (!(await panel.isVisible())) await page.getByTestId("settings-toggle").click();
+  await expect(panel).toBeVisible();
+  if ((await panel.getAttribute("data-view")) !== view) {
+    await page.getByTestId("settings-mode").getByRole("radio", { name: view === "custom" ? "Custom" : "Recommended" }).click();
+    await expect(panel).toHaveAttribute("data-view", view);
+  }
+}
+
 async function plate(page: Page, files: string[]) {
   await page.goto("/studio?mode=prepare");
   await expect.poll(() => page.evaluate(() => crossOriginIsolated)).toBe(true);
   await page.getByTestId("model-file-input").setInputFiles(files.map(model));
   await expect.poll(() => page.evaluate(() => (window as unknown as W).__spoolroomPrepare?.getSnapshot().meshes.length ?? 0), { timeout: 60_000 }).toBe(files.length);
-  await page.getByTestId("prep-tab-print").click();
+  await openPrintSettings(page);
 }
 
 async function sliceAndWait(page: Page) {
@@ -134,7 +145,8 @@ test("H3. open source: deployed commit, source and corresponding-source links re
   await page.goto("/open-source");
   const os = page.getByTestId("open-source");
   await expect(os).toContainText("AGPL-3.0-or-later");
-  await expect(os).toContainText(/1\.2\.\d/);
+  // The deployed version (package.json), which the public source tag must match.
+  await expect(os).toContainText((JSON.parse(readFileSync("package.json", "utf8")) as { version: string }).version);
   const engine = page.getByTestId("open-source-engine");
   await expect(engine).toContainText(ORCAWASM.artifacts.wasm.sha256);
   const hrefs = await page.locator("a[href^='https://github.com/']").evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href));
@@ -197,7 +209,7 @@ test("H5. slice, preview, experimental export (confirmed, exact bytes), re-slice
   expect(dl.suggestedFilename()).toBe("cube20-binary.gcode");
   expect(createHash("sha256").update(readFileSync((await dl.path())!)).digest("hex")).toBe(shown!.sha256);
   await page.getByTestId("back-to-prepare").click();
-  await page.getByTestId("prep-tab-print").click();
+  await openPrintSettings(page);
   await setInfill(page, 30);
   await expect(page.getByTestId("slice-outdated")).toBeVisible();
   await sliceAndWait(page);
@@ -205,8 +217,9 @@ test("H5. slice, preview, experimental export (confirmed, exact bytes), re-slice
   // Cancel a heavy slice (three objects, supports, fine) once the engine itself is working.
   await plate(page, ["cylinder30x40.stl", "tee_overhang.stl", "plate_60x40x3.stl"]);
   await page.getByTestId("quality-fine").click();
-  await page.getByTestId("settings-advanced").click();
-  await page.getByTestId("set-supportEnabled").check();
+  await openPrintSettings(page, "custom");
+  await page.getByTestId("set-supportEnabled").click();
+  await expect(page.getByTestId("set-supportEnabled")).toHaveAttribute("aria-checked", "true");
   await page.getByTestId("set-wallLoops").fill("6");
   await page.getByTestId("set-wallLoops").press("Enter");
   await page.getByTestId("slice-plate").click();
@@ -234,7 +247,6 @@ test("H6. validation export: reviewed stage 2 cube, inspection sheet, acknowledg
   const before = await books();
   const page = await login(browser);
   await page.goto("/studio?mode=prepare");
-  await page.getByTestId("prep-tab-print").click();
   page.once("dialog", (d) => d.accept());
   await page.getByTestId("validation-load-calibration-cube").click();
   await expect.poll(() => page.evaluate(() => (window as unknown as W).__spoolroomPrepare?.getSnapshot().meshes.length ?? 0), { timeout: 60_000 }).toBe(1);
@@ -281,7 +293,9 @@ test("H7. registration: exactly one job + reservation; settings stored and resto
   await page.goto(`/history/${job!.id}`);
   await expect(page.getByTestId("print-settings-record")).toContainText("35%");
   await page.getByTestId("restore-settings").click();
-  await expect(page.getByTestId("settings-restored")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId("settings-toggle")).toBeVisible({ timeout: 60_000 });
+  await openPrintSettings(page);
+  await expect(page.getByTestId("settings-restored")).toBeVisible();
   await expect(page.getByTestId("set-infillDensity")).toHaveValue("35");
   await page.context().close();
 });

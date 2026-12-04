@@ -65,3 +65,17 @@ export async function waitForStudio(page: Page, prepare = false) {
     return !!w.__spoolroomStudio && (!p || !!w.__spoolroomPrepare);
   }, prepare, { timeout: 60_000 });
 }
+
+/**
+ * Opens the print-settings panel from the toolbar capsule (desktop layout) in the given view.
+ * Settings are edited there since v1.4.1; the inspector holds plate, printer and slicing status.
+ */
+export async function openPrintSettings(page: Page, view: "recommended" | "custom" = "recommended") {
+  const panel = page.getByTestId("print-settings");
+  if (!(await panel.isVisible())) await page.getByTestId("settings-toggle").click();
+  await expect(panel).toBeVisible();
+  if ((await panel.getAttribute("data-view")) !== view) {
+    await page.getByTestId("settings-mode").getByRole("radio", { name: view === "custom" ? "Custom" : "Recommended" }).click();
+    await expect(panel).toHaveAttribute("data-view", view);
+  }
+}

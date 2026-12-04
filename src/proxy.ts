@@ -62,6 +62,8 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(to, 308);
   }
   if (isPublicTool(path)) return withCacheRepair(request, path, NextResponse.next());
+  // Design prototypes (src/app/lab): development builds only; the pages 404 in production.
+  if (process.env.NODE_ENV !== "production" && path.startsWith("/lab/")) return NextResponse.next();
   if (!url || !key) {
     if (path === "/setup") return NextResponse.next();
     return NextResponse.redirect(new URL("/setup", request.url));

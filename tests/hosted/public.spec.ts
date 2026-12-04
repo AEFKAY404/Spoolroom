@@ -65,6 +65,13 @@ test("P1. homepage and Analyze G-code, anonymously: real G-code, toolpaths, laye
   expect(net.engineGets()).toEqual([]);
 });
 
+/** Opens the print-settings panel from the toolbar capsule (desktop). */
+async function openPrintSettings(page: Page) {
+  const panel = page.getByTestId("print-settings");
+  if (!(await panel.isVisible())) await page.getByTestId("settings-toggle").click();
+  await expect(panel).toBeVisible();
+}
+
 test("P2. Slice STL anonymously: import, slice on this device, Preview, confirmed experimental download with exact bytes; nothing uploaded", async ({ page }) => {
   test.skip(!ENGINE_ON, "this deployment doesn't serve the engine");
   test.setTimeout(600_000);
@@ -73,8 +80,8 @@ test("P2. Slice STL anonymously: import, slice on this device, Preview, confirme
   await page.waitForFunction(() => !!(window as unknown as W).__spoolroomPrepare);
   await page.getByTestId("model-file-input").setInputFiles(["tests/fixtures/models/realworld/openscad-bracket-binary.stl"]);
   await expect.poll(() => page.evaluate(() => (window as unknown as W).__spoolroomPrepare!.getSnapshot().meshes.length), { timeout: 60_000 }).toBe(1);
-  await expect(page.getByTestId("printer-button")).toContainText("Sovol SV06");
-  await page.getByTestId("prep-tab-print").click();
+  await expect(page.getByTestId("machine-button")).toContainText("Sovol SV06");
+  await openPrintSettings(page);
   await expect(page.getByTestId("print-settings")).toContainText("Sovol SV06");
   await page.getByTestId("slice-plate").click();
   await expect(page.getByTestId("slice-result")).toBeVisible({ timeout: 400_000 });
@@ -98,7 +105,7 @@ test("P2. Slice STL anonymously: import, slice on this device, Preview, confirme
 // upstream presets on the production deployment. Expected bed and firmware come from the
 // committed catalog index (profiles/catalog/index.json), the same data the deployment pins.
 const MULTI = ["creality-k1-0.4-nozzle", "prusa-mk4-0.4-nozzle", "elegoo-neptune-4-pro-0.4-nozzle", "qidi-q1-pro-0.4-nozzle", "creality-ender-3-v3-se-0.4-nozzle"];
-type IndexEntry = { id: string; displayName: string; volume: [number, number, number]; firmware: string; status: string };
+type IndexEntry = { id: string; displayName: string; model: string; volume: [number, number, number]; firmware: string; status: string };
 
 test("P6. Slice STL for printers from several manufacturers: each printer's own profile, plate and firmware; exact bytes; catalog files content-addressed; nothing uploaded", async ({ page }) => {
   test.skip(!ENGINE_ON, "this deployment doesn't serve the engine");
@@ -117,15 +124,16 @@ test("P6. Slice STL for printers from several manufacturers: each printer's own 
   for (const id of MULTI) {
     const e = index.entries.find((x) => x.id === id)!;
     expect(e.status, id).toBe("experimental");
-    await page.getByTestId("printer-button").click();
+    if (await page.getByRole("tab", { name: "Prepare" }).isVisible()) await page.getByRole("tab", { name: "Prepare" }).click();
+    await page.getByTestId("machine-button").click();
+    await page.getByTestId("browse-printers").click();
     const sel = page.getByTestId("printer-selector");
     await expect(sel.getByTestId("printer-row").first()).toBeVisible({ timeout: 60_000 });
     await sel.getByTestId("printer-search").fill(e.displayName);
     await sel.locator(`[data-printer="${id}"]`).click();
     await expect(sel).toHaveCount(0);
-    if (await page.getByRole("tab", { name: "Prepare" }).isVisible()) await page.getByRole("tab", { name: "Prepare" }).click();
-    await page.getByTestId("prep-tab-print").click();
     await expect(page.getByTestId("slicing-printer")).toContainText(e.displayName, { timeout: 60_000 });
+    await expect(page.getByTestId("machine-button")).toContainText(e.model);
     await page.getByTestId("slice-plate").click();
     await expect(page.getByTestId("slice-result")).toBeVisible({ timeout: 400_000 });
     await ready(page);

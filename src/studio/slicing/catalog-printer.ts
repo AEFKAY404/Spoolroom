@@ -19,6 +19,8 @@ import { defaultSettings, SV06_SLICING, type SlicingPrinterProfile } from "@/lib
 import type { MaterialType } from "@/lib/slicing/settings/schema";
 
 export const PRINTER_PREFS_KEY = "spoolroom.printer.v1";
+/** The catalog entry the reviewed SV06 profile stands for: the printer before one is chosen. */
+export const DEFAULT_ENTRY = "sovol-sv06-0.4-nozzle";
 const MAX_RECENT = 6;
 
 export interface PrinterPrefs {
@@ -139,7 +141,11 @@ export function useCatalogPrinter(enabled: boolean) {
     return e && e.status !== "unsupported" ? e : null;
   }, [index, prefs.selected]);
 
-  const choose = useCallback((id: string) => update((p) => ({ ...p, catalog: CATALOG_PIN.version, selected: id, recent: [id, ...p.recent.filter((x) => x !== id)].slice(0, MAX_RECENT) })), [update]);
+  /** Selects a printer; `material` carries the current material over when the printer offers it. */
+  const choose = useCallback((id: string, material?: CatalogMaterial) => update((p) => ({
+    ...p, catalog: CATALOG_PIN.version, selected: id, recent: [id, ...p.recent.filter((x) => x !== id)].slice(0, MAX_RECENT),
+    choices: material ? { ...p.choices, [id]: { ...p.choices[id], material } } : p.choices,
+  })), [update]);
   const clear = useCallback(() => update((p) => ({ ...p, selected: null })), [update]);
 
   // ---- resolve the chosen printer -------------------------------------------------------
@@ -216,9 +222,20 @@ export function useCatalogPrinter(enabled: boolean) {
 
   // Stable identity: the plate is a dependency of the renderer and the plate store.
   const plate = useMemo(() => (entry ? plateFor(entry, d) : null), [entry, d]);
+  // Other nozzles of the selected model (the reviewed SV06 until a printer is chosen).
+  const currentId = entry?.id ?? (prefs.selected ? null : DEFAULT_ENTRY);
+  const siblings = useMemo(() => {
+    const cur = index && currentId ? index.entries.find((x) => x.id === currentId) : null;
+    return cur ? index!.entries.filter((x) => x.modelId === cur.modelId).sort((a, b) => a.nozzle - b.nozzle || a.name.localeCompare(b.name)) : [];
+  }, [index, currentId]);
   return {
     prefs, index, indexError, selection,
     plate,
+    siblings,
+    currentId,
+    /** The whole choice (printer, processes, materials), for Undo. */
+    snapshot: () => prefs,
+    restore: (p: PrinterPrefs) => update(() => p),
     /** The remembered printer is being looked up (don't show the default plate as if chosen). */
     pending: enabled && prefs.selected !== null && !index && !indexError,
     openIndex: () => setWantIndex(true),

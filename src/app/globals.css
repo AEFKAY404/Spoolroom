@@ -211,3 +211,45 @@ body {
 }
 .studio-range::-moz-range-thumb { width: 18px; height: 18px; border-radius: 999px; background: var(--surface); border: 2px solid var(--ink); }
 .studio-range:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+/* Print settings (src/studio/slicing/controls.tsx): popover entrance, section highlight, and a
+   token-coloured range slider whose filled part shows the value. */
+@keyframes pop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes flash {
+  from { background: color-mix(in oklab, var(--accent) 14%, transparent); }
+  to { background: transparent; }
+}
+.settings-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+.settings-range:disabled { opacity: 0.4; cursor: not-allowed; }
+.settings-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--accent) var(--fill, 0%), var(--line-strong) var(--fill, 0%));
+}
+.settings-range::-moz-range-track { height: 4px; border-radius: 999px; background: var(--line-strong); }
+.settings-range::-moz-range-progress { height: 4px; border-radius: 999px; background: var(--accent); }
+.settings-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  margin-top: -6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  border: 3px solid var(--accent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+  transition: transform 100ms ease-out;
+}
+.settings-range::-moz-range-thumb { width: 12px; height: 12px; border-radius: 999px; background: var(--ink); border: 3px solid var(--accent); }
+.settings-range:active::-webkit-slider-thumb { transform: scale(1.12); }
+.settings-range:focus-visible { outline: none; }
+.settings-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--accent-soft), 0 1px 3px rgb(0 0 0 / 0.35); }
+.settings-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(--accent-soft); }

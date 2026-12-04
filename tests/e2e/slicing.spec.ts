@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { expect, test, type Page, type Request } from "@playwright/test";
 import pg from "pg";
-import { addSpool, gotoStudio, waitForStudio } from "./helpers";
+import { addSpool, gotoStudio, openPrintSettings, waitForStudio } from "./helpers";
 import { signup } from "./helpers";
 
 const ENGINE = existsSync(join(process.cwd(), "public/engines/orcawasm/2.4.2-patch29/slicer-mt.wasm"));
@@ -44,7 +44,7 @@ async function plateWith(page: Page, files: string[]) {
   await expect.poll(() => page.evaluate(() => crossOriginIsolated)).toBe(true);
   await page.getByTestId("model-file-input").setInputFiles(files.map(fixture));
   await expect.poll(() => page.evaluate(() => (window as unknown as W).__spoolroomPrepare?.getSnapshot().meshes.length ?? 0), { timeout: 60_000 }).toBe(files.length);
-  await page.getByTestId("prep-tab-print").click();
+  await openPrintSettings(page);
 }
 
 async function sliceAndWait(page: Page) {
@@ -68,7 +68,7 @@ test.describe("local slicing", () => {
     await plateWith(page, ["cube20-binary.stl"]);
     // Basic settings reflect the spool and the SV06 profile.
     await expect(page.getByTestId("print-settings")).toContainText("Sovol SV06");
-    await expect(page.getByTestId("set-layerHeight")).toHaveValue("0.2");
+    await expect(page.getByTestId("set-layerHeight-value")).toHaveText("0.20 mm");
     await page.getByTestId("set-infillDensity").fill("15");
     await page.getByTestId("set-infillDensity").press("Enter");
     await sliceAndWait(page);
@@ -101,7 +101,7 @@ test.describe("local slicing", () => {
 
     // Change a setting: the result goes out of date; slicing again compares the two.
     await page.getByTestId("back-to-prepare").click();
-    await page.getByTestId("prep-tab-print").click();
+    await openPrintSettings(page);
     await page.getByTestId("set-infillDensity").fill("30");
     await page.getByTestId("set-infillDensity").press("Enter");
     await expect(page.getByTestId("slice-outdated")).toBeVisible();
@@ -171,6 +171,7 @@ test.describe("local slicing", () => {
     await expect(page.getByTestId("print-settings-record")).toContainText("30% crosshatch");
     await page.getByTestId("restore-settings").click();
     await waitForStudio(page, true);
+    await openPrintSettings(page);
     await expect(page.getByTestId("settings-restored")).toBeVisible();
     await expect(page.getByTestId("set-infillDensity")).toHaveValue("30");
   });
@@ -199,12 +200,13 @@ test.describe("local slicing", () => {
     const before = await books("Validator Flat");
     await gotoStudio(page, "/studio?mode=prepare");
     await expect.poll(() => page.evaluate(() => crossOriginIsolated)).toBe(true);
-    await page.getByTestId("prep-tab-print").click();
+    await openPrintSettings(page);
     await expect(page.getByTestId("validation-prints")).toContainText("downloads are experimental");
     await page.getByTestId("set-infillDensity").fill("40"); // a customisation the stage must replace
     await page.getByTestId("set-infillDensity").press("Enter");
     await page.getByTestId("validation-load-first-layer").click();
     await expect.poll(() => page.evaluate(() => (window as unknown as W).__spoolroomPrepare?.getSnapshot().meshes.length ?? 0), { timeout: 60_000 }).toBe(1);
+    await openPrintSettings(page);
     await expect(page.getByTestId("set-infillDensity")).not.toHaveValue("40");
     await sliceAndWait(page);
     await expect(page.getByTestId("validation-export")).toContainText("Validation print 1");
@@ -217,7 +219,7 @@ test.describe("local slicing", () => {
     expect(gcode).not.toMatch(/^M50[0-2]\b/m);
     // Changing anything turns it back into an ordinary (experimental) slice.
     await page.getByTestId("back-to-prepare").click();
-    await page.getByTestId("prep-tab-print").click();
+    await openPrintSettings(page);
     await page.getByTestId("set-infillDensity").fill("25");
     await page.getByTestId("set-infillDensity").press("Enter");
     await sliceAndWait(page);
@@ -231,8 +233,9 @@ test.describe("local slicing", () => {
     const before = await books("Canceller Flat");
     await plateWith(page, ["cylinder30x40.stl", "tee_overhang.stl", "plate_60x40x3.stl"]);
     await page.getByTestId("quality-fine").click();
-    await page.getByTestId("settings-advanced").click();
-    await page.getByTestId("set-supportEnabled").check();
+    await openPrintSettings(page, "custom");
+    await page.getByTestId("set-supportEnabled").click();
+    await expect(page.getByTestId("set-supportEnabled")).toHaveAttribute("aria-checked", "true");
     await page.getByTestId("set-wallLoops").fill("6");
     await page.getByTestId("set-wallLoops").press("Enter");
     await page.getByTestId("slice-plate").click();
@@ -244,6 +247,7 @@ test.describe("local slicing", () => {
     await expect(page.getByTestId("studio")).toHaveAttribute("data-mode", "prepare");
     expect(await books("Canceller Flat")).toEqual(before);
 
+    await openPrintSettings(page);
     await page.getByTestId("quality-draft").click();
     await sliceAndWait(page);
     expect(await books("Canceller Flat")).toEqual(before);

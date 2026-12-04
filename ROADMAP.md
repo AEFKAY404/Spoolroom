@@ -65,6 +65,13 @@ Releases are listed in [CHANGELOG.md](CHANGELOG.md).
 - [x] A searchable printer selector in Slice STL, a build plate sized from the printer with
       its excluded areas, and printer-aware G-code checks.
 
+### Refined Studio (v1.4.1)
+
+- [x] The approved slicer-controls design in the shared Studio: configuration capsule, machine
+      popover, Recommended / Custom panel over one settings object, Modified marks, Undo for
+      replacing choices, engine-accurate wall and shell values, a simpler inspector
+      (docs/SLICER_CONTROLS.md).
+
 ## Next
 
 - **Physical validation** of the Sovol SV06 + PLA profile (first-layer patch, 20 mm cube),

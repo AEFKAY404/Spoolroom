@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { type Page, type Request, devices, expect, test } from "@playwright/test";
 import pg from "pg";
+import { openPrintSettings } from "./helpers";
 
 const ENGINE = existsSync(join(process.cwd(), "public/engines/orcawasm/2.4.2-patch29/slicer-mt.wasm"));
 const env = Object.fromEntries(
@@ -135,11 +136,15 @@ test.describe("public Studio, anonymous", () => {
     await expect.poll(() => page.evaluate(() => (window as unknown as W).__spoolroomPrepare!.getSnapshot().meshes.length)).toBe(2);
     await page.getByRole("button", { name: "Arrange" }).first().click();
     // Until another printer is chosen, the reviewed SV06 profile; the catalog isn't loaded yet.
-    await expect(page.getByTestId("printer-button")).toContainText("Sovol SV06");
+    await expect(page.getByTestId("machine-button")).toContainText("Sovol SV06");
     expect(net.all.filter((r) => r.url().includes("/profiles/")).map((r) => r.url()), "no catalog before the selector opens").toEqual([]);
-    await page.getByTestId("prep-tab-print").click();
-    await expect(page.getByTestId("print-settings")).toContainText("Sovol SV06");
+    // The machine popover: printer, nozzle, material, and the guest's filament values.
+    await page.getByTestId("machine-button").click();
     await expect(page.getByTestId("guest-filament")).toContainText("1.75 mm");
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("machine-popover")).toHaveCount(0);
+    await openPrintSettings(page);
+    await expect(page.getByTestId("print-settings")).toContainText("Sovol SV06");
     await page.getByTestId("set-infillDensity").fill("15");
     await page.getByTestId("set-infillDensity").press("Enter");
     // Slice locally.
@@ -182,7 +187,8 @@ test.describe("public Studio, anonymous", () => {
     await page.goto("/slice");
     expect(net.all.filter((r) => r.url().includes("/profiles/"))).toEqual([]);
     await importStl(page);
-    await page.getByTestId("printer-button").click();
+    await page.getByTestId("machine-button").click();
+    await page.getByTestId("browse-printers").click();
     const sel = page.getByTestId("printer-selector");
     await expect(sel).toBeVisible();
     await expect(sel.getByTestId("printer-row").first()).toBeVisible({ timeout: 30_000 });
@@ -198,11 +204,13 @@ test.describe("public Studio, anonymous", () => {
     await sel.getByTestId("filter-nozzle").selectOption("0.4");
     await sel.locator('[data-printer="creality-k1-0.4-nozzle"]').click();
     await expect(sel).toHaveCount(0);
-    await expect(page.getByTestId("printer-button")).toContainText("Creality K1");
-    await page.getByTestId("prep-tab-print").click();
+    await expect(page.getByTestId("machine-button")).toContainText("Creality K1");
     await expect(page.getByTestId("slicing-printer")).toContainText("Creality K1", { timeout: 30_000 });
     await expect(page.getByTestId("slicing-printer")).toContainText("Klipper");
-    await expect(page.getByTestId("slice-process")).toBeEnabled();
+    // Its own quality presets (the upstream processes), not the SV06's.
+    await openPrintSettings(page);
+    await expect(page.getByTestId("quality-seg").getByRole("radio")).toHaveCount(5);
+    await expect(page.getByTestId("summary-quality")).toContainText("Standard");
     // Every catalog file was checked and came from this origin.
     expect(net.all.filter((r) => r.url().includes("/profiles/")).every((r) => /\/profiles\/orca-2\.4\.2\/f\/[0-9a-f]{64}\.json$/.test(r.url()) && r.url().startsWith(new URL(page.url()).origin))).toBe(true);
     await page.getByTestId("slice-plate").click();
@@ -221,8 +229,8 @@ test.describe("public Studio, anonymous", () => {
     expect(text).not.toMatch(/Sovol/);
     // Changing the printer makes the G-code outdated.
     await page.getByRole("tab", { name: "Prepare" }).click();
-    await page.getByTestId("prep-tab-print").click();
-    await page.getByTestId("change-printer").click();
+    await page.getByTestId("machine-button").click();
+    await page.getByTestId("browse-printers").click();
     // The K1's filters are still set (Klipper only): the Marlin Ender-3 Pro is hidden until cleared.
     await page.getByTestId("printer-search").fill("Creality Ender-3 Pro");
     await page.getByTestId("clear-filters").click();

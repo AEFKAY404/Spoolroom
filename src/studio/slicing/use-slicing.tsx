@@ -1,7 +1,7 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { AlertTriangle, CheckCircle2, ChevronDown, CircleSlash, ClipboardCheck, Download, FlaskConical, Loader2, Lock, RotateCcw, Scissors, Search, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, CircleSlash, ClipboardCheck, Download, FlaskConical, Loader2, Lock, Scissors, X, XCircle } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { cn } from "@/components/ui/cn";
 import { estimateMassMg, toStoredAnalysis, type GcodeAnalysis } from "@/lib/gcode";
@@ -12,8 +12,9 @@ import { orcaCapabilities } from "@/lib/slicing/engines/orcawasm/host";
 import { ORCAWASM } from "@/lib/slicing/engines/orcawasm/manifest";
 import { validateGeneratedGcode, type GcodeValidation } from "@/lib/slicing/gcode-validate";
 import { defaultSettings, MATERIAL_PRESETS, matchSlicingPrinter, materialFromName, QUALITY_PRESETS, SV06_SLICING, type QualityPresetId, type SlicingPrinterProfile } from "@/lib/slicing/settings/presets";
-import { FIELDS, SECTIONS, SETTINGS_VERSION, type Field, type MaterialType, type PrintSettings, type SettingId } from "@/lib/slicing/settings/schema";
-import { validateSettings, type SettingIssue } from "@/lib/slicing/settings/validate";
+import { MATERIAL_FIELDS, QUALITY_FIELDS, WIDTH_FIELDS } from "@/lib/slicing/settings/derived";
+import { FIELD_BY_ID, FIELDS, SETTINGS_VERSION, type MaterialType, type PrintSettings, type SettingId } from "@/lib/slicing/settings/schema";
+import { validateSettings } from "@/lib/slicing/settings/validate";
 import { buildSliceConfig, type SliceConfig } from "@/lib/slicing/slice-config";
 import { exportUnlocked, VALIDATION_STAGES, validationFileName, validationStageFor, validationStatus, type ValidationStage } from "@/lib/slicing/validation";
 import { exportDecision, exportFileName, type ExportDecision } from "@/lib/slicing/export";
@@ -21,8 +22,11 @@ import type { ToolpathSummary } from "@/lib/toolpath/types";
 import type { DeviceBudget } from "../budget";
 import { meshBudgetFor } from "../prepare/budget";
 import type { PrepareSnapshot, PrepareStore } from "../prepare/store";
-import type { StudioSpool } from "../ui/inspector";
-import type { CatalogChoice } from "./catalog-printer";
+import type { CatalogEntry, CatalogIndex, CatalogMaterial } from "@/lib/printers/registry/types";
+import { Section as InspectorSection, type StudioSpool } from "../ui/inspector";
+import type { CatalogChoice, PrinterPrefs } from "./catalog-printer";
+import { ConfigControl, MachinePopover, SettingsBody, SettingsPanel } from "./settings-panel";
+import type { Choice, MachineInfo, QualityOption, SectionFocus, SettingsCtl, SettingsView } from "./settings-ctl";
 import { SlicingClient, type EngineState } from "./client";
 import { buildSliceRequest, plateSignature } from "./plate";
 import { checkSlicingSupport, engineInstalled } from "./support";
@@ -114,14 +118,48 @@ const fmtTime = (s: number | null | undefined) => {
 };
 const g1 = (mg: number) => `${(mg / 1000).toFixed(1)} g`;
 
-export function useSlicing({ store, snap, printer, catalog = null, onChangePrinter, spool, spools, setSpoolId, budget, active, initialSlice = null, previewFile, previewAnalysis, previewSummary, onGenerated, onBackToPrepare, onRegister }: {
+/** Plain-language name of an upstream process ("0.08 mm SuperDetail" → "Super detail"). */
+export function processName(label: string) {
+  const n = label.replace(/^[\d.]+\s*mm\s*/i, "").trim() || label;
+  const known: Record<string, string> = { SuperDetail: "Super detail", UltraDetail: "Ultra detail", Ultradetail: "Ultra detail", HighDetail: "High detail", SuperDraft: "Super draft", Superdraft: "Super draft", "High-Speed": "High speed", HSpeed: "High speed", FastDetail: "Fast detail" };
+  return known[n] ?? n;
+}
+
+interface Toast { id: number; text: string; undo?: Snap }
+/** Everything a replacing choice can change: the settings and (public slicer) the printer choice. */
+interface Snap { prefs: Prefs; printer: PrinterPrefs | null }
+
+/** What the machine popover can switch between. */
+export interface MachineChoices {
+  /** Public slicer: the printer catalog. */
+  catalog?: {
+    index: CatalogIndex | null;
+    recent: string[];
+    siblings: CatalogEntry[];
+    currentId: string | null;
+    choose: (id: string, material?: CatalogMaterial) => void;
+    snapshot: () => PrinterPrefs;
+    restore: (p: PrinterPrefs) => void;
+    openIndex: () => void;
+    openSelector: () => void;
+  };
+  /** Household: the printers saved in Spoolroom. */
+  household?: { printers: PrinterProfile[]; id: string; choose: (id: string) => void };
+}
+
+const VIEW_KEY = "spoolroom.settings-view.v1";
+const INITIAL_PREFS: Prefs = { v: 1, quality: "standard", overrides: {}, presets: [] };
+
+export function useSlicing({ store, snap: plateSnap, printer, catalog = null, machine, spool, spools, setSpoolId, budget, active, initialSlice = null, previewFile, previewAnalysis, previewSummary, onGenerated, onBackToPrepare, onRegister, wide = true }: {
   store: PrepareStore | null;
   snap: PrepareSnapshot;
   printer: PrinterProfile;
   /** Public slicer: the printer chosen from the catalog (src/studio/slicing/catalog-printer.ts). */
   catalog?: CatalogChoice | null;
-  /** Opens the printer selector (public slicer). */
-  onChangePrinter?: () => void;
+  /** Printers the machine popover offers (catalog or household). */
+  machine?: MachineChoices;
+  /** Desktop layout (≥ 1024 px): floating panel. Below that the settings are shown in the sheet. */
+  wide?: boolean;
   spool: StudioSpool | null;
   spools: StudioSpool[];
   setSpoolId: (id: string | null) => void;
@@ -169,7 +207,7 @@ export function useSlicing({ store, snap, printer, catalog = null, onChangePrint
   }, [active, installed, support.ok]);
 
   // ---- settings -------------------------------------------------------------------------
-  const [prefs, setPrefs] = useState<Prefs>(() => ({ v: 1, quality: "standard", overrides: {}, presets: [] }));
+  const [prefs, setPrefs] = useState<Prefs>(INITIAL_PREFS);
   const loaded = useRef(false);
   const [restoredFrom, setRestoredFrom] = useState<string | null>(null);
   useEffect(() => {
@@ -187,38 +225,40 @@ export function useSlicing({ store, snap, printer, catalog = null, onChangePrint
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once on mount
   }, []);
   useEffect(() => {
-    if (loaded.current) savePrefs(prefs);
+    // Never the placeholder before the saved settings are read (a remount mustn't erase them).
+    if (loaded.current && prefs !== INITIAL_PREFS) savePrefs(prefs);
   }, [prefs]);
   // A catalog printer (not the reviewed SV06, which keeps its own presets below) takes its
   // settings from the upstream presets; customisations are kept per printer + process + material.
+  // A change of printer, process or material made here carries the person's other changes over
+  // (key "*"), which the newly resolved profile then adopts.
   const cat = catalog && !catalog.entry.reviewed ? catalog : null;
   const catKey = cat?.profile?.id ?? null;
   const spoolMaterial = cat ? null : materialFromName(spool?.material);
   const material: MaterialType = cat ? (cat.material as MaterialType) : (prefs.overrides.materialType as MaterialType | undefined) ?? spoolMaterial ?? "PLA";
-  const ov: Partial<PrintSettings> = useMemo(() => (cat ? (catKey && prefs.catalog?.key === catKey ? prefs.catalog.overrides : {}) : prefs.overrides), [cat, catKey, prefs.catalog, prefs.overrides]);
+  const ov: Partial<PrintSettings> = useMemo(() => (cat ? (prefs.catalog && (prefs.catalog.key === "*" || prefs.catalog.key === catKey) ? prefs.catalog.overrides : {}) : prefs.overrides), [cat, catKey, prefs.catalog, prefs.overrides]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the carried changes now belong to the resolved profile
+    if (cat && catKey && prefs.catalog?.key === "*") setPrefs((p) => (p.catalog?.key === "*" ? { ...p, catalog: { key: catKey, overrides: p.catalog.overrides } } : p));
+  }, [cat, catKey, prefs.catalog?.key]);
   const setOv = useCallback((f: (o: Partial<PrintSettings>) => Partial<PrintSettings>) => setPrefs((p) => {
     if (!cat) return { ...p, overrides: f(p.overrides) };
-    if (!catKey) return p;
-    return { ...p, catalog: { key: catKey, overrides: f(p.catalog?.key === catKey ? p.catalog.overrides : {}) } };
+    const key = p.catalog?.key === "*" ? "*" : catKey;
+    if (!key) return p;
+    return { ...p, catalog: { key, overrides: f(p.catalog?.key === key ? p.catalog.overrides : {}) } };
   }), [cat, catKey]);
   const base = useMemo(() => (cat?.derived ? { ...cat.derived.settings, materialType: material } : defaultSettings(material, prefs.quality, spool ? { material: spool.material, diameterMm: spool.diameterMm, density: spool.density } : null)), [cat, material, prefs.quality, spool]);
   const settings: PrintSettings = useMemo(() => ({ ...base, ...ov, materialType: material, filamentDiameter: base.filamentDiameter, density: base.density, version: SETTINGS_VERSION }), [base, ov, material]);
-  const setField = useCallback(<K extends SettingId>(id: K, v: PrintSettings[K]) => {
-    if (cat && id === "materialType") return cat.setMaterial(v as never);
-    setOv((o) => ({ ...o, [id]: v }));
-  }, [cat, setOv]);
-  const resetField = (id: SettingId) => setOv((o) => {
+  const omit = (o: Partial<PrintSettings>, ids: readonly SettingId[]) => {
     const n = { ...o };
-    delete n[id];
+    for (const id of ids) delete n[id];
     return n;
-  });
-  const resetSection = (section: string) => setOv((o) => {
-    const n = { ...o };
-    for (const f of FIELDS) if (f.section === section && f.id !== "materialType") delete n[f.id];
-    return n;
-  });
-  const resetAll = () => setOv((o) => (!cat && o.materialType ? { materialType: o.materialType } : {}));
-  const modified = (id: SettingId) => id !== "filamentDiameter" && id !== "density" && (!cat || id !== "materialType") && ov[id] !== undefined && ov[id] !== base[id];
+  };
+  const resetField = (id: SettingId) => setOv((o) => omit(o, [id]));
+  const resetFields = (ids: readonly SettingId[]) => setOv((o) => omit(o, ids.filter((id) => id !== "materialType")));
+  const modified = (id: SettingId) => id !== "filamentDiameter" && id !== "density" && id !== "materialType" && ov[id] !== undefined && ov[id] !== base[id];
+  /** The person's changes (only those that differ from the preset). */
+  const changes = (): Partial<PrintSettings> => Object.fromEntries(FIELDS.filter((f) => modified(f.id)).map((f) => [f.id, ov[f.id]]));
 
   // Profile values Spoolroom can't represent stay in effect until the person sets that setting.
   const touched = useMemo(() => (cat?.derived ? (Object.keys(ov) as SettingId[]).filter((k) => cat.derived!.foreign[k] !== undefined).sort() : []), [cat, ov]);
@@ -226,15 +266,103 @@ export function useSlicing({ store, snap, printer, catalog = null, onChangePrint
   const match = useMemo(() => (cat ? { profile: catProfile, conflicts: [] as string[] } : catalog?.entry.reviewed ? { profile: SV06_SLICING as SlicingPrinterProfile, conflicts: [] as string[] } : matchSlicingPrinter(printer)), [cat, catProfile, catalog, printer]);
   const settingIssues = useMemo(() => (match.profile ? validateSettings(settings, match.profile, CAPS.settings) : []), [settings, match.profile]);
 
+  // ---- choices that replace settings: announced, with Undo --------------------------------
+  const [toast, setToast] = useState<Toast | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 8000);
+    return () => clearTimeout(t);
+  }, [toast]);
+  const snap = (): Snap => ({ prefs, printer: machine?.catalog?.snapshot() ?? null });
+  const restore = (x: Snap) => {
+    setPrefs(x.prefs);
+    if (x.printer && machine?.catalog) machine.catalog.restore(x.printer);
+    setToast(null);
+  };
+  const say = (text: string, undo?: Snap) => setToast({ id: Date.now(), text, undo });
+  const labels = (ids: SettingId[]) => ids.map((id) => FIELD_BY_ID.get(id)!.label.toLowerCase()).join(", ");
+
+  const qualities: QualityOption[] = useMemo(() => (cat
+    ? cat.processes.map((x) => ({ id: x.id, name: processName(x.label), layerHeight: x.layerHeight, title: x.name }))
+    : (["draft", "standard", "fine"] as QualityPresetId[]).map((k) => ({ id: k, name: QUALITY_PRESETS[k].label, layerHeight: QUALITY_PRESETS[k].values.layerHeight, title: QUALITY_PRESETS[k].blurb })))
+    .sort((a, b) => b.layerHeight - a.layerHeight), [cat]);
+  const quality = qualities.find((x) => x.id === (cat ? cat.process : prefs.quality)) ?? null;
+
+  const chooseQuality = (id: string) => {
+    const q = qualities.find((x) => x.id === id);
+    if (!q || id === quality?.id) return;
+    const before = snap();
+    const replaces = cat ? QUALITY_FIELDS : (Object.keys(QUALITY_PRESETS[id as QualityPresetId].values) as SettingId[]);
+    const lost = replaces.filter(modified);
+    if (cat) {
+      setPrefs((p) => ({ ...p, catalog: { key: "*", overrides: omit(changes(), replaces) } }));
+      cat.setProcess(id);
+    } else setPrefs((p) => ({ ...p, quality: id as QualityPresetId, overrides: omit(p.overrides, replaces) }));
+    if (lost.length) say(`${q.name} replaced your ${labels(lost)}.`, before);
+  };
+
+  const materialOptions = cat ? cat.materials : (match.profile?.materials ?? SV06_SLICING.materials);
+  const chooseMaterial = (m: MaterialType) => {
+    if (m === material) return;
+    if (!materialOptions.includes(m as never)) return;
+    const before = snap();
+    const lost = MATERIAL_FIELDS.filter(modified);
+    if (cat) {
+      setPrefs((p) => ({ ...p, catalog: { key: "*", overrides: omit(changes(), MATERIAL_FIELDS) } }));
+      cat.setMaterial(m as never);
+    } else setPrefs((p) => ({ ...p, overrides: { ...omit(p.overrides, MATERIAL_FIELDS), materialType: m } }));
+    const temps = cat ? "temperatures and cooling from its profile" : `nozzle ${MATERIAL_PRESETS[m].values.nozzleTemp} °C · bed ${MATERIAL_PRESETS[m].values.bedTemp} °C`;
+    say(`${m}: ${temps}${lost.length ? `. Replaced your ${labels(lost)}` : ""}.`, before);
+  };
+  const setField = <K extends SettingId>(id: K, v: PrintSettings[K]) => {
+    if (id === "materialType") return chooseMaterial(v as MaterialType);
+    // A value equal to the preset isn't a change: the setting follows the preset again.
+    setOv((o) => {
+      const n = { ...o, [id]: v };
+      if (base[id] === v) delete n[id];
+      return n;
+    });
+  };
+
+  /** A catalog printer (or another nozzle of it): its profile sets quality and, for another nozzle, line widths. */
+  const choosePrinter = (id: string) => {
+    const api = machine?.catalog;
+    if (!api) return machine?.household?.choose(id);
+    if (id === api.currentId) return;
+    const entry = api.index?.entries.find((x) => x.id === id);
+    if (!entry || entry.status === "unsupported") return;
+    const before = snap();
+    const nozzleChange = Math.abs(entry.nozzle - (match.profile?.nozzleMm ?? printer.nozzleMm)) > 1e-6;
+    const keepMaterial = entry.materials.includes(material as never);
+    const replaces = [...QUALITY_FIELDS, ...(nozzleChange ? WIDTH_FIELDS : []), ...(keepMaterial ? [] : MATERIAL_FIELDS)];
+    const lost = replaces.filter(modified);
+    const carried = omit(changes(), replaces);
+    const nextMaterial = keepMaterial ? material : (entry.materials.includes("PLA") ? "PLA" : entry.materials[0]);
+    if (entry.reviewed) setPrefs((p) => ({ ...p, overrides: { ...carried, materialType: nextMaterial as MaterialType } }));
+    else setPrefs((p) => ({ ...p, catalog: { key: "*", overrides: carried } }));
+    api.choose(id, keepMaterial ? (material as never) : undefined);
+    const parts = [`${entry.displayName}: ${nozzleChange ? "quality and line widths come" : "quality comes"} from its profile`];
+    if (!keepMaterial) parts.push(`${material} isn't in its profile, so ${nextMaterial} is selected`);
+    if (lost.length) parts.push(`It replaced your ${labels(lost)}`);
+    say(`${parts.join(". ")}. Your other changes were kept.`, before);
+  };
+
+  const resetAll = () => {
+    if (!FIELDS.some((f) => modified(f.id))) return;
+    const before = snap();
+    setOv((o) => (!cat && o.materialType ? { materialType: o.materialType } : {}));
+    say(`Restored the ${quality?.name ?? "preset"} settings.`, before);
+  };
+
   // ---- plate readiness ------------------------------------------------------------------
-  const visible = snap.meshes.filter((m) => m.visible);
-  const plateErrors = snap.issues.filter((i) => i.severity === "error" && i.code !== "hidden");
-  const plateWarnings = snap.issues.filter((i) => i.severity !== "error" && i.code !== "hidden");
+  const visible = plateSnap.meshes.filter((m) => m.visible);
+  const plateErrors = plateSnap.issues.filter((i) => i.severity === "error" && i.code !== "hidden");
+  const plateWarnings = plateSnap.issues.filter((i) => i.severity !== "error" && i.code !== "hidden");
   const isolated = mounted && window.crossOriginIsolated === true;
-  const request = useMemo(() => (store && match.profile ? buildSliceRequest(snap.meshes, store.assets, settings, match.profile) : null), [store, snap.meshes, settings, match.profile]);
+  const request = useMemo(() => (store && match.profile ? buildSliceRequest(plateSnap.meshes, store.assets, settings, match.profile) : null), [store, plateSnap.meshes, settings, match.profile]);
   const requestIssues = useMemo(() => (request ? validateSliceRequest(request.request, CAPS, { crossOriginIsolated: isolated }) : []), [request, isolated]);
   // The slicing printer's id names printer, process and material: changing any invalidates the G-code.
-  const signature = useMemo(() => (store ? plateSignature(snap.meshes, store.assets, settings, `${match.profile?.id ?? printer.id ?? printer.name}#${touched.join(",")}`) : ""), [store, snap.meshes, settings, printer, match.profile, touched]);
+  const signature = useMemo(() => (store ? plateSignature(plateSnap.meshes, store.assets, settings, `${match.profile?.id ?? printer.id ?? printer.name}#${touched.join(",")}`) : ""), [store, plateSnap.meshes, settings, printer, match.profile, touched]);
 
   const blockers: string[] = [];
   if (!support.ok) blockers.push(support.message);
@@ -242,7 +370,7 @@ export function useSlicing({ store, snap, printer, catalog = null, onChangePrint
   if (catalog && !match.profile) blockers.push(catalog.status === "error" ? `Couldn't load the ${catalog.entry.displayName} profile: ${catalog.error}` : `Loading the ${catalog.entry.displayName} profile…`);
   else if (!match.profile) blockers.push(`There's no reviewed slicing profile for “${printer.name}” yet. Slicing supports the original Sovol SV06.`);
   blockers.push(...match.conflicts.map((c) => `${c} Fix the printer in Settings before slicing.`));
-  if (visible.length === 0) blockers.push(snap.meshes.length ? "Every object is hidden." : "Add a model to the plate.");
+  if (visible.length === 0) blockers.push(plateSnap.meshes.length ? "Every object is hidden." : "Add a model to the plate.");
   blockers.push(...plateErrors.map((i) => i.message));
   blockers.push(...requestIssues.filter((i) => i.severity === "error" && i.code !== "cross_origin_isolation").map((i) => i.message));
   // Households slice for a real spool (its diameter and density). Guests have none: the
@@ -320,7 +448,6 @@ export function useSlicing({ store, snap, printer, catalog = null, onChangePrint
   // slice; a plain download for physically validated profiles; otherwise experimental, after
   // a confirmation. The bytes are exactly the generated file shown in Preview, saved locally:
   // nothing is uploaded, and no reservation, job, spool or ledger entry is touched.
-  const unlocked = exportUnlocked(match.profile?.id, settings.materialType);
   const decision: ExportDecision | null = generated
     ? exportDecision(validationStatus(match.profile?.id, generated.settings.materialType), generated.validation, { outdated, engineWarnings: generated.result.warnings })
     : null;
@@ -347,7 +474,7 @@ export function useSlicing({ store, snap, printer, catalog = null, onChangePrint
   const loadStage = async (stage: ValidationStage) => {
     if (!store || !budget) return;
     setStageError(null);
-    if (snap.meshes.length && !window.confirm(`Load the validation print “${stage.title}”? It replaces the models on the plate and sets the reviewed SV06 PLA settings. The files on your device aren't affected.`)) return;
+    if (plateSnap.meshes.length && !window.confirm(`Load the validation print “${stage.title}”? It replaces the models on the plate and sets the reviewed SV06 PLA settings. The files on your device aren't affected.`)) return;
     try {
       const r = await fetch(stage.file, { credentials: "same-origin" });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -365,7 +492,7 @@ export function useSlicing({ store, snap, printer, catalog = null, onChangePrint
     <button type="button" onClick={slice} disabled={!canSlice} title={blockers[0] ?? (busy ? "Slicing…" : "Generate G-code for this plate on this device")}
       className="flex h-8 items-center gap-1.5 rounded-lg bg-accent px-3 text-[12.5px] font-semibold text-accent-ink disabled:opacity-40" data-testid="slice-plate">
       {engine.status === "slicing" ? <Loader2 size={15} className="animate-spin" /> : <Scissors size={15} />}
-      <span className="hidden sm:inline">{engine.status === "slicing" ? "Slicing…" : generated && !outdated ? "Slice again" : "Slice plate"}</span>
+      <span className="hidden sm:inline">{engine.status === "slicing" ? "Slicing…" : generated && !outdated ? "Slice again" : <>Slice<span className="min-[1024px]:hidden min-[1180px]:inline"> plate</span></>}</span>
     </button>
   );
 
@@ -385,16 +512,239 @@ export function useSlicing({ store, snap, printer, catalog = null, onChangePrint
     </div>
   ) : null;
 
-  const settingsPanel: ReactNode = (
-    <SettingsPanel
-      settings={settings} base={base} prefs={prefs} setPrefs={setPrefs} setField={setField} resetField={resetField} resetSection={resetSection} resetAll={resetAll}
-      modified={modified} issues={settingIssues} material={material} spoolMaterial={spoolMaterial} spool={spool} spools={spools} setSpoolId={setSpoolId}
-      printer={printer} match={match} engine={engine} support={support} installed={installed} blockers={blockers} plateWarnings={plateWarnings.map((w) => w.message)}
-      hidden={request?.hidden ?? []} canSlice={canSlice} slice={slice} prepareEngine={() => getClient().prepare().catch(() => {})} generated={generated} outdated={outdated} restoredFrom={restoredFrom}
-      requestWarnings={requestIssues.filter((i) => i.severity === "warning" && !settingIssues.some((s) => s.message === i.message)).map((i) => i.message)}
-      unlocked={unlocked} loadStage={loadStage} stageError={stageError} engineAvailable={ENGINE_AVAILABLE} household={!!onRegister}
-      cat={cat} onChangePrinter={onChangePrinter} touched={touched}
-    />
+  // ---- print settings UI (docs/design/slicer-controls) ------------------------------------
+  const unlockedNow = exportUnlocked(match.profile?.id, settings.materialType);
+  const catApi = machine?.catalog;
+  const entryById = (id: string | null) => (id && catApi?.index ? catApi.index.entries.find((x) => x.id === id) ?? null : null);
+  const currentEntry = cat?.entry ?? entryById(catApi?.currentId ?? null) ?? catalog?.entry ?? null;
+  const prof = match.profile;
+  const machineInfo: MachineInfo = currentEntry ? {
+    name: currentEntry.displayName,
+    model: currentEntry.model,
+    short: shortName(currentEntry.model, currentEntry.vendor),
+    nozzle: currentEntry.nozzle,
+    firmware: prof?.firmware ?? currentEntry.firmware,
+    volume: currentEntry.volume,
+    experimental: ENGINE_AVAILABLE && !unlockedNow,
+    status: cat ? cat.status : "ready",
+  } : {
+    name: prof?.name ?? printer.name,
+    model: prof?.model ?? printer.model ?? printer.name,
+    short: shortName(prof?.model ?? printer.model ?? printer.name, null),
+    nozzle: prof?.nozzleMm ?? printer.nozzleMm,
+    firmware: prof?.firmware ?? null,
+    volume: [printer.bedX, printer.bedY, printer.maxZ],
+    experimental: ENGINE_AVAILABLE && !!prof && !unlockedNow,
+    status: prof ? "ready" : "none",
+  };
+  const nozzleChoices: Choice[] = (catApi?.siblings ?? []).map((e, _i, all) => ({
+    id: e.id,
+    label: all.filter((x) => x.nozzle === e.nozzle).length > 1 ? variantLabel(e) : `${e.nozzle} mm`,
+    disabled: e.status === "unsupported",
+    title: e.status === "unsupported" ? `Not available: ${e.reasons[0] ?? "unsupported"}` : e.displayName,
+  }));
+  const printerChoices: Choice[] = catApi
+    ? [...new Set([catApi.currentId, ...catApi.recent].filter((x): x is string => !!x))].map(entryById).filter((e): e is CatalogEntry => !!e && e.status !== "unsupported")
+      // one row per model: the nozzle is chosen below
+      .filter((e, i, all) => all.findIndex((x) => x.modelId === e.modelId) === i)
+      .slice(0, 6)
+      .map((e) => ({ id: e.modelId === currentEntry?.modelId ? currentEntry.id : e.id, label: e.model, detail: `${e.volume.join(" × ")} mm · ${firmwareLabel(e.firmware)}` }))
+    : (machine?.household?.printers ?? []).map((x) => ({ id: x.id ?? "default", label: x.name, detail: `${x.bedX} × ${x.bedY} × ${x.maxZ} mm · ${x.nozzleMm} mm nozzle` }));
+  const printerChoiceId = catApi ? (currentEntry?.id ?? null) : (machine?.household?.id ?? null);
+  const notes = [
+    ...(cat ? [] : MATERIAL_PRESETS[material].notes),
+    ...(spoolMaterial && spoolMaterial !== material ? [`The spool is ${spoolMaterial}, but ${material} settings are selected.`] : []),
+    ...(!spoolMaterial && spool && !cat ? [`“${spool.material}” isn't a material Spoolroom recognises; choose the closest one and check the temperatures.`] : []),
+    ...(cat?.derived && prof?.catalog?.filamentName ? [`Filament profile “${prof.catalog.filamentName}”.`] : []),
+  ];
+  const fields = useMemo(() => FIELDS.filter((f) => f.section !== "printer" && CAPS.settings.supported.includes(f.id)), []);
+  const ctl: SettingsCtl = {
+    settings, base, issues: settingIssues, modified, modCount: FIELDS.filter((f) => modified(f.id)).length,
+    setField, resetField, resetFields, resetAll,
+    qualities, quality, chooseQuality,
+    layerRange: { min: Math.max(0.04, prof?.layerHeight.min ?? 0.04), max: Math.min(0.8, prof?.layerHeight.max ?? 0.8) },
+    material,
+    materials: (["PLA", "PLA+", "PETG", "TPU", "ABS", "ASA", "PA", "PC"] as MaterialType[]).map((m) => ({ value: m, disabled: !materialOptions.includes(m as never), title: materialOptions.includes(m as never) ? undefined : `Not in the ${machineInfo.model} profile` })),
+    chooseMaterial,
+    machine: machineInfo,
+    nozzles: nozzleChoices,
+    nozzleId: currentEntry?.id ?? null,
+    printers: printerChoices,
+    printerId: printerChoiceId,
+    choosePrinter,
+    browsePrinters: catApi?.openSelector,
+    spool: onRegister ? {
+      options: spools.map((x) => ({ id: x.id, label: `${x.name} · ${x.material}` })),
+      id: spool?.id ?? null,
+      choose: setSpoolId,
+      note: spool ? `${spool.diameterMm} mm · ${spool.density} g/cm³ · you have ${g1(spool.availableMg)} available` : "Choose a spool: its filament diameter and density are needed.",
+    } : undefined,
+    filamentNote: onRegister ? null : `Filament: ${settings.filamentDiameter} mm, ${settings.density} g/cm³ (typical ${material}). Weights are estimates at this density.`,
+    notes,
+    profileNote: (id) => (cat?.derived?.foreign[id] && !touched.includes(id) ? cat.derived.foreign[id]! : null),
+    restoredFrom,
+    fields,
+    optionsFor: (f) => f.options.filter((o) => !CAPS.settings.options[f.id] || CAPS.settings.options[f.id]!.includes(o.value)),
+    saved: cat ? null : {
+      list: prefs.presets.map((x) => ({ name: x.name, quality: QUALITY_PRESETS[x.quality].label })),
+      save: (name) => setPrefs((x) => ({ ...x, presets: [...x.presets.filter((y) => y.name !== name), { name, quality: x.quality, overrides: cleanOverrides(x.overrides) }].slice(-20) })),
+      apply: (name) => {
+        const pr = prefs.presets.find((y) => y.name === name);
+        if (!pr) return;
+        const before = snap();
+        setPrefs((x) => ({ ...x, quality: pr.quality, overrides: { ...pr.overrides } }));
+        say(`Applied “${name}”.`, before);
+      },
+      remove: (name) => setPrefs((x) => ({ ...x, presets: x.presets.filter((y) => y.name !== name) })),
+    },
+  };
+
+  // The panel: open state, last view (remembered on this device), focus restored on close.
+  const [view, setViewState] = useState<SettingsView>("recommended");
+  useEffect(() => {
+    try {
+      const v = localStorage.getItem(VIEW_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- a per-device preference, read after hydration
+      if (v === "custom" || v === "recommended") setViewState(v);
+    } catch {
+      // storage unavailable: Recommended
+    }
+  }, []);
+  const setView = (v: SettingsView) => {
+    setViewState(v);
+    setPanel((p) => (p ? { focus: null } : p));
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      // not remembered
+    }
+  };
+  const [panel, setPanel] = useState<{ focus: SectionFocus | null } | null>(null);
+  const [machineOpen, setMachineOpen] = useState(false);
+  const opener = useRef<HTMLElement | null>(null);
+  const capsuleRef = useRef<HTMLDivElement>(null);
+  const machineRef = useRef<HTMLButtonElement>(null);
+  const restoreFocus = () => requestAnimationFrame(() => {
+    const a = document.activeElement;
+    if ((!a || a === document.body) && opener.current?.isConnected) opener.current.focus();
+  });
+  const openPanel = (focus: SectionFocus | null, asView?: SettingsView) => {
+    if (document.activeElement instanceof HTMLElement && !document.activeElement.closest("[role=dialog]")) opener.current = document.activeElement;
+    setMachineOpen(false);
+    if (asView === "recommended" && view !== "recommended") setView("recommended");
+    // A section's summary item opens Recommended, where that section is.
+    setPanel({ focus });
+    if (focus && view === "custom") setViewState("recommended");
+  };
+  const closePanel = useCallback(() => {
+    setPanel(null);
+    restoreFocus();
+  }, []);
+  const openMachine = () => {
+    if (document.activeElement instanceof HTMLElement && !document.activeElement.closest("[role=dialog]")) opener.current = document.activeElement;
+    catApi?.openIndex();
+    setPanel(null);
+    setMachineOpen(true);
+  };
+  const closeMachine = useCallback(() => {
+    setMachineOpen(false);
+    restoreFocus();
+  }, []);
+  // Leaving Prepare (or the desktop layout) closes the floating surfaces.
+  const [shownIn, setShownIn] = useState(active && wide);
+  if (shownIn !== (active && wide)) {
+    setShownIn(active && wide);
+    if (!(active && wide)) {
+      setPanel(null);
+      setMachineOpen(false);
+    }
+  }
+
+  const configControl = (preview: boolean): ReactNode => (
+    <ConfigControl ctl={ctl} sliced={preview && generated ? generated.settings : null} panelOpen={!!panel} panelFocus={panel?.focus ?? null} machineOpen={machineOpen}
+      rootRef={capsuleRef} machineRef={machineRef}
+      onMachine={() => (machineOpen ? closeMachine() : openMachine())}
+      onSummary={(f) => (panel?.focus === f ? closePanel() : openPanel(f))}
+      onToggle={() => (panel ? closePanel() : openPanel(null))}
+      onBackToPrepare={() => {
+        onBackToPrepare();
+        openPanel(null);
+      }} />
+  );
+  const floating: ReactNode = wide && active ? (
+    <>
+      {panel && <SettingsPanel ctl={ctl} view={view} focus={panel.focus} setView={setView} onClose={closePanel} anchor={capsuleRef} onOpenMachine={openMachine} />}
+      {machineOpen && <MachinePopover ctl={ctl} anchor={machineRef} onClose={closeMachine} onOpenSettings={() => openPanel(null)} />}
+    </>
+  ) : null;
+  const toastNode: ReactNode = toast && mounted ? createPortal(
+    <div key={toast.id} data-settings-toast="" className="pointer-events-auto fixed bottom-5 left-1/2 z-[60] flex w-max max-w-[min(560px,calc(100%-2rem))] -translate-x-1/2 animate-rise items-center gap-3 rounded-xl border border-line bg-surface/95 py-2 pr-2 pl-3.5 text-[12.5px] shadow-[var(--shadow)] backdrop-blur" role="status" aria-live="polite" data-testid="settings-toast">
+      <span className="min-w-0 text-ink-2">{toast.text}</span>
+      {toast.undo && <button type="button" onClick={() => restore(toast.undo!)} className="shrink-0 rounded-md px-2 py-1 font-medium text-ink hover:bg-surface-2" data-testid="settings-undo">Undo</button>}
+      <button type="button" onClick={() => setToast(null)} className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface-2" aria-label="Dismiss"><X size={13} aria-hidden /></button>
+    </div>,
+    document.body,
+  ) : null;
+  // Below 1024 px the settings live in the bottom sheet (the existing mobile workspace).
+  const mobileSettings: ReactNode = (
+    <div className="flex flex-col" data-testid="print-settings" data-view={view}>
+      <SettingsBody ctl={ctl} view={view} focus={null} setView={setView} narrow />
+    </div>
+  );
+
+  // The inspector's printer and slicing sections (plate information, not settings).
+  const plateSection: ReactNode = (
+    <>
+      <InspectorSection title="Printer" aside={machineInfo.experimental ? <span className="inline-flex items-center gap-1 rounded-full border border-warn/50 px-2 py-0.5 text-[10.5px] font-medium text-warn" title="Generated G-code hasn't been validated on a physical printer yet"><FlaskConical size={11} /> Experimental</span> : null}>
+        <div className="flex items-start gap-2">
+          <p className="min-w-0 flex-1 text-[12.5px]" data-testid="slicing-printer"><span className="font-medium">{prof?.name ?? catalog?.entry.displayName ?? printer.name}</span>{prof && <span className="text-muted"> · {prof.nozzleMm} mm nozzle · {prof.bedX} × {prof.bedY} × {prof.maxZ} mm · {prof.firmware}</span>}</p>
+          {wide && <button type="button" onClick={openMachine} className="shrink-0 rounded-md border border-line bg-surface px-2 py-0.5 text-[11.5px] font-medium hover:bg-surface-2" data-testid="change-printer">Change</button>}
+        </div>
+        {prof && <p className="mt-1 text-[11.5px] text-faint">{prof.levelling}</p>}
+        {!wide && catApi && <button type="button" onClick={catApi.openSelector} className="mt-2 h-8 rounded-lg border border-line bg-surface px-2.5 text-[12.5px] font-medium" data-testid="change-printer">Change printer</button>}
+      </InspectorSection>
+      {ENGINE_AVAILABLE && prof && !unlockedNow && VALIDATION_STAGES.some((x) => x.printerId === prof.id) && (
+        <InspectorSection title="Physical validation">
+          <div data-testid="validation-prints">
+            <p className="text-[12px] text-muted">Nothing sliced here has been test-printed on a {prof.name} yet, so its G-code downloads are experimental. Start with these reviewed prints (PLA, supervised) to validate the profile:</p>
+            <div className="mt-2 flex flex-col gap-1.5">
+              {VALIDATION_STAGES.filter((x) => x.printerId === prof.id).map((x) => (
+                <button key={x.id} type="button" onClick={() => loadStage(x)} className="flex items-center justify-between rounded-lg border border-line bg-surface px-2.5 py-1.5 text-left text-[12.5px] hover:bg-surface-2" data-testid={`validation-load-${x.id}`}>
+                  <span><span className="num text-muted">{x.n} ·</span> {x.title}</span>
+                  <span className="text-[11.5px] text-muted">Load</span>
+                </button>
+              ))}
+            </div>
+            {stageError && <p className="mt-1.5 text-[12px] text-danger" role="alert">{stageError}</p>}
+          </div>
+        </InspectorSection>
+      )}
+      <InspectorSection title="Slicing">
+        <div data-testid="slice-readiness">
+          {settingIssues.filter((i) => !i.field).map((i) => <p key={i.message} className="mb-1.5 text-[12px] text-danger">{i.message}</p>)}
+          {blockers.length > 0 ? (
+            <ul className="mb-2 flex flex-col gap-1">
+              {blockers.map((b) => <li key={b} className="flex gap-1.5 text-[12px] text-ink-2"><CircleSlash size={13} className="mt-0.5 shrink-0 text-muted" aria-hidden />{b}</li>)}
+            </ul>
+          ) : <p className="mb-2 flex items-center gap-1.5 text-[12px] text-ok"><CheckCircle2 size={13} aria-hidden /> Ready to slice{settingIssues.some((i) => i.severity === "warning") ? " — see the notes in Print settings" : ""}.</p>}
+          {[...plateWarnings.map((w) => w.message), ...requestIssues.filter((i) => i.severity === "warning" && !settingIssues.some((x) => x.message === i.message)).map((i) => i.message)].slice(0, 6).map((w) => <p key={w} className="mb-1 flex gap-1.5 text-[12px] text-warn"><AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden />{w}</p>)}
+          {(request?.hidden ?? []).length > 0 && <p className="mb-1 text-[12px] text-muted">Hidden objects aren&apos;t sliced: {request!.hidden.join(", ")}.</p>}
+          {ENGINE_AVAILABLE && support.ok && installed !== false && engine.status === "idle" && (
+            <button type="button" onClick={() => getClient().prepare().catch(() => {})} className="mb-2 text-[12px] text-muted underline underline-offset-4" title={`Downloads about ${Math.round(ORCAWASM.artifacts.wasm.bytes / 1048576)} MB once`}>Prepare the slicing engine now</button>
+          )}
+          {ENGINE_AVAILABLE && !support.ok && "canReload" in support && support.canReload && <button type="button" onClick={() => window.location.reload()} className="mb-2 block text-[12px] font-medium underline underline-offset-4">Reload Studio</button>}
+          {ENGINE_AVAILABLE && support.ok && support.untested && <p className="mb-2 flex gap-1.5 text-[12px] text-warn" data-testid="slice-browser-untested"><AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden />{support.untested}</p>}
+          {engine.status === "ready" && engine.capabilities && <p className="mb-2 text-[11.5px] text-faint">Engine ready: {engine.capabilities.engine.name} {engine.capabilities.engine.version} ({engine.capabilities.engine.build}).</p>}
+          {!wide && (
+            <button type="button" onClick={slice} disabled={!canSlice} className="mb-2 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-accent text-[13.5px] font-semibold text-accent-ink disabled:opacity-40" data-testid="slice-plate-panel">
+              <Scissors size={16} /> {generated && !outdated ? "Slice again" : "Slice plate"}
+            </button>
+          )}
+          {generated && outdated && <p className="mb-2 text-[12px] text-warn" data-testid="slice-outdated">The plate or settings changed since the last slice — slice again to update the G-code.</p>}
+          {ENGINE_AVAILABLE && <p className="text-[11px] text-faint">Slicing runs on this device with {ORCAWASM.name} {ORCAWASM.engineVersion} ({ORCAWASM.license} · <a className="underline" href="/open-source" target="_blank" rel="noreferrer">source &amp; licences</a>). Nothing is uploaded. Experimental — not yet validated on a real printer.</p>}
+        </div>
+      </InspectorSection>
+    </>
   );
 
   const current = generated ? summaries.find((s) => s.id === generated.summaryId) ?? null : null;
@@ -407,7 +757,7 @@ export function useSlicing({ store, snap, printer, catalog = null, onChangePrint
     />
   ) : null;
 
-  return { sliceButton, overlay, settingsPanel, resultPanel, generated, outdated, showingGenerated, engine, settings, summaries };
+  return { sliceButton, overlay, configControl, floating, toast: toastNode, mobileSettings, plateSection, choosePrinter, openPanel, resultPanel, generated, outdated, showingGenerated, engine, settings, summaries };
 }
 
 const noopSubscribe = () => () => {};
@@ -440,255 +790,23 @@ function ProgressCard({ state, onCancel }: { state: EngineState; onCancel: () =>
   );
 }
 
-// ---- Settings panel -----------------------------------------------------------------------
+// ---- Helpers ------------------------------------------------------------------------------
 
-function SettingsPanel(p: {
-  settings: PrintSettings; base: PrintSettings; prefs: Prefs; setPrefs: (f: (p: Prefs) => Prefs) => void;
-  setField: <K extends SettingId>(id: K, v: PrintSettings[K]) => void; resetField: (id: SettingId) => void; resetSection: (s: string) => void; resetAll: () => void;
-  modified: (id: SettingId) => boolean; issues: SettingIssue[]; material: MaterialType; spoolMaterial: MaterialType | null; spool: StudioSpool | null; spools: StudioSpool[];
-  setSpoolId: (id: string | null) => void; printer: PrinterProfile; match: ReturnType<typeof matchSlicingPrinter>; engine: EngineState; support: ReturnType<typeof checkSlicingSupport>;
-  installed: boolean | null; blockers: string[]; plateWarnings: string[]; requestWarnings: string[]; hidden: string[]; canSlice: boolean; slice: () => void; prepareEngine: () => void;
-  generated: GeneratedSlice | null; outdated: boolean; restoredFrom: string | null;
-  unlocked: boolean; loadStage: (s: ValidationStage) => void; stageError: string | null; engineAvailable: boolean;
-  /** Households pick a spool; guests slice with the material preset's filament values. */
-  household: boolean;
-  /** A catalog printer (public slicer): process and material come from its upstream presets. */
-  cat: CatalogChoice | null;
-  onChangePrinter?: () => void;
-  /** Settings with a profile-only value that the person has set themselves. */
-  touched: SettingId[];
-}) {
-  const [advanced, setAdvanced] = useState(false);
-  const [query, setQuery] = useState("");
-  const [presetName, setPresetName] = useState("");
-  const errorsFor = (id: SettingId) => p.issues.filter((i) => i.field === id);
-  const anyModified = FIELDS.some((f) => p.modified(f.id));
-  const generalIssues = p.issues.filter((i) => !i.field);
-  const q = query.trim().toLowerCase();
-  const fields = FIELDS.filter((f) => (advanced ? true : f.basic) && f.section !== "printer")
-    .filter((f) => !q || `${f.label} ${f.description} ${f.section}`.toLowerCase().includes(q));
-  const notes = p.cat ? [] : MATERIAL_PRESETS[p.material].notes;
-  const prof = p.match.profile;
-  const firmware = prof?.firmware ?? "Marlin";
-  const filamentName = prof?.catalog?.filamentName;
-
-  return (
-    <div data-testid="print-settings">
-      <div className="border-b border-line px-4 py-3">
-        <div className="flex items-center justify-between">
-          <h3 className="font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">Print settings</h3>
-          {p.engineAvailable && <span className="inline-flex items-center gap-1 rounded-full border border-warn/50 px-2 py-0.5 text-[10.5px] font-medium text-warn" title="Generated G-code hasn't been validated on a physical printer yet"><FlaskConical size={11} /> Experimental</span>}
-        </div>
-        <div className="mt-2 flex items-start gap-2">
-          <p className="min-w-0 flex-1 text-[12.5px]" data-testid="slicing-printer"><span className="font-medium">{prof?.name ?? p.cat?.entry.displayName ?? p.printer.name}</span>{prof && <span className="text-muted"> · {prof.nozzleMm} mm nozzle · {prof.bedX} × {prof.bedY} × {prof.maxZ} mm · {firmware}</span>}</p>
-          {p.onChangePrinter && <button type="button" onClick={p.onChangePrinter} className="shrink-0 rounded-md border border-line bg-surface px-2 py-0.5 text-[11.5px] font-medium hover:bg-surface-2" data-testid="change-printer">Change</button>}
-        </div>
-        {prof && <p className="mt-1 text-[11.5px] text-faint">{prof.levelling}</p>}
-        {p.household ? <>
-        <label className="mt-2.5 flex items-center gap-2 text-[12.5px]">
-          <span className="w-16 shrink-0 text-muted">Spool</span>
-          <select value={p.spool?.id ?? ""} onChange={(e) => p.setSpoolId(e.target.value || null)} className="h-8 min-w-0 flex-1 rounded-md border border-line bg-surface px-2" aria-label="Spool for slicing" data-testid="slice-spool">
-            {p.spools.length === 0 && <option value="">No spools</option>}
-            {p.spools.map((s) => <option key={s.id} value={s.id}>{s.name} · {s.material}</option>)}
-          </select>
-        </label>
-        {p.spool && <p className="mt-1 pl-[4.5rem] text-[11.5px] text-muted">{p.spool.diameterMm} mm · {p.spool.density} g/cm³ · you have {g1(p.spool.availableMg)} available</p>}
-        </> : <p className="mt-2.5 text-[11.5px] text-muted" data-testid="guest-filament">Filament: {p.settings.filamentDiameter} mm, {p.settings.density} g/cm³ (typical {p.material}). Weights are estimates at this density.</p>}
-        {p.cat ? <>
-        <label className="mt-2.5 flex items-center gap-2 text-[12.5px]">
-          <span className="w-16 shrink-0 text-muted">Profile</span>
-          <select value={p.cat.process ?? ""} onChange={(e) => p.cat!.setProcess(e.target.value)} disabled={!p.cat.processes.length} className="h-8 min-w-0 flex-1 rounded-md border border-line bg-surface px-2" aria-label="Print profile" data-testid="slice-process">
-            {p.cat.processes.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
-          </select>
-        </label>
-        <p className="mt-1 pl-[4.5rem] text-[11px] text-faint">{filamentName ? <>Filament profile “{filamentName}”. </> : null}Changing the printer, profile or material starts again from its presets.</p>
-        </> : (
-        <div className="mt-2.5 flex items-center gap-2 text-[12.5px]">
-          <span className="w-16 shrink-0 text-muted">Quality</span>
-          <div className="flex flex-1 rounded-lg border border-line bg-sunken p-0.5" role="radiogroup" aria-label="Quality preset">
-            {(Object.keys(QUALITY_PRESETS) as QualityPresetId[]).map((k) => (
-              <button key={k} type="button" role="radio" aria-checked={p.prefs.quality === k} title={QUALITY_PRESETS[k].blurb} data-testid={`quality-${k}`}
-                onClick={() => p.setPrefs((x) => {
-                  // A quality preset sets its own fields: drop customisations of those.
-                  const o = { ...x.overrides };
-                  for (const id of Object.keys(QUALITY_PRESETS[k].values) as SettingId[]) delete o[id];
-                  return { ...x, quality: k, overrides: o };
-                })}
-                className={cn("flex-1 rounded-md px-2 py-1 text-[12px] font-medium", p.prefs.quality === k ? "bg-surface shadow-sm" : "text-muted hover:text-ink")}>{QUALITY_PRESETS[k].label}</button>
-            ))}
-          </div>
-        </div>
-        )}
-        {p.spoolMaterial && p.spoolMaterial !== p.material && (
-          <p className="mt-2 text-[12px] text-warn" role="note">The spool is {p.spoolMaterial}, but {p.material} settings are selected. <button type="button" className="underline underline-offset-4" onClick={() => p.resetField("materialType")}>Use {p.spoolMaterial}</button></p>
-        )}
-        {!p.spoolMaterial && p.spool && <p className="mt-2 text-[12px] text-muted">“{p.spool.material}” isn&apos;t a material Spoolroom recognises; choose the closest one below and check the temperatures.</p>}
-        {notes.map((n) => <p key={n} className="mt-1.5 text-[11.5px] text-muted">{n}</p>)}
-        {p.restoredFrom && <p className="mt-2 rounded-lg border border-line bg-sunken px-2.5 py-1.5 text-[12px]" data-testid="settings-restored">Settings from “{p.restoredFrom}” — import the model again to slice it with them.</p>}
-      </div>
-
-      {p.engineAvailable && p.match.profile && !p.unlocked && VALIDATION_STAGES.some((s) => s.printerId === p.match.profile!.id) && (
-        <section className="border-b border-line px-4 py-3" data-testid="validation-prints">
-          <h4 className="flex items-center gap-1.5 font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase"><ClipboardCheck size={12} /> Physical validation</h4>
-          <p className="mt-1.5 text-[12px] text-muted">
-            Nothing sliced here has been test-printed on a {p.match.profile.name} yet, so its G-code downloads are experimental. Start with these reviewed prints (PLA, supervised) to validate the profile:
-          </p>
-          <div className="mt-2 flex flex-col gap-1.5">
-            {VALIDATION_STAGES.filter((s) => s.printerId === p.match.profile!.id).map((s) => (
-              <button key={s.id} type="button" onClick={() => p.loadStage(s)} className="flex items-center justify-between rounded-lg border border-line bg-surface px-2.5 py-1.5 text-left text-[12.5px] hover:bg-surface-2" data-testid={`validation-load-${s.id}`}>
-                <span><span className="num text-muted">{s.n} ·</span> {s.title}</span>
-                <span className="text-[11.5px] text-muted">Load</span>
-              </button>
-            ))}
-          </div>
-          {p.stageError && <p className="mt-1.5 text-[12px] text-danger" role="alert">{p.stageError}</p>}
-        </section>
-      )}
-
-      <div className="flex items-center gap-2 border-b border-line px-4 py-2">
-        <div className="flex rounded-lg border border-line bg-sunken p-0.5" role="radiogroup" aria-label="Settings detail">
-          <button type="button" role="radio" aria-checked={!advanced} onClick={() => setAdvanced(false)} className={cn("rounded-md px-2.5 py-1 text-[12px] font-medium", !advanced ? "bg-surface shadow-sm" : "text-muted")}>Basic</button>
-          <button type="button" role="radio" aria-checked={advanced} onClick={() => setAdvanced(true)} className={cn("rounded-md px-2.5 py-1 text-[12px] font-medium", advanced ? "bg-surface shadow-sm" : "text-muted")} data-testid="settings-advanced">Advanced</button>
-        </div>
-        {advanced && (
-          <label className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-line bg-surface px-2">
-            <Search size={13} className="text-muted" aria-hidden />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a setting" className="h-7 min-w-0 flex-1 bg-transparent text-[12.5px] outline-none" aria-label="Find a setting" data-testid="settings-search" />
-          </label>
-        )}
-      </div>
-
-      {SECTIONS.filter((s) => s.id !== "printer").map((sec) => {
-        const fs = fields.filter((f) => f.section === sec.id);
-        if (!fs.length) return null;
-        const secModified = fs.some((f) => p.modified(f.id));
-        return (
-          <section key={sec.id} className="border-b border-line px-4 py-3" data-testid={`settings-${sec.id}`}>
-            <div className="mb-1.5 flex items-center justify-between">
-              <h4 className="font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">{sec.label}</h4>
-              {advanced && secModified && <button type="button" className="text-[11.5px] text-muted underline underline-offset-4" onClick={() => p.resetSection(sec.id)}>Reset section</button>}
-            </div>
-            {advanced && <p className="mb-2 text-[11.5px] text-faint">{sec.blurb}</p>}
-            <div className="flex flex-col gap-2">
-              {fs.map((f) => <FieldRow key={f.id} f={f} p={p} issues={errorsFor(f.id)} />)}
-            </div>
-          </section>
-        );
-      })}
-      {fields.length === 0 && <p className="px-4 py-3 text-[12.5px] text-muted">No setting matches “{query}”.</p>}
-
-      <div className="border-b border-line px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" disabled={!anyModified} onClick={p.resetAll} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-[12.5px] font-medium disabled:opacity-40" data-testid="settings-restore"><RotateCcw size={13} /> Restore preset defaults</button>
-        </div>
-        {!p.cat && <><div className="mt-2.5 flex items-center gap-1.5">
-          <input value={presetName} onChange={(e) => setPresetName(e.target.value)} placeholder="Name these settings" maxLength={60} className="h-8 min-w-0 flex-1 rounded-md border border-line bg-surface px-2 text-[12.5px]" aria-label="Preset name" />
-          <button type="button" disabled={!presetName.trim()} className="h-8 rounded-lg border border-line bg-surface px-2.5 text-[12.5px] font-medium disabled:opacity-40" data-testid="preset-save"
-            onClick={() => {
-              const name = presetName.trim();
-              p.setPrefs((x) => ({ ...x, presets: [...x.presets.filter((y) => y.name !== name), { name, quality: x.quality, overrides: cleanOverrides(x.overrides) }].slice(-20) }));
-              setPresetName("");
-            }}>Save</button>
-        </div>
-        {p.prefs.presets.length > 0 && (
-          <ul className="mt-2 flex flex-col gap-1" data-testid="preset-list">
-            {p.prefs.presets.map((pr) => (
-              <li key={pr.name} className="flex items-center gap-2 text-[12.5px]">
-                <button type="button" className="min-w-0 flex-1 truncate text-left underline-offset-4 hover:underline" onClick={() => p.setPrefs((x) => ({ ...x, quality: pr.quality, overrides: { ...pr.overrides } }))}>{pr.name}</button>
-                <span className="text-[11px] text-faint">{QUALITY_PRESETS[pr.quality].label}</span>
-                <button type="button" className="text-[11.5px] text-muted underline underline-offset-4" onClick={() => p.setPrefs((x) => ({ ...x, presets: x.presets.filter((y) => y.name !== pr.name) }))}>Delete</button>
-              </li>
-            ))}
-          </ul>
-        )}
-        </>}
-        <p className="mt-2 text-[11px] text-faint">Settings{p.cat ? ", printer and profile choices" : " and presets"} are remembered in this browser only. They never include your models.</p>
-      </div>
-
-      <div className="px-4 py-3" data-testid="slice-readiness">
-        {generalIssues.map((i) => <p key={i.message} className="mb-1.5 text-[12px] text-danger">{i.message}</p>)}
-        {p.blockers.length > 0 ? (
-          <ul className="mb-2 flex flex-col gap-1">
-            {p.blockers.map((b) => <li key={b} className="flex gap-1.5 text-[12px] text-ink-2"><CircleSlash size={13} className="mt-0.5 shrink-0 text-muted" aria-hidden />{b}</li>)}
-          </ul>
-        ) : null}
-        {[...p.plateWarnings, ...p.requestWarnings.filter((w) => !p.issues.some((i) => i.message === w))].slice(0, 6).map((w) => <p key={w} className="mb-1 flex gap-1.5 text-[12px] text-warn"><AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden />{w}</p>)}
-        {p.hidden.length > 0 && <p className="mb-1 text-[12px] text-muted">Hidden objects aren&apos;t sliced: {p.hidden.join(", ")}.</p>}
-        {p.engineAvailable && p.support.ok && p.installed !== false && p.engine.status === "idle" && (
-          <button type="button" onClick={p.prepareEngine} className="mb-2 text-[12px] text-muted underline underline-offset-4" title={`Downloads about ${Math.round(ORCAWASM.artifacts.wasm.bytes / 1048576)} MB once`}>Prepare the slicing engine now</button>
-        )}
-        {p.engineAvailable && !p.support.ok && p.support.canReload && <button type="button" onClick={() => window.location.reload()} className="mb-2 text-[12px] font-medium underline underline-offset-4">Reload Studio</button>}
-        {p.engineAvailable && p.support.ok && p.support.untested && <p className="mb-2 flex gap-1.5 text-[12px] text-warn" data-testid="slice-browser-untested"><AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden />{p.support.untested}</p>}
-        {p.engine.status === "ready" && p.engine.capabilities && <p className="mb-2 text-[11.5px] text-faint">Engine ready: {p.engine.capabilities.engine.name} {p.engine.capabilities.engine.version} ({p.engine.capabilities.engine.build}).</p>}
-        <button type="button" onClick={p.slice} disabled={!p.canSlice} className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-accent text-[13.5px] font-semibold text-accent-ink disabled:opacity-40" data-testid="slice-plate-panel">
-          <Scissors size={16} /> {p.generated && !p.outdated ? "Slice again" : "Slice plate"}
-        </button>
-        {p.generated && p.outdated && <p className="mt-2 text-[12px] text-warn" data-testid="slice-outdated">The plate or settings changed since the last slice — slice again to update the G-code.</p>}
-        {p.engineAvailable && <p className="mt-2 text-[11px] text-faint">Slicing runs on this device with {ORCAWASM.name} {ORCAWASM.engineVersion} ({ORCAWASM.license} · <a className="underline" href="/open-source" target="_blank" rel="noreferrer">source &amp; licences</a>). Nothing is uploaded. Experimental — not yet validated on a real printer.</p>}
-      </div>
-    </div>
-  );
+/** "Creality K1" by "Creality" → "K1"; a model without its vendor prefix, for tight toolbars. */
+function shortName(model: string, vendor: string | null) {
+  const v = vendor ?? model.split(" ")[0];
+  const rest = model.toLowerCase().startsWith(`${v.toLowerCase()} `) ? model.slice(v.length + 1) : model;
+  return rest.trim() || model;
 }
-
-function FieldRow({ f, p, issues }: { f: Field; p: Parameters<typeof SettingsPanel>[0]; issues: SettingIssue[] }) {
-  const v = p.settings[f.id];
-  const activeOk = !f.activeWhen || f.activeWhen(p.settings);
-  const mod = p.modified(f.id);
-  const id = `set-${f.id}`;
-  const control = (() => {
-    if (f.id === "materialType") {
-      return (
-        <select id={id} value={String(v)} onChange={(e) => p.setField("materialType", e.target.value as MaterialType)} className="h-8 w-28 rounded-md border border-line bg-surface px-1.5 text-[12.5px]" data-testid={id}>
-          {f.kind === "enum" && f.options.filter((o) => !p.cat || p.cat.materials.includes(o.value as never)).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
-      );
-    }
-    if (f.kind === "bool") {
-      return <input id={id} type="checkbox" checked={Boolean(v)} disabled={!activeOk} onChange={(e) => p.setField(f.id, e.target.checked as never)} className="size-4 accent-[var(--accent)]" data-testid={id} />;
-    }
-    if (f.kind === "enum") {
-      return (
-        <select id={id} value={String(v)} disabled={!activeOk || f.fromSpool} onChange={(e) => p.setField(f.id, e.target.value as never)} className="h-8 w-32 rounded-md border border-line bg-surface px-1.5 text-[12.5px] disabled:opacity-50" data-testid={id}>
-          {f.options.filter((o) => !CAPS.settings.options[f.id] || CAPS.settings.options[f.id]!.includes(o.value)).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
-      );
-    }
-    return <NumInput id={id} value={Number(v)} field={f} disabled={!activeOk || !!f.fromSpool} onCommit={(n) => p.setField(f.id, n as never)} />;
-  })();
-  return (
-    <div className={cn(!activeOk && "opacity-60")}>
-      <div className="flex items-center gap-2">
-        <label htmlFor={id} className="min-w-0 flex-1 text-[12.5px]">
-          {mod && <span className="mr-1 inline-block size-1.5 rounded-full bg-accent align-middle" aria-label="Changed from the preset" />}
-          {f.label}
-        </label>
-        {control}
-        <button type="button" onClick={() => p.resetField(f.id)} disabled={!mod} className={cn("flex size-6 items-center justify-center rounded text-muted hover:text-ink", !mod && "invisible")} aria-label={`Reset ${f.label}`} title={`Reset to ${String(p.base[f.id])}`}><RotateCcw size={12} /></button>
-      </div>
-      {f.description && <p className="mt-0.5 text-[11px] text-faint">{!activeOk && f.inactiveReason ? f.inactiveReason : f.description}</p>}
-      {p.cat?.derived?.foreign[f.id] && !p.touched.includes(f.id) && <p className="mt-0.5 text-[11px] text-ink-2" data-testid={`profile-note-${f.id}`}>{p.cat.derived.foreign[f.id]}</p>}
-      {issues.map((i) => <p key={i.code + i.message} className={cn("mt-0.5 text-[11.5px]", i.severity === "error" ? "text-danger" : "text-warn")} data-testid={`issue-${f.id}`}>{i.message}</p>)}
-    </div>
-  );
+/** A variant's distinguishing words when two share a nozzle size ("0.4 High-Speed"). */
+function variantLabel(e: CatalogEntry) {
+  let r = e.name.toLowerCase().startsWith(e.model.toLowerCase()) ? e.name.slice(e.model.length) : e.name;
+  r = r.replace(/\bnozzle\b/i, "").replace(/\s+/g, " ").trim().replace(/^[-–]\s*/, "");
+  if (!r) return `${e.nozzle} mm`;
+  if (/^[\d.]+$/.test(r)) return `${r} mm`;
+  return /^\d/.test(r) ? r : `${e.nozzle} ${r}`;
 }
-
-function NumInput({ id, value, field, disabled, onCommit }: { id: string; value: number; field: Field & { kind: "number" }; disabled?: boolean; onCommit: (v: number) => void }) {
-  const [draft, setDraft] = useState<string | null>(null);
-  const commit = () => {
-    if (draft === null) return;
-    const n = Number(draft.replace(",", "."));
-    setDraft(null);
-    if (Number.isFinite(n)) onCommit(field.integer ? Math.round(n) : n);
-  };
-  return (
-    <span className="flex w-28 items-center gap-1 rounded-md border border-line bg-surface px-1.5 focus-within:border-ink">
-      <input id={id} inputMode="decimal" disabled={disabled} value={draft ?? String(value)} onChange={(e) => setDraft(e.target.value)} onBlur={commit}
-        onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setDraft(null); }}
-        className="num h-7 w-full min-w-0 bg-transparent text-right text-[12.5px] outline-none disabled:opacity-60" data-testid={id} aria-describedby={undefined} />
-      <span className="shrink-0 text-[10.5px] text-faint">{field.unit}</span>
-    </span>
-  );
-}
+const firmwareLabel = (f: string) => ({ marlin: "Marlin", marlin2: "Marlin 2", klipper: "Klipper", reprapfirmware: "RepRapFirmware", other: "Other" } as Record<string, string>)[f] ?? f;
 
 // ---- Result panel -------------------------------------------------------------------------
 

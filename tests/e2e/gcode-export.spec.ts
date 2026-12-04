@@ -17,7 +17,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Download, type Page, type Request } from "@playwright/test";
 import pg from "pg";
-import { addSpool, gotoStudio, signup } from "./helpers";
+import { addSpool, gotoStudio, openPrintSettings, signup } from "./helpers";
 
 const ENGINE = existsSync(join(process.cwd(), "public/engines/orcawasm/2.4.2-patch29/slicer-mt.wasm"));
 const model = (f: string) => join(process.cwd(), "tests/fixtures/models", f);
@@ -54,9 +54,13 @@ async function setup(page: Page, who: string) {
 async function slicePlate(page: Page, files: string[]) {
   await gotoStudio(page, "/studio?mode=prepare");
   await expect.poll(() => page.evaluate(() => crossOriginIsolated)).toBe(true);
-  await page.getByTestId("model-file-input").setInputFiles(files.map(model));
-  await expect.poll(() => page.evaluate(() => (window as unknown as W).__spoolroomPrepare?.getSnapshot().meshes.length ?? 0), { timeout: 60_000 }).toBe(files.length);
-  await page.getByTestId("prep-tab-print").click();
+  // One file at a time: objects join the plate in the order their import finishes, and the
+  // download is named after the first one.
+  for (const [i, f] of files.entries()) {
+    await page.getByTestId("model-file-input").setInputFiles(model(f));
+    await expect.poll(() => page.evaluate(() => (window as unknown as W).__spoolroomPrepare?.getSnapshot().meshes.length ?? 0), { timeout: 60_000 }).toBe(i + 1);
+  }
+  await openPrintSettings(page);
   await expect(page.getByTestId("download-gcode")).toHaveCount(0); // nothing to download before slicing
   await page.getByTestId("slice-plate").click();
   await expect(page.getByTestId("slice-result")).toBeVisible({ timeout: 240_000 });

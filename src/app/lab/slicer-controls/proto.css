@@ -1,0 +1,38 @@
+/* Slicer-controls prototype only. Popover entrance and a token-styled range slider. */
+@keyframes pop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.985); }
+  to { opacity: 1; }
+}
+.sr-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+.sr-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--accent) var(--fill, 0%), var(--line-strong) var(--fill, 0%));
+}
+.sr-slider::-moz-range-track { height: 4px; border-radius: 999px; background: var(--line-strong); }
+.sr-slider::-moz-range-progress { height: 4px; border-radius: 999px; background: var(--accent); }
+.sr-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  margin-top: -6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  border: 3px solid var(--accent);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+  transition: transform 100ms ease-out;
+}
+.sr-slider::-moz-range-thumb { width: 12px; height: 12px; border-radius: 999px; background: var(--ink); border: 3px solid var(--accent); }
+.sr-slider:active::-webkit-slider-thumb { transform: scale(1.12); }
+.sr-slider:focus-visible { outline: none; }
+.sr-slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--accent-soft), 0 1px 3px rgb(0 0 0 / 0.35); }
+@keyframes flash {
+  from { background: color-mix(in oklab, var(--accent) 14%, transparent); }
+  to { background: transparent; }
+}

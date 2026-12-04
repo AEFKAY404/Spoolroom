@@ -2,6 +2,34 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.4.1 — Refined Studio
+
+**The approved slicer-controls design in the real workspace (docs/SLICER_CONTROLS.md).** A UI
+release: the engine, printer catalog, compatibility rules, setting mappings, G-code generation,
+safety checks, export acknowledgement, accounting and permissions are unchanged.
+- **Configuration capsule** in the Studio toolbar: printer · nozzle · material, then quality,
+  infill, supports and adhesion, all read from the live settings. Each item opens its section
+  and focuses its control; a badge counts changes from the preset. In Preview it shows the
+  settings the G-code was sliced with, marked Sliced.
+- **Machine popover:** recent printers and Browse all printers (the existing catalog
+  selector, all 519 experimental variants), the model's other nozzles, and the materials its
+  profile offers. Households pick their saved printer and spool here.
+- **Print settings panel** floating under the capsule (≈ 420 px Recommended, ≈ 720 px
+  Custom): it never resizes the canvas, stays inside the window, scrolls inside itself and
+  closes on Escape or a click outside; the last view is remembered in this browser.
+  - Recommended: quality preset (the printer's own presets) and layer height; infill density
+    (slider and exact value), pattern, walls with their thickness, top/bottom layers with their
+    thickness; supports and bed adhesion with only their own options shown when switched on.
+  - Custom: all 56 engine settings in eight categories with search; inactive ones dimmed with
+    the reason.
+- **Modified marks** on the field, the section, the summary item and the count; each resets
+  with mouse or keyboard. Quality presets, materials, nozzles, printers and Reset all say what
+  they replaced, with **Undo**. Changing printer or process keeps your other changes.
+- **Derived values follow the engine** (OrcaSlicer's line spacing and minimum shell thickness).
+- **Simpler inspector:** objects, transform, plate and display, plus printer and slicing status.
+- Responsive toolbar from 1024 px (labels give way first); the inspector starts collapsed below
+  1280 px. Phones and tablets keep the existing sheet and restrictions.
+
 ## 1.4.0 — Universal public slicer
 
 **Slice for a broad range of consumer FDM printers, still locally and without an account.**
