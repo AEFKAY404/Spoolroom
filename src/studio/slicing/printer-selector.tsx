@@ -6,10 +6,21 @@
  * filters run locally over the catalog index; nothing is sent anywhere.
  */
 import { createPortal } from "react-dom";
-import { AlertTriangle, Check, Clock, Loader2, Search, SlidersHorizontal, Star, X } from "lucide-react";
+import { AlertTriangle, Check, Clock, Copy, Download, FileUp, Loader2, Pencil, Plus, Search, SlidersHorizontal, Star, Trash2, X } from "lucide-react";
 import { useMemo, useRef, useState, useEffect } from "react";
 import { cn } from "@/components/ui/cn";
 import type { CatalogEntry, CatalogIndex } from "@/lib/printers/registry/types";
+import { profileAsCatalog, USER_PREFIX, type UserProfile } from "@/lib/printers/user/profile";
+import type { UserPrinter } from "./catalog-printer";
+import { downloadProfile, duplicateProfile, ImportDialog, ProfileEditor } from "./custom-printer";
+
+/** Custom and imported printers on this device. */
+export interface CustomPrinters {
+  users: UserPrinter[];
+  save: (p: UserProfile) => void;
+  remove: (id: string) => void;
+  storageError: boolean;
+}
 
 type Status = "available" | "all";
 const NOZZLES = ["any", "0.2", "0.4", "0.6", "0.8"] as const;
@@ -59,15 +70,21 @@ export function groupEntries(entries: CatalogEntry[]): PrinterGroup[] {
 
 const firmwareLabel = (f: CatalogEntry["firmware"]) => (f === "klipper" ? "Klipper" : f === "other" ? "Other firmware" : "Marlin");
 
-export function PrinterSelector({ open, onClose, index, error, selected, recent, onChoose }: {
+export function PrinterSelector({ open, onClose, index: merged, error, selected, recent, onChoose, custom }: {
   open: boolean;
   onClose: () => void;
   index: CatalogIndex | null;
   error: string | null;
   selected: string | null;
   recent: string[];
-  onChoose: (id: string) => void;
+  onChoose: (id: string, known?: CatalogEntry) => void;
+  custom?: CustomPrinters;
 }) {
+  // The catalog lists show catalog printers; custom ones have their own section.
+  const index = useMemo(() => (merged ? { ...merged, entries: merged.entries.filter((e) => !e.id.startsWith(USER_PREFIX)) } : null), [merged]);
+  const [editing, setEditing] = useState<UserProfile | "new" | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [vendor, setVendor] = useState<string | null>(null);
   const [popular, setPopular] = useState(false);
@@ -102,20 +119,29 @@ export function PrinterSelector({ open, onClose, index, error, selected, recent,
   // Recently used models first (all their nozzles), most recent first.
   const recentRows = useMemo(() => {
     if (!index || q || vendor || onlyRecent) return [];
-    const ids = recent.filter((id) => index.entries.some((e) => e.id === id && e.status !== "unsupported"));
-    const all = groupEntries(index.entries.filter((e) => status === "all" || e.status !== "unsupported"));
+    const ids = recent.filter((id) => merged!.entries.some((e) => e.id === id && e.status !== "unsupported"));
+    const all = groupEntries(merged!.entries.filter((e) => status === "all" || e.status !== "unsupported"));
     const out: PrinterGroup[] = [];
     for (const id of ids) {
       const g = all.find((x) => x.variants.some((v) => v.id === id));
       if (g && !out.includes(g)) out.push(g);
     }
     return out;
-  }, [index, recent, q, vendor, onlyRecent, status]);
+  }, [index, merged, recent, q, vendor, onlyRecent, status]);
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const mine = (custom?.users ?? []).filter((u) => !vendor && words.every((w) => `${u.entry.vendor} ${u.entry.name}`.toLowerCase().includes(w)));
 
   if (!open) return null;
+  /** Selects a just-saved profile (when it passes its checks). */
+  const selectSaved = (p: UserProfile) => {
+    const c = profileAsCatalog(p);
+    if (!c || c.entry.status === "unsupported") return;
+    onChoose(c.entry.id, c.entry);
+    onClose();
+  };
   const choose = (e: CatalogEntry) => {
     if (e.status === "unsupported") return;
-    onChoose(e.id);
+    onChoose(e.id, e);
     onClose();
   };
   const c = index?.counts;
@@ -178,7 +204,48 @@ export function PrinterSelector({ open, onClose, index, error, selected, recent,
           </nav>
           <div className="min-w-0 flex-1 overflow-y-auto" data-testid="printer-list">
             {error ? <p className="flex gap-1.5 p-4 text-danger" role="alert"><AlertTriangle size={14} className="mt-0.5 shrink-0" />{error}</p>
-              : !index ? <p className="flex items-center gap-2 p-4 text-muted"><Loader2 size={14} className="animate-spin" /> Loading the printer list…</p>
+              : <>
+                {custom && (mine.length > 0 || (!q && !vendor)) && (
+                  <section data-testid="custom-printers" aria-label="Your printers">
+                    <div className="flex flex-wrap items-center gap-1.5 px-4 pt-3 pb-1">
+                      <h3 className="mr-auto text-[12px] font-medium text-muted">Your printers</h3>
+                      <button type="button" onClick={() => setEditing("new")} className="inline-flex h-7 items-center gap-1 rounded-full border border-line px-2.5 text-[12px] font-medium text-ink-2 hover:bg-surface-2" data-testid="custom-new"><Plus size={12} /> New custom printer</button>
+                      <button type="button" onClick={() => setImporting(true)} className="inline-flex h-7 items-center gap-1 rounded-full border border-line px-2.5 text-[12px] font-medium text-ink-2 hover:bg-surface-2" data-testid="custom-import"><FileUp size={12} /> Import profile</button>
+                    </div>
+                    {custom.storageError && <p className="px-4 pb-1 text-[11.5px] text-danger" role="alert">This browser didn&apos;t save your printers (storage is full or blocked). Export them to keep a copy.</p>}
+                    {mine.length === 0 && <p className="px-4 pb-2 text-[11.5px] text-muted">Printer not listed? Create one from a similar printer, or import your OrcaSlicer presets. Saved in this browser only.</p>}
+                    {mine.map((u) => {
+                      const ok = u.entry.status !== "unsupported";
+                      const cur = u.entry.id === selected;
+                      const f = u.check.facts;
+                      return (
+                        <div key={u.profile.id} data-testid="custom-row" data-status={u.entry.status} className={cn("flex items-start gap-3 border-b border-line/60 px-4 py-2.5", cur && "bg-surface-2")}>
+                          <div className="min-w-0 flex-1">
+                            <p className="flex items-center gap-1.5 font-medium"><span className="truncate">{u.profile.name}</span>{cur && <Check size={13} className="shrink-0 text-accent" aria-label="Selected" />}
+                              <span className="shrink-0 rounded-full border border-line px-1.5 text-[10.5px] font-normal text-muted">{u.profile.source.kind === "imported" ? "Imported" : "Custom"}</span></p>
+                            <p className="mt-0.5 text-[11.5px] text-muted">{u.entry.vendor}{f ? <> · <span className="num">{u.entry.volume.join(" × ")} mm</span> · {f.nozzle} mm nozzle · {firmwareLabel(f.firmware)}</> : null}</p>
+                            {ok ? <p className="mt-0.5 text-[11.5px] text-muted">{u.entry.materials.join(" · ")}</p>
+                              : <p className="mt-0.5 text-[11.5px] text-danger">{u.check.errors[0] ?? "Needs attention."}</p>}
+                          </div>
+                          <div className="flex shrink-0 items-center gap-0.5 pt-0.5">
+                            {confirmDelete === u.profile.id ? <>
+                              <button type="button" className="h-7 rounded-md bg-danger px-2 text-[12px] font-medium text-white" onClick={() => { custom.remove(u.profile.id); setConfirmDelete(null); }} data-testid="custom-delete-confirm">Delete</button>
+                              <button type="button" className="h-7 rounded-md px-2 text-[12px] text-muted" onClick={() => setConfirmDelete(null)}>Keep</button>
+                            </> : <>
+                              <IconButton label={`Edit ${u.profile.name}`} onClick={() => setEditing(u.profile)} testid="custom-edit"><Pencil size={13} /></IconButton>
+                              <IconButton label={`Duplicate ${u.profile.name}`} onClick={() => custom.save(duplicateProfile(u.profile))} testid="custom-duplicate"><Copy size={13} /></IconButton>
+                              <IconButton label={`Export ${u.profile.name}`} onClick={() => downloadProfile(u.profile)} testid="custom-export"><Download size={13} /></IconButton>
+                              <IconButton label={`Delete ${u.profile.name}`} onClick={() => setConfirmDelete(u.profile.id)} testid="custom-delete"><Trash2 size={13} /></IconButton>
+                              <button type="button" disabled={!ok} onClick={() => choose(u.entry)} data-printer={u.entry.id} aria-current={cur ? "true" : undefined}
+                                className={cn("ml-1 h-7 rounded-md border px-2 text-[12px] font-medium", !ok ? "cursor-not-allowed border-line text-faint" : cur ? "border-accent bg-accent/10" : "border-line text-ink-2 hover:bg-surface-2")} data-testid="custom-choose">Choose</button>
+                            </>}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </section>
+                )}
+                {!index ? <p className="flex items-center gap-2 p-4 text-muted"><Loader2 size={14} className="animate-spin" /> Loading the printer list…</p>
               : <>
                 {recentRows.length > 0 && <>
                   <h3 className="px-4 pt-3 pb-1 text-[12px] font-medium text-muted">Recently used</h3>
@@ -189,14 +256,19 @@ export function PrinterSelector({ open, onClose, index, error, selected, recent,
                 {rows.length > MAX_ROWS && <p className="px-4 py-3 text-muted">{rows.length - MAX_ROWS} more models — search or filter to narrow the list.</p>}
                 {rows.length === 0 && (
                   <div className="px-4 py-6 text-muted" data-testid="printer-none">
-                    <p>No printer matches{filtered ? " these filters" : ""}. {status === "available" ? "Try “Include unsupported” to see printers that can't slice here yet, and why." : ""}</p>
+                    <p>No printer matches{filtered ? " these filters" : ""}. {status === "available" ? "Try “Include unsupported” to see printers that can't slice here yet, and why." : ""}{custom ? " Or create a custom printer above." : ""}</p>
                   </div>
                 )}
+              </>}
               </>}
           </div>
         </div>
         <p className="border-t border-line px-4 py-2 text-[11px] text-muted">Every listed printer passed Spoolroom&apos;s automatic test slices and safety checks, but none has been test-printed. Your choice is remembered in this browser only.</p>
       </div>
+      {custom && editing && <ProfileEditor index={index} initial={editing === "new" ? null : editing} onClose={() => setEditing(null)}
+        onSave={(p, isNew) => { custom.save(p); setEditing(null); if (isNew) selectSaved(p); }} />}
+      {custom && importing && <ImportDialog onClose={() => setImporting(false)}
+        onSave={(p, use) => { custom.save(p); setImporting(false); if (use) selectSaved(p); }} />}
     </div>,
     document.body,
   );
@@ -251,4 +323,8 @@ function GroupRow({ g, selected, onChoose }: { g: PrinterGroup; selected: string
       </div>
     </div>
   );
+}
+
+function IconButton({ label, onClick, testid, children }: { label: string; onClick: () => void; testid: string; children: React.ReactNode }) {
+  return <button type="button" onClick={onClick} aria-label={label} title={label} data-testid={testid} className="rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-ink">{children}</button>;
 }

@@ -140,4 +140,14 @@ export interface CatalogIndex {
   counts: { vendors: number; models: number; variants: number; experimentalModels: number; experimentalVariants: number; validatedVariants: number };
   vendors: string[];
   entries: CatalogEntry[];
+  /** SHA-256 of the upstream preset name index (PresetNames): resolves imported presets' inheritance. */
+  presets?: string;
+}
+
+/** Every upstream preset by name, so an imported OrcaSlicer preset's `inherits` resolves to pinned files. */
+export interface PresetNames {
+  kind: "spoolroom-preset-names";
+  catalogVersion: string;
+  /** n: name, t: type, v: vendor folder, i: the preset it inherits from ("" for none), s: file SHA-256. */
+  presets: { n: string; t: "machine" | "process" | "filament"; v: string; i: string; s: string }[];
 }

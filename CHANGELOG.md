@@ -2,6 +2,22 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.7.0 — Custom printers and OrcaSlicer imports
+
+- **Your printers** in the printer selector: create a custom printer from a similar catalog
+  printer, edit it (size, origin, nozzle, filament, firmware, temperature and motion limits,
+  retraction, start/end G-code), duplicate, export or delete it. Stored in this browser only.
+- **OrcaSlicer import:** machine, process and filament presets (user presets included) and
+  `.orca_printer` / `.orca_filament` / `.zip` bundles. Inheritance resolves against the pinned
+  OrcaSlicer 2.4.2 presets; post-processing scripts and network upload settings are removed; a
+  report lists what was imported, missing, left out and why, and whether it can slice.
+- **Same safety rules:** custom and imported profiles pass the catalog's machine and template
+  checks before slicing, and the same G-code checks on every slice. They are always
+  experimental; ones that fail stay listed with the reason and can't be chosen.
+- **Portable export** (`.spoolroom-printer.json`): the printer, print and material settings only.
+- The catalog (589 configurations) and the engine are unchanged; the catalog adds a preset name
+  index for resolving imports.
+
 ## 1.6.0 — Extended printer compatibility
 
 The catalog grows from 519 to **589** printer + nozzle configurations (219 → 240 models, 38 → 41

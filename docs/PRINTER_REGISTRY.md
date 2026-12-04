@@ -185,16 +185,44 @@ npm run profiles:merge -- fix
 3. **Physical validation.** Follow docs/PRINTER_VALIDATION.md. Physical validation is recorded
    by hand and never derived from the harness.
 
+## Custom and imported printers (v1.7)
+
+- **Where:** "Your printers" at the top of the printer selector: New custom printer, Import
+  profile, and per printer Edit, Duplicate, Export and Delete.
+- **A profile** (`src/lib/printers/user/profile.ts`) holds resolved OrcaSlicer configs: one
+  machine, one print profile, and one filament per material Spoolroom slices. A new custom
+  printer always starts from a catalog printer's presets ("Start from a similar printer"), so it
+  never inherits the SV06's templates by accident; the editor changes size, origin, nozzle,
+  filament, firmware, limits, retraction and start/end G-code.
+- **Import** (`src/lib/printers/user/orca-import.ts`):
+  - accepts preset JSON (machine, process, filament, user presets included), `.orca_printer`,
+    `.orca_filament` and `.zip` bundles, and Spoolroom exports;
+  - files are parsed as data with size limits; nothing in them is run or fetched;
+  - `inherits` resolves against the import's own presets, then the pinned OrcaSlicer 2.4.2
+    presets (the preset name index, `index.presets`), preferring the same vendor;
+  - post-processing scripts and network-upload settings are removed; unreadable values,
+    materials Spoolroom doesn't slice, incompatible and duplicate presets are listed in the
+    report, never silently dropped;
+  - a missing print profile or material comes from the catalog printer it's built on, and the
+    report says so.
+- **Checks** (`checkProfile`, before a profile may slice): the catalog's machine rules
+  (`machineFacts`: one extruder, Marlin or Klipper, a rectangular printable area at non-negative
+  coordinates, excluded areas), 20–2000 mm sides, 10–2000 mm height, 0.1–1.5 mm nozzle; templates
+  without commands that change saved printer settings or non-command lines; layers ≤ 80 % of the
+  nozzle; filament temperatures within 300 °C / 120 °C and the user's own lower limits. Every
+  slice then goes through the same request contract and G-code checks as catalog printers, with
+  the profile's own templates as the known commands.
+- **Status:** always experimental, never marked physically validated. A profile that fails its
+  checks stays listed with the reason and can't be chosen until it's fixed.
+- **Slicing:** the engine gets the profile's configs inline (`CatalogSlicing.inline`) in place of
+  pinned chains. Each edit increases the profile's revision, which is part of the slicing
+  profile id, so earlier G-code becomes outdated.
+- **Storage:** `spoolroom.profiles.v1` in this browser (at most 40). Nothing is sent anywhere.
+  An export (`kind: "spoolroom-printer-profile"`, schema 1) holds the profile only: no models,
+  G-code, household or account data. Importing one re-checks it like any other file.
+
 ## Not in this release
 
-- **Custom printers.** The registry types and `catalogPrinter()` take any machine, process and
-  filament presets. But a hand-entered printer has no reviewed start and end G-code, and
-  Spoolroom won't substitute another printer's templates. Custom printers are therefore not
-  offered.
-- **Importing your own OrcaSlicer JSON.** This is deferred for the same reason, and because
-  imported presets are untrusted: they can carry arbitrary G-code templates and remote URLs.
-  The importer's checks (forbidden commands, non-command lines, inheritance) are the foundation
-  for it.
 - **Not supported by the engine and export path:** multi-material, multiple extruders, AMS or
   other automatic material systems, Bambu job packaging, network printing, and beds with a
   centre or negative origin — the engine bridge accepts objects only between 0 and the printable

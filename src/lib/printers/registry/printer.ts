@@ -22,6 +22,13 @@ export interface PrinterInputs {
   configs: { machine: Config; process: Config; filament: Config };
   /** Settings with a non-representable profile value that the user has explicitly set. */
   touched?: SettingId[];
+  /**
+   * A custom or imported profile (no pinned upstream files): the engine gets these resolved configs
+   * themselves instead of the chains. Every check is the same.
+   */
+  inline?: boolean;
+  /** A user's own temperature limits (custom printers), never above the absolute ceilings. */
+  limits?: { nozzleC?: number; bedC?: number };
 }
 
 export const NOZZLE_CEILING_C = 300;
@@ -36,8 +43,11 @@ export function catalogPrinter(p: PrinterInputs): { printer: SlicingPrinterProfi
   const rangeHigh = Number.isFinite(hi) && hi > 0 ? Math.min(hi, NOZZLE_CEILING_C) : NOZZLE_CEILING_C;
   // Limits: the filament's range and the settings, plus what the manufacturer's own templates set
   // for this machine — never above the absolute ceilings.
-  const maxNozzle = Math.max(rangeHigh, b.nozzleTemp, b.nozzleTempFirstLayer, Math.min(s.templateNozzleC ?? 0, NOZZLE_CEILING_C));
-  const maxBed = Math.max(Math.min(BED_CEILING_C, Math.max(b.bedTemp, b.bedTempFirstLayer, 50) + 10), b.bedTemp, b.bedTempFirstLayer, Math.min(s.templateBedC ?? 0, BED_CEILING_C));
+  const maxNozzle0 = Math.max(rangeHigh, b.nozzleTemp, b.nozzleTempFirstLayer, Math.min(s.templateNozzleC ?? 0, NOZZLE_CEILING_C));
+  const maxBed0 = Math.max(Math.min(BED_CEILING_C, Math.max(b.bedTemp, b.bedTempFirstLayer, 50) + 10), b.bedTemp, b.bedTempFirstLayer, Math.min(s.templateBedC ?? 0, BED_CEILING_C));
+  // A custom printer's own stated limits only ever lower these.
+  const maxNozzle = p.limits?.nozzleC ? Math.min(maxNozzle0, p.limits.nozzleC) : maxNozzle0;
+  const maxBed = p.limits?.bedC ? Math.min(maxBed0, p.limits.bedC) : maxBed0;
   const cmds = new Set(s.templateCommands);
   const levelling = [
     s.startMacro ? `The start G-code calls the printer's ${s.startMacro} macro, which homes, heats and levels as configured on the printer itself — Spoolroom can't see what it does.` : "",
@@ -46,6 +56,7 @@ export function catalogPrinter(p: PrinterInputs): { printer: SlicingPrinterProfi
     !s.startMacro && !cmds.has("G29") && !cmds.has("M420") && !cmds.has("BED_MESH_CALIBRATE") ? "The start G-code doesn't level the bed: level it the way you normally do before printing." : "",
   ].filter(Boolean).join(" ");
   const catalog: CatalogSlicing = {
+    ...(p.inline ? { inline: p.configs } : {}),
     catalogVersion: p.catalogVersion,
     variantId: v.id,
     processId: p.process.id,

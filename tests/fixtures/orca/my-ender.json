@@ -1,0 +1,10 @@
+{
+  "type": "machine",
+  "name": "My Ender-3 V3 SE",
+  "inherits": "Creality Ender-3 V3 SE 0.4 nozzle",
+  "from": "User",
+  "printable_height": "240",
+  "post_process": ["/usr/local/bin/upload.sh"],
+  "print_host": "192.168.1.20",
+  "retraction_length": ["0.9"]
+}

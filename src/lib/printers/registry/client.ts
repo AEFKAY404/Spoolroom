@@ -11,7 +11,7 @@
 import { Sha256 } from "@/lib/hash/sha256";
 import { mergeChain, type Config } from "./derive";
 import { CATALOG_PIN } from "./pinned";
-import type { CatalogIndex, CatalogVariantDetail } from "./types";
+import type { CatalogIndex, CatalogVariantDetail, PresetNames } from "./types";
 
 export const CATALOG_FILES = "/profiles/orca-2.4.2/f";
 
@@ -55,6 +55,19 @@ export async function loadVariantDetail(hash: string): Promise<CatalogVariantDet
   const doc = JSON.parse(await catalogFile(hash)) as CatalogVariantDetail;
   if (doc.kind !== "spoolroom-printer-detail" || doc.catalogVersion !== CATALOG_PIN.version) throw new CatalogError("The printer profile isn't the version this build expects.");
   return doc;
+}
+
+let names: Promise<PresetNames> | null = null;
+/** The upstream preset name index (only when importing or creating a profile). */
+export function loadPresetNames(): Promise<PresetNames> {
+  names ??= loadCatalogIndex().then(async (i) => {
+    if (!i.presets) throw new CatalogError("This printer catalog has no preset index.");
+    const doc = JSON.parse(await catalogFile(i.presets)) as PresetNames;
+    if (doc.kind !== "spoolroom-preset-names" || doc.catalogVersion !== CATALOG_PIN.version) throw new CatalogError("The preset index isn't the version this build expects.");
+    return doc;
+  });
+  names.catch(() => (names = null));
+  return names;
 }
 
 /** A preset chain (base first), merged as the desktop app resolves inheritance. */

@@ -777,7 +777,8 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
           {printers.length ? printers.map((p) => <option key={p.id ?? p.name} value={p.id ?? "default"}>{p.name} · {p.bedX}×{p.bedY}×{p.maxZ}</option>) : <option value="default">{SOVOL_SV06.name} (default)</option>}
         </select>)}
         {wide && !showCapsule && !prepare && file && <span className="flex-1" />}
-        {caps.printerCatalog && <PrinterSelector open={selectorOpen} onClose={() => setSelectorOpen(false)} index={catalog.index} error={catalog.indexError} selected={catalog.currentId} recent={catalog.prefs.recent} onChoose={slicing.choosePrinter} />}
+        {caps.printerCatalog && <PrinterSelector open={selectorOpen} onClose={() => setSelectorOpen(false)} index={catalog.index} error={catalog.indexError} selected={catalog.currentId} recent={catalog.prefs.recent} onChoose={slicing.choosePrinter}
+          custom={{ users: catalog.users, save: catalog.saveProfile, remove: catalog.deleteProfile, storageError: catalog.storageError }} />}
         {prepare && prep.headerActions}
         {prepare && slicing.sliceButton}
         {!prepare && wide && slicing.resultActions}

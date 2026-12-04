@@ -11,12 +11,22 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { PrinterProfile } from "@/lib/printers/profile";
 import { loadCatalogIndex, loadChain, loadVariantDetail } from "@/lib/printers/registry/client";
-import type { Derived } from "@/lib/printers/registry/derive";
+import type { Config, Derived } from "@/lib/printers/registry/derive";
 import { catalogPrinter } from "@/lib/printers/registry/printer";
 import { CATALOG_PIN } from "@/lib/printers/registry/pinned";
 import { CATALOG_MATERIALS, type CatalogEntry, type CatalogIndex, type CatalogMaterial, type CatalogProcess, type CatalogVariantDetail } from "@/lib/printers/registry/types";
 import { defaultSettings, SV06_SLICING, type SlicingPrinterProfile } from "@/lib/slicing/settings/presets";
 import type { MaterialType } from "@/lib/slicing/settings/schema";
+import { checkProfile, profileAsCatalog, profileConfigs, USER_PREFIX, variantIdOf, type ProfileCheck, type UserProfile } from "@/lib/printers/user/profile";
+import { loadProfiles, saveProfiles } from "@/lib/printers/user/store";
+
+/** A profile on this device, with its check and (when usable) its catalog-shaped records. */
+export interface UserPrinter {
+  profile: UserProfile;
+  check: ProfileCheck;
+  entry: CatalogEntry;
+  detail: CatalogVariantDetail | null;
+}
 
 export const PRINTER_PREFS_KEY = "spoolroom.printer.v1";
 /** The catalog entry the reviewed SV06 profile stands for: the printer before one is chosen. */
@@ -114,18 +124,44 @@ export function useCatalogPrinter(enabled: boolean) {
   const [index, setIndex] = useState<CatalogIndex | null>(null);
   const [indexError, setIndexError] = useState<string | null>(null);
   const [wantIndex, setWantIndex] = useState(false);
+  const [profiles, setProfiles] = useState<UserProfile[]>([]);
+  const [storageError, setStorageError] = useState(false);
 
   useEffect(() => {
     if (!enabled) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read once after hydration
     setPrefs(load());
+    setProfiles(loadProfiles());
   }, [enabled]);
+
   const update = useCallback((f: (p: PrinterPrefs) => PrinterPrefs) => setPrefs((p) => {
     const n = f(p);
     save(n);
     return n;
   }), []);
 
+  // ---- custom and imported printers (this device only) ----------------------------------
+  const writeProfiles = useCallback((f: (l: UserProfile[]) => UserProfile[]) => setProfiles((l) => {
+    const n = f(l);
+    setStorageError(!saveProfiles(n));
+    return n;
+  }), []);
+  const users: UserPrinter[] = useMemo(() => profiles.map((profile) => {
+    const check = checkProfile(profile);
+    const c = profileAsCatalog(profile, check)!;
+    return { profile, check, entry: c.entry, detail: c.detail ?? null };
+  }), [profiles]);
+  /** Saves a new or edited profile: an edit bumps the revision (old G-code becomes outdated). */
+  const saveProfile = useCallback((p: UserProfile) => writeProfiles((l) => {
+    const old = l.find((x) => x.id === p.id);
+    const next = { ...p, rev: old ? old.rev + 1 : p.rev, updatedAt: new Date().toISOString() };
+    return old ? l.map((x) => (x.id === p.id ? next : x)) : [next, ...l];
+  }), [writeProfiles]);
+  const deleteProfile = useCallback((id: string) => {
+    writeProfiles((l) => l.filter((x) => x.id !== id));
+    const eid = `${USER_PREFIX}${id}`;
+    update((p) => ({ ...p, selected: p.selected === eid ? null : p.selected, recent: p.recent.filter((x) => x !== eid), choices: Object.fromEntries(Object.entries(p.choices).filter(([k]) => k !== eid)) }));
+  }, [writeProfiles, update]);
   // The index is needed when the selector opens, or to resolve a remembered printer.
   const needIndex = enabled && (wantIndex || prefs.selected !== null);
   useEffect(() => {
@@ -137,11 +173,14 @@ export function useCatalogPrinter(enabled: boolean) {
     };
   }, [needIndex, index]);
 
+  const user = useMemo(() => users.find((u) => u.entry.id === prefs.selected) ?? null, [users, prefs.selected]);
   const entry = useMemo(() => {
-    if (!index || !prefs.selected) return null;
+    if (!prefs.selected) return null;
+    if (prefs.selected.startsWith(USER_PREFIX)) return user && user.entry.status !== "unsupported" ? user.entry : null;
+    if (!index) return null;
     const e = index.entries.find((x) => x.id === prefs.selected);
     return e && e.status !== "unsupported" ? e : null;
-  }, [index, prefs.selected]);
+  }, [index, prefs.selected, user]);
 
   /** Selects a printer; `material` carries the current material over when the printer offers it. */
   const choose = useCallback((id: string, material?: CatalogMaterial) => update((p) => ({
@@ -164,13 +203,13 @@ export function useCatalogPrinter(enabled: boolean) {
     };
   }, [entry, detail]);
 
-  const d = entry && detail?.id === entry.id ? detail.detail : null;
+  const d = user && entry === user.entry ? user.detail : entry && detail?.id === entry.id ? detail.detail : null;
   const choice = entry ? prefs.choices[entry.id] ?? {} : {};
   const materials: CatalogMaterial[] = useMemo(() => entry?.materials ?? [], [entry]);
   const material: CatalogMaterial = choice.material && materials.includes(choice.material) ? choice.material : materials.includes("PLA") ? "PLA" : materials[0] ?? "PLA";
   const processes = d?.processes ?? [];
   const process = d ? (processes.some((p) => p.id === choice.process) ? choice.process! : processes[0]?.id ?? null) : null;
-  const key = entry ? `${entry.id}|${process ?? ""}|${material}` : "";
+  const key = entry ? `${user ? variantIdOf(user.profile) : entry.id}|${process ?? ""}|${material}` : "";
 
   useEffect(() => {
     if (!entry || resolved?.key === key) return;
@@ -181,6 +220,21 @@ export function useCatalogPrinter(enabled: boolean) {
       return;
     }
     if (!d || !process) return;
+    if (user && entry === user.entry) {
+      // A custom or imported printer: its own resolved configs, inline, through the same checks.
+      const { printer, derived } = catalogPrinter({
+        catalogVersion: "user",
+        variant: { id: variantIdOf(user.profile), name: d.name, displayName: d.displayName, model: d.model, nozzle: d.nozzle, bed: d.bed, maxZ: d.maxZ, firmware: d.firmware, excluded: d.excluded, filamentDiameter: d.filamentDiameter, safety: d.safety, materials },
+        process: { id: d.processes[0].id, name: d.processes[0].name, chain: [] },
+        filament: { id: d.materials[material]!.id, name: d.materials[material]!.name, material, chain: [], nozzleRange: d.materials[material]!.nozzleRange, templateCommands: d.materials[material]!.templateCommands },
+        machineChain: [],
+        configs: profileConfigs(user.profile, material) as { machine: Config; process: Config; filament: Config },
+        inline: true,
+        ...(user.profile.limits ? { limits: user.profile.limits } : {}),
+      });
+      setResolved({ key, profile: printer, derived });
+      return;
+    }
     const proc = d.processes.find((p) => p.id === process)!;
     const fil = d.materials[material];
     if (!fil) return;
@@ -200,7 +254,7 @@ export function useCatalogPrinter(enabled: boolean) {
     return () => {
       live = false;
     };
-  }, [entry, d, process, material, key, resolved, materials]);
+  }, [entry, d, process, material, key, resolved, materials, user]);
 
   const setProcess = useCallback((id: string) => entry && update((p) => ({ ...p, choices: { ...p.choices, [entry.id]: { ...p.choices[entry.id], process: id } } })), [entry, update]);
   const setMaterial = useCallback((m: CatalogMaterial) => entry && update((p) => ({ ...p, choices: { ...p.choices, [entry.id]: { ...p.choices[entry.id], material: m } } })), [entry, update]);
@@ -230,8 +284,11 @@ export function useCatalogPrinter(enabled: boolean) {
     const cur = index && currentId ? index.entries.find((x) => x.id === currentId) : null;
     return cur ? index!.entries.filter((x) => x.modelId === cur.modelId).sort((a, b) => a.nozzle - b.nozzle || a.name.localeCompare(b.name)) : [];
   }, [index, currentId]);
+  // The selector and the machine popover see custom printers next to the catalog's.
+  const merged = useMemo(() => (index ? { ...index, entries: [...users.map((u) => u.entry), ...index.entries] } : null), [index, users]);
   return {
-    prefs, index, indexError, selection,
+    prefs, index: merged, indexError, selection,
+    users, saveProfile, deleteProfile, storageError,
     plate,
     siblings,
     currentId,

@@ -327,11 +327,12 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
   };
 
   /** A catalog printer (or another nozzle of it): its profile sets quality and, for another nozzle, line widths. */
-  const choosePrinter = (id: string) => {
+  /** `known`: an entry the index doesn't list yet (a custom printer saved a moment ago). */
+  const choosePrinter = (id: string, known?: CatalogEntry) => {
     const api = machine?.catalog;
     if (!api) return machine?.household?.choose(id);
     if (id === api.currentId) return;
-    const entry = api.index?.entries.find((x) => x.id === id);
+    const entry = known?.id === id ? known : api.index?.entries.find((x) => x.id === id);
     if (!entry || entry.status === "unsupported") return;
     const before = snap();
     const nozzleChange = Math.abs(entry.nozzle - (match.profile?.nozzleMm ?? printer.nozzleMm)) > 1e-6;

@@ -118,6 +118,15 @@ export class OrcaHost {
    */
   async fragments(req: SliceRequest): Promise<{ format: string; data: Record<string, unknown>; source: string }[]> {
     const c = req.printer.catalog;
+    if (c?.inline) {
+      // A custom or imported profile: its own resolved presets, then the same corrections and changes.
+      return [
+        { format: "orca.profile-json", data: c.inline.machine, source: "Your printer profile (machine)" },
+        { format: "orca.profile-json", data: c.inline.process, source: "Your printer profile (process)" },
+        { format: "orca.profile-json", data: c.inline.filament, source: "Your printer profile (filament)" },
+        { format: "orca.native-json", data: toOrcaSettings(req.settings, req.printer), source: "Spoolroom corrections and changed settings" },
+      ];
+    }
     if (c) {
       if (!this.catalogFiles) throw new Error("This build has no printer catalog.");
       // Each preset is resolved (its inheritance chain merged, base first) and applied as one

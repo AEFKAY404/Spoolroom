@@ -22,7 +22,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { REGISTRY_UPSTREAM } from "../../src/lib/printers/registry/upstream";
-import type { CatalogEntry, CatalogFilament, CatalogIndex, CatalogMaterial, CatalogProcess, CatalogVariantDetail, FirmwareFamily } from "../../src/lib/printers/registry/types";
+import type { CatalogEntry, CatalogFilament, CatalogIndex, CatalogMaterial, CatalogProcess, CatalogVariantDetail, FirmwareFamily, PresetNames } from "../../src/lib/printers/registry/types";
 import { ORCAWASM } from "../../src/lib/slicing/engines/orcawasm/manifest";
 import { CATALOG_VERSION, leadMaterial, plan, REVIEWED_SV06, representatives, SCENARIOS, type Outcome } from "./harness";
 import { OUT_DIR, POPULAR_MODELS, PUBLIC_DIR, type ImportResult, type ImportedVariant } from "./import";
@@ -202,6 +202,17 @@ function main() {
     vendors: [...new Set(entries.map((e) => e.vendor))].sort((a, b) => a.localeCompare(b, "en")),
     entries,
   };
+  // Every upstream preset by name (for importing a user's OrcaSlicer presets, which name the
+  // preset they inherit from). Content-addressed and pinned through the index like everything else.
+  const presets: PresetNames["presets"] = [];
+  for (const [sha, path] of Object.entries(imp.files as Record<string, string>)) {
+    const j = JSON.parse(readFileSync(join(PUBLIC_DIR, "f", `${sha}.json`), "utf8")) as Record<string, unknown>;
+    const t = String(j.type ?? "");
+    if (typeof j.name !== "string" || !j.name || (t !== "machine" && t !== "process" && t !== "filament")) continue;
+    presets.push({ n: j.name, t, v: path.split("/")[0], i: typeof j.inherits === "string" ? j.inherits : "", s: sha });
+  }
+  presets.sort((a, b) => a.t.localeCompare(b.t) || a.n.localeCompare(b.n, "en") || a.v.localeCompare(b.v, "en"));
+  index.presets = publish(stable({ kind: "spoolroom-preset-names", catalogVersion: CATALOG_VERSION, presets } satisfies PresetNames));
   const text = stable(index);
   const indexSha = publish(text);
   writeFileSync(join(OUT_DIR, "index.json"), `${JSON.stringify(index, null, 1)}\n`);

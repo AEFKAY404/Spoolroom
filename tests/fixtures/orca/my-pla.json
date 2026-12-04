@@ -1,0 +1,8 @@
+{
+  "type": "filament",
+  "name": "My PLA",
+  "inherits": "Generic PLA @System",
+  "from": "User",
+  "nozzle_temperature": ["215"],
+  "filament_type": ["PLA"]
+}

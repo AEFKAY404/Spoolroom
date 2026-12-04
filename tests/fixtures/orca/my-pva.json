@@ -1,0 +1,1 @@
+{ "type": "filament", "name": "My PVA", "inherits": "", "filament_type": ["PVA"], "nozzle_temperature": ["200"] }

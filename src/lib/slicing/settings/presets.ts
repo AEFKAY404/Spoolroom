@@ -54,6 +54,8 @@ export interface SlicingPrinterProfile {
  * are sent on top of the presets.
  */
 export interface CatalogSlicing {
+  /** Custom or imported profile: the resolved configs, applied instead of pinned upstream files. */
+  inline?: { machine: Record<string, unknown>; process: Record<string, unknown>; filament: Record<string, unknown> };
   catalogVersion: string;
   variantId: string;
   processId: string;

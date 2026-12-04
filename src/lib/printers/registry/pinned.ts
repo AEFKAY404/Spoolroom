@@ -2,8 +2,8 @@
 /** The printer catalog index the app loads, pinned by the SHA-256 of its bytes. */
 export const CATALOG_PIN = {
   "version": "1.6.0-1",
-  "sha256": "b5e0bfbc79770d8a1d04cab64105d9e3cc216aa25642b18860576c941eca0b82",
-  "bytes": 435144,
+  "sha256": "2c9e995b3409ebe9f8dca63e3dd397d7278b6de27781c6cb82c458506da43cd3",
+  "bytes": 435221,
   "counts": {
     "vendors": 64,
     "models": 383,
