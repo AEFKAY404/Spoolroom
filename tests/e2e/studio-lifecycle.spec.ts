@@ -456,7 +456,7 @@ test.describe("Studio lifecycle", () => {
     }, readFileSync("tests/fixtures/models/cube20-binary.stl").toString("base64"));
     await expect(page.getByTestId("slice-plate")).toBeEnabled({ timeout: 60_000 });
     for (let i = 0; i < 3; i++) {
-      if (i) await page.getByTestId("back-to-prepare").click();
+      if (i) await page.getByRole("tab", { name: "Prepare" }).click();
       await page.getByTestId("slice-plate").click();
       await expect(page.getByTestId("slice-result")).toBeVisible({ timeout: 240_000 });
       await expect(page.getByTestId("studio")).toHaveAttribute("data-phase", "ready", { timeout: 60_000 });

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/components/ui/cn";
-import { isWorkspaceBusy } from "./workspace";
+import { isWorkspaceBusy, usePlateCount } from "./workspace";
 
 const TOOLS = [
   { href: "/analyze", label: "Analyze G-code", short: "Analyze", match: ["/", "/analyze"] },
@@ -25,6 +25,7 @@ function GithubMark({ size = 15 }: { size?: number }) {
  */
 export function PublicNav({ signedIn }: { signedIn: boolean }) {
   const pathname = usePathname();
+  const plate = usePlateCount();
   const leave = (e: React.MouseEvent) => {
     if (isWorkspaceBusy() && !window.confirm("This opens a new page and closes the files in your workspace. They stay on your device — you can open them again. Continue?")) e.preventDefault();
   };
@@ -42,6 +43,7 @@ export function PublicNav({ signedIn }: { signedIn: boolean }) {
               <Link key={t.href} href={t.href} role="tab" aria-selected={active} data-testid={`tool-${t.short.toLowerCase()}`}
                 className={cn("rounded-md px-3 py-1 text-[13px] font-medium transition-colors", active ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink")}>
                 <span className="hidden sm:inline">{t.label}</span><span className="sm:hidden">{t.short}</span>
+                {t.href === "/slice" && plate > 0 && <span className="num ml-1.5 text-muted" aria-label={`, ${plate} object${plate === 1 ? "" : "s"} on the plate`} data-testid="plate-count">· {plate}</span>}
               </Link>
             );
           })}

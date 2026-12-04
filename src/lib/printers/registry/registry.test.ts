@@ -6,7 +6,7 @@ import { catalogSettings } from "@/lib/slicing/engines/orcawasm/mapping";
 import { validateGeneratedGcode } from "@/lib/slicing/gcode-validate";
 import { validateSettings } from "@/lib/slicing/settings/validate";
 import { cleanPrinterPrefs } from "@/studio/slicing/catalog-printer";
-import { filterEntries } from "@/studio/slicing/printer-selector";
+import { filterEntries, groupEntries } from "@/studio/slicing/printer-selector";
 import { deriveSettings, effectiveProcess, mergeChain } from "./derive";
 import { catalogPrinter, type PrinterInputs } from "./printer";
 import type { CatalogEntry } from "./types";
@@ -145,6 +145,11 @@ describe("printer selector and stored choices", () => {
     expect(filterEntries(all, { ...f, nozzle: "0.6" }).map((x) => x.id)).toEqual(["big"]);
     expect(filterEntries(all, { ...f, popular: true }).map((x) => x.id)).toEqual(["k1"]);
     expect(filterEntries(all, { ...f, recent: ["mk4"] }).map((x) => x.id)).toEqual(["mk4"]);
+  });
+  it("groups nozzle variants by model, keeping distinct hardware apart", () => {
+    const k = (id: string, nozzle: number, volume: [number, number, number] = [220, 220, 250]) => e(id, { vendor: "Creality", displayName: "Creality K1", model: "Creality K1", firmware: "klipper", nozzle, volume });
+    const g = groupEntries([k("k1-0.6", 0.6), k("k1-0.4", 0.4), k("k1-big", 0.4, [300, 300, 300]), e("mk4", { vendor: "Prusa" })]);
+    expect(g.map((x) => x.variants.map((v) => v.id))).toEqual([["k1-0.4", "k1-0.6"], ["k1-big"], ["mk4"]]);
   });
   it("keeps only well-formed stored choices", () => {
     expect(cleanPrinterPrefs({ v: 1, selected: "k1", recent: ["k1", 4, ""], choices: { k1: { process: "p", material: "PLA" }, bad: { material: "UNOBTAINIUM" } } })).toMatchObject({ selected: "k1", recent: ["k1"], choices: { k1: { process: "p", material: "PLA" }, bad: {} } });

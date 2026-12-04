@@ -28,7 +28,7 @@ export function Section({ title, children, aside }: { title: string; children: R
   return (
     <section className="border-b border-line px-4 py-3.5 last:border-b-0">
       <div className="mb-2.5 flex items-center justify-between gap-2">
-        <h3 className="font-mono text-[10.5px] font-medium tracking-[0.14em] text-muted uppercase">{title}</h3>
+        <h3 className="text-[12px] font-medium text-ink-2">{title}</h3>
         {aside}
       </div>
       {children}

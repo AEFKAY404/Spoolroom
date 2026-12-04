@@ -150,7 +150,7 @@ export interface MachineChoices {
 const VIEW_KEY = "spoolroom.settings-view.v1";
 const INITIAL_PREFS: Prefs = { v: 1, quality: "standard", overrides: {}, presets: [] };
 
-export function useSlicing({ store, snap: plateSnap, printer, catalog = null, machine, spool, spools, setSpoolId, budget, active, initialSlice = null, previewFile, previewAnalysis, previewSummary, onGenerated, onBackToPrepare, onRegister, wide = true }: {
+export function useSlicing({ store, snap: plateSnap, printer, catalog = null, machine, spool, spools, setSpoolId, budget, active, initialSlice = null, previewFile, previewAnalysis, previewSummary, onGenerated, onBackToPrepare, onRegister, wide = true, onAddModel }: {
   store: PrepareStore | null;
   snap: PrepareSnapshot;
   printer: PrinterProfile;
@@ -160,6 +160,8 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
   machine?: MachineChoices;
   /** Desktop layout (≥ 1024 px): floating panel. Below that the settings are shown in the sheet. */
   wide?: boolean;
+  /** Opens the model import (the first fix when the plate is empty). */
+  onAddModel?: () => void;
   spool: StudioSpool | null;
   spools: StudioSpool[];
   setSpoolId: (id: string | null) => void;
@@ -488,12 +490,39 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
   };
 
   // ---- UI ---------------------------------------------------------------------------------
+  // Why Slice is unavailable, beside the button (the full list stays in the inspector).
+  const [whyOpen, setWhyOpen] = useState(false);
+  const blocked = !canSlice && !busy && blockers.length > 0;
+  const plateProblem = plateErrors.find((i) => i.ids.length > 0) ?? null;
+  const fixFirst = () => {
+    if (!plateSnap.meshes.length && onAddModel) return onAddModel();
+    if (plateProblem && store) {
+      store.select(plateProblem.ids[0]);
+      for (const id of plateProblem.ids.slice(1)) store.select(id, true);
+      return;
+    }
+    setWhyOpen((o) => !o);
+  };
   const sliceButton: ReactNode = (
-    <button type="button" onClick={slice} disabled={!canSlice} title={blockers[0] ?? (busy ? "Slicing…" : "Generate G-code for this plate on this device")}
-      className="flex h-8 items-center gap-1.5 rounded-lg bg-accent px-3 text-[12.5px] font-semibold text-accent-ink disabled:opacity-40" data-testid="slice-plate">
-      {engine.status === "slicing" ? <Loader2 size={15} className="animate-spin" /> : <Scissors size={15} />}
-      <span className="hidden sm:inline">{engine.status === "slicing" ? "Slicing…" : generated && !outdated ? "Slice again" : <>Slice<span className="min-[1024px]:hidden min-[1180px]:inline"> plate</span></>}</span>
-    </button>
+    <div className="relative flex items-center gap-2">
+      {blocked && (
+        <button type="button" onClick={fixFirst} title={blockers.join("\n")} data-testid="slice-blocker"
+          className="hidden max-w-[16rem] truncate rounded-md px-1.5 py-1 text-[12px] text-ink-2 hover:bg-surface-2 hover:text-ink min-[1280px]:block">
+          {shortReason(blockers[0])}
+        </button>
+      )}
+      <button type="button" onClick={slice} disabled={!canSlice} title={blockers[0] ?? (busy ? "Slicing…" : "Generate G-code for this plate on this device")}
+        className={cn("flex h-8 items-center gap-1.5 rounded-lg px-3 text-[12.5px] font-semibold", canSlice || busy ? "bg-accent text-accent-ink" : "cursor-not-allowed border border-line bg-surface-2 text-muted")} data-testid="slice-plate">
+        {engine.status === "slicing" ? <Loader2 size={15} className="animate-spin" /> : <Scissors size={15} />}
+        <span className="hidden sm:inline">{engine.status === "slicing" ? "Slicing…" : generated && !outdated ? "Slice again" : <>Slice<span className="min-[1024px]:hidden min-[1180px]:inline"> plate</span></>}</span>
+      </button>
+      {whyOpen && blocked && (
+        <div className="absolute top-[calc(100%+8px)] right-0 z-50 w-72 rounded-xl border border-line bg-surface p-3 text-[12.5px] shadow-[var(--shadow)]" role="dialog" aria-label="Why slicing is unavailable">
+          <ul className="flex flex-col gap-1.5">{blockers.map((x) => <li key={x} className="flex gap-1.5 text-ink-2"><CircleSlash size={13} className="mt-0.5 shrink-0 text-muted" aria-hidden />{x}</li>)}</ul>
+          <button type="button" onClick={() => setWhyOpen(false)} className="mt-2 text-[12px] text-muted underline underline-offset-4">Close</button>
+        </div>
+      )}
+    </div>
   );
 
   const overlay: ReactNode = (busy || engine.status === "error" || sliceError) ? (
@@ -640,6 +669,31 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
     setPanel(null);
     restoreFocus();
   }, []);
+  // Shown inside the printer popover on desktop: plate, levelling and physical validation.
+  const machineDetails: ReactNode = prof ? (
+    <>
+      <div className="border-t border-line px-4 py-3 text-[12px]" data-testid="machine-plate">
+        <p className="text-[12px] font-medium text-ink-2">Build plate</p>
+        <p className="mt-1 text-ink-2"><span className="num">{prof.bedX} × {prof.bedY} × {prof.maxZ} mm</span> · {prof.firmware}</p>
+        <p className="mt-0.5 text-muted">{prof.levelling}</p>
+      </div>
+      {ENGINE_AVAILABLE && prof && !unlockedNow && VALIDATION_STAGES.some((x) => x.printerId === prof.id) && (
+          <div className="border-t border-line px-4 py-3" data-testid="validation-prints">
+            <p className="text-[12px] text-muted">Nothing sliced here has been test-printed on a {prof.name} yet, so its G-code downloads are experimental. Start with these reviewed prints (PLA, supervised) to validate the profile:</p>
+            <div className="mt-2 flex flex-col gap-1.5">
+              {VALIDATION_STAGES.filter((x) => x.printerId === prof.id).map((x) => (
+                <button key={x.id} type="button" onClick={() => { closeMachine(); loadStage(x); }} className="flex items-center justify-between rounded-lg border border-line bg-surface px-2.5 py-1.5 text-left text-[12.5px] hover:bg-surface-2" data-testid={`validation-load-${x.id}`}>
+                  <span><span className="num text-muted">{x.n} ·</span> {x.title}</span>
+                  <span className="text-[11.5px] text-muted">Load</span>
+                </button>
+              ))}
+            </div>
+            {stageError && <p className="mt-1.5 text-[12px] text-danger" role="alert">{stageError}</p>}
+          </div>
+      )}
+    </>
+  ) : null;
+
   const openMachine = () => {
     if (document.activeElement instanceof HTMLElement && !document.activeElement.closest("[role=dialog]")) opener.current = document.activeElement;
     catApi?.openIndex();
@@ -674,7 +728,7 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
   const floating: ReactNode = wide && active ? (
     <>
       {panel && <SettingsPanel ctl={ctl} view={view} focus={panel.focus} setView={setView} onClose={closePanel} anchor={capsuleRef} onOpenMachine={openMachine} />}
-      {machineOpen && <MachinePopover ctl={ctl} anchor={machineRef} onClose={closeMachine} onOpenSettings={() => openPanel(null)} />}
+      {machineOpen && <MachinePopover ctl={ctl} anchor={machineRef} onClose={closeMachine} onOpenSettings={() => openPanel(null)} details={machineDetails} />}
     </>
   ) : null;
   const toastNode: ReactNode = toast && mounted ? createPortal(
@@ -695,12 +749,13 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
   // The inspector's printer and slicing sections (plate information, not settings).
   const plateSection: ReactNode = (
     <>
+      {!wide && <>
       <InspectorSection title="Printer" aside={machineInfo.experimental ? <span className="inline-flex items-center gap-1 rounded-full border border-warn/50 px-2 py-0.5 text-[10.5px] font-medium text-warn" title="Generated G-code hasn't been validated on a physical printer yet"><FlaskConical size={11} /> Experimental</span> : null}>
         <div className="flex items-start gap-2">
           <p className="min-w-0 flex-1 text-[12.5px]" data-testid="slicing-printer"><span className="font-medium">{prof?.name ?? catalog?.entry.displayName ?? printer.name}</span>{prof && <span className="text-muted"> · {prof.nozzleMm} mm nozzle · {prof.bedX} × {prof.bedY} × {prof.maxZ} mm · {prof.firmware}</span>}</p>
           {wide && <button type="button" onClick={openMachine} className="shrink-0 rounded-md border border-line bg-surface px-2 py-0.5 text-[11.5px] font-medium hover:bg-surface-2" data-testid="change-printer">Change</button>}
         </div>
-        {prof && <p className="mt-1 text-[11.5px] text-faint">{prof.levelling}</p>}
+        {prof && <p className="mt-1 text-[11.5px] text-muted">{prof.levelling}</p>}
         {!wide && catApi && <button type="button" onClick={catApi.openSelector} className="mt-2 h-8 rounded-lg border border-line bg-surface px-2.5 text-[12.5px] font-medium" data-testid="change-printer">Change printer</button>}
       </InspectorSection>
       {ENGINE_AVAILABLE && prof && !unlockedNow && VALIDATION_STAGES.some((x) => x.printerId === prof.id) && (
@@ -719,7 +774,13 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
           </div>
         </InspectorSection>
       )}
+      </>}
       <InspectorSection title="Slicing">
+        {wide && (
+          <button type="button" onClick={openMachine} className="mb-2 block w-full truncate text-left text-[12.5px] hover:text-ink" data-testid="slicing-printer" title="Printer, plate and validation">
+            <span className="font-medium">{prof?.name ?? catalog?.entry.displayName ?? printer.name}</span>{prof && <span className="text-muted"> · {prof.nozzleMm} mm nozzle · {prof.firmware}</span>}
+          </button>
+        )}
         <div data-testid="slice-readiness">
           {settingIssues.filter((i) => !i.field).map((i) => <p key={i.message} className="mb-1.5 text-[12px] text-danger">{i.message}</p>)}
           {blockers.length > 0 ? (
@@ -734,14 +795,14 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
           )}
           {ENGINE_AVAILABLE && !support.ok && "canReload" in support && support.canReload && <button type="button" onClick={() => window.location.reload()} className="mb-2 block text-[12px] font-medium underline underline-offset-4">Reload Studio</button>}
           {ENGINE_AVAILABLE && support.ok && support.untested && <p className="mb-2 flex gap-1.5 text-[12px] text-warn" data-testid="slice-browser-untested"><AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden />{support.untested}</p>}
-          {engine.status === "ready" && engine.capabilities && <p className="mb-2 text-[11.5px] text-faint">Engine ready: {engine.capabilities.engine.name} {engine.capabilities.engine.version} ({engine.capabilities.engine.build}).</p>}
+          {engine.status === "ready" && engine.capabilities && <p className="mb-2 text-[11.5px] text-muted">Engine ready: {engine.capabilities.engine.name} {engine.capabilities.engine.version} ({engine.capabilities.engine.build}).</p>}
           {!wide && (
             <button type="button" onClick={slice} disabled={!canSlice} className="mb-2 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-accent text-[13.5px] font-semibold text-accent-ink disabled:opacity-40" data-testid="slice-plate-panel">
               <Scissors size={16} /> {generated && !outdated ? "Slice again" : "Slice plate"}
             </button>
           )}
           {generated && outdated && <p className="mb-2 text-[12px] text-warn" data-testid="slice-outdated">The plate or settings changed since the last slice — slice again to update the G-code.</p>}
-          {ENGINE_AVAILABLE && <p className="text-[11px] text-faint">Slicing runs on this device with {ORCAWASM.name} {ORCAWASM.engineVersion} ({ORCAWASM.license} · <a className="underline" href="/open-source" target="_blank" rel="noreferrer">source &amp; licences</a>). Nothing is uploaded. Experimental — not yet validated on a real printer.</p>}
+          {ENGINE_AVAILABLE && <p className="text-[11px] text-muted">Slicing runs on this device with {ORCAWASM.name} {ORCAWASM.engineVersion} ({ORCAWASM.license} · <a className="underline" href="/open-source" target="_blank" rel="noreferrer">source &amp; licences</a>). Nothing is uploaded. Experimental — not yet validated on a real printer.</p>}
         </div>
       </InspectorSection>
     </>
@@ -749,18 +810,99 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
 
   const current = generated ? summaries.find((s) => s.id === generated.summaryId) ?? null : null;
   const previous = current ? summaries[summaries.findIndex((s) => s.id === current.id) - 1] ?? null : null;
+  // Download (src/lib/slicing/export.ts): the toolbar's primary action in Preview. Experimental
+  // profiles always go through the confirmation; a blocked decision never downloads.
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [saved, setSaved] = useState(0);
+  const resultMg = generated && previewAnalysis && showingGenerated
+    ? estimateMassMg(toStoredAnalysis(previewAnalysis), spool?.diameterMm ?? generated.settings.filamentDiameter, spool?.density ?? generated.settings.density).massMg ?? null
+    : null;
+  const requestDownload = () => {
+    if (!decision || decision.kind === "blocked") return;
+    if (decision.kind === "experimental") return setConfirmOpen(true);
+    download();
+    setSaved((n) => n + 1);
+  };
+  const printerName = match.profile?.name ?? printer.name;
+  const exportDialog: ReactNode = confirmOpen && generated && decision ? (
+    <ExperimentalExportDialog g={generated} analysis={previewAnalysis} estMg={resultMg} spool={spool} printerName={printerName} fileName={exportFileName(generated.names)} warnings={decision.warnings}
+      onCancel={() => setConfirmOpen(false)}
+      onConfirm={() => { download(); setSaved((n) => n + 1); setConfirmOpen(false); }} />
+  ) : null;
+
+  // The result strip: what the slice produced, where the settings summary sits in Prepare.
+  const resultStrip: ReactNode = showingGenerated && generated && decision ? (() => {
+    const v = generated.validation;
+    const failed = v.checks.filter((c) => c.status === "fail").length;
+    const warned = v.checks.filter((c) => c.status === "warn").length;
+    const lengthMm = previewAnalysis?.filamentLengthMm ?? null;
+    const metric = (value: ReactNode, label: string, testId?: string) => (
+      <div className="flex shrink-0 flex-col items-center leading-tight">
+        <span className="num text-[17px] font-medium" data-testid={testId}>{value}</span>
+        <span className="text-[10.5px] text-muted">{label}</span>
+      </div>
+    );
+    const q = qualities.find((x) => x.id === (cat ? cat.process : generated.quality));
+    return (
+      <div className="flex min-w-0 items-center gap-5" data-testid="result-strip" data-outdated={outdated ? "true" : "false"}>
+        {outdated ? (
+          <p className="flex items-center gap-1.5 rounded-lg border border-warn/50 bg-warn-soft px-2.5 py-1 text-[12.5px] text-warn" role="status" data-testid="result-outdated">
+            <AlertTriangle size={14} aria-hidden /> Out of date: the plate or settings changed. Slice again before downloading.
+          </p>
+        ) : (
+          <>
+            {metric(previewAnalysis ? fmtTime(previewAnalysis.durationS) : "…", "print time", "result-time")}
+            {metric(resultMg !== null ? g1(resultMg) : previewAnalysis ? "—" : "…", lengthMm ? `filament · ${(lengthMm / 1000).toFixed(2)} m` : "filament", "result-weight")}
+            {metric(previewAnalysis?.layerCount ?? "…", "layers", "result-layers")}
+            <span className="h-7 w-px shrink-0 bg-line" aria-hidden />
+            <span className={cn("flex shrink-0 items-center gap-1.5 text-[12.5px]", failed ? "text-danger" : warned ? "text-warn" : "text-ok")} data-testid="result-checks-status">
+              {failed ? <XCircle size={14} aria-hidden /> : warned ? <AlertTriangle size={14} aria-hidden /> : <CheckCircle2 size={14} aria-hidden />}
+              {failed ? `${failed} check${failed > 1 ? "s" : ""} failed` : warned ? `${warned} warning${warned > 1 ? "s" : ""}` : `All ${v.checks.length} checks passed`}
+            </span>
+            <span className="hidden truncate text-[12px] text-muted @min-[760px]:inline">{printerName} · {generated.settings.materialType}{q ? ` · ${q.name} ${generated.settings.layerHeight.toFixed(2)}` : ""}</span>
+          </>
+        )}
+      </div>
+    );
+  })() : null;
+  const resultActions: ReactNode = showingGenerated && generated && decision ? (
+    <div className="flex items-center gap-2">
+      {exportUnlocked(match.profile?.id, generated.settings.materialType)
+        ? <span className="hidden items-center gap-1 rounded-full border border-ok/50 px-2 py-0.5 text-[11px] font-medium text-ok min-[1180px]:inline-flex" data-testid="export-status"><CheckCircle2 size={11} aria-hidden /> Validated profile</span>
+        : <span className="hidden items-center gap-1 rounded-full border border-warn/50 px-2 py-0.5 text-[11px] font-medium text-warn min-[1180px]:inline-flex" data-testid="export-status" title="Not physically validated: the download asks you to confirm"><FlaskConical size={11} aria-hidden /> Experimental</span>}
+      {outdated ? (
+        <button type="button" onClick={slice} disabled={!canSlice} className="flex h-8 items-center gap-1.5 rounded-lg bg-accent px-3 text-[12.5px] font-semibold text-accent-ink disabled:opacity-40" data-testid="reslice">
+          <Scissors size={14} aria-hidden /> Slice again
+        </button>
+      ) : null}
+      <button type="button" onClick={requestDownload} disabled={decision.kind === "blocked"} data-testid="download-gcode"
+        title={decision.kind === "blocked" ? decision.reasons.join(" ") : `Save ${exportFileName(generated.names)} to this device`}
+        className={cn("flex h-8 items-center gap-1.5 rounded-lg px-3 text-[12.5px] font-semibold", decision.kind === "blocked" ? "cursor-not-allowed border border-line bg-surface-2 text-muted" : "bg-accent text-accent-ink")}>
+        {decision.kind === "blocked" ? <Lock size={14} aria-hidden /> : <Download size={14} aria-hidden />} Download<span className="hidden min-[1180px]:inline">&nbsp;G-code{decision.kind === "experimental" ? " (experimental)" : ""}</span>
+      </button>
+    </div>
+  ) : null;
+
   const resultPanel: ReactNode = showingGenerated && generated ? (
     <ResultPanel
-      g={generated} outdated={outdated} current={current} previous={previous} spool={spool} analysis={previewAnalysis}
-      download={download} downloadValidation={downloadValidation} decision={decision!} printerName={match.profile?.name ?? printer.name} reslice={slice} canSlice={canSlice} back={onBackToPrepare} unlocked={exportUnlocked(match.profile?.id, generated.settings.materialType)}
+      g={generated} outdated={outdated} current={current} previous={previous} spool={spool}
+      downloadValidation={downloadValidation} decision={decision!} printerName={printerName}
       register={onRegister ? (status) => onRegister(status, buildSliceConfig(generated.settings, generated.quality, generated.result.engine, match.profile?.id ?? printer.name)) : undefined}
+      unlocked={exportUnlocked(match.profile?.id, generated.settings.materialType)} estMg={resultMg} saved={saved}
+      download={wide ? null : requestDownload}
     />
   ) : null;
 
-  return { sliceButton, overlay, configControl, floating, toast: toastNode, mobileSettings, plateSection, choosePrinter, openPanel, resultPanel, generated, outdated, showingGenerated, engine, settings, summaries };
+  return { sliceButton, overlay, configControl, floating, toast: toastNode, mobileSettings, plateSection, choosePrinter, openPanel, resultPanel, resultStrip, resultActions, exportDialog, generated, outdated, showingGenerated, engine, settings, summaries };
 }
 
 const noopSubscribe = () => () => {};
+
+/** A blocker as a few words for the toolbar ("Add a model."  → "Add a model"). */
+function shortReason(r: string) {
+  const first = r.split(/(?<=[.!?])\s/)[0].replace(/[.:]$/, "");
+  return first.length > 60 ? `${first.slice(0, 57)}…` : first;
+}
 
 export function sliceFileName(names: string[], s: PrintSettings) {
   const base = (names[0] ?? "plate").replace(/\.[a-z0-9]+$/i, "").replace(/[^\w.-]+/g, "_").slice(0, 40) || "plate";
@@ -810,74 +952,50 @@ const firmwareLabel = (f: string) => ({ marlin: "Marlin", marlin2: "Marlin 2", k
 
 // ---- Result panel -------------------------------------------------------------------------
 
-function ResultPanel({ g, outdated, current, previous, spool, analysis, download, downloadValidation, decision, printerName, reslice, canSlice, back, register, unlocked }: {
-  g: GeneratedSlice; outdated: boolean; current: SliceSummary | null; previous: SliceSummary | null; spool: StudioSpool | null; analysis: GcodeAnalysis | null;
-  download: () => void; downloadValidation: () => void; decision: ExportDecision; printerName: string;
-  reslice: () => void; canSlice: boolean; back: () => void; register?: (s: "queued" | "completed") => void; unlocked: boolean;
+function ResultPanel({ g, outdated, current, previous, spool, downloadValidation, decision, printerName, register, unlocked, estMg, saved, download }: {
+  g: GeneratedSlice; outdated: boolean; current: SliceSummary | null; previous: SliceSummary | null; spool: StudioSpool | null;
+  downloadValidation: () => void; decision: ExportDecision; printerName: string;
+  register?: (s: "queued" | "completed") => void; unlocked: boolean; estMg: number | null; saved: number;
+  /** Phones and tablets: the download sits here (the toolbar has no room for the result strip). */
+  download: (() => void) | null;
 }) {
   const [checksOpen, setChecksOpen] = useState(false);
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [saved, setSaved] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [ack, setAck] = useState(false);
   const v = g.validation;
   const failed = v.checks.filter((c) => c.status === "fail");
   const warned = v.checks.filter((c) => c.status === "warn");
-  // The spool's diameter and density when there is one; otherwise the print settings' own.
-  const estMg = analysis ? estimateMassMg(toStoredAnalysis(analysis), spool?.diameterMm ?? g.settings.filamentDiameter, spool?.density ?? g.settings.density).massMg ?? null : null;
   const after = estMg !== null && spool ? spool.availableMg - estMg : null;
   const cmp = current && previous ? compareSummaries(previous, current) : null;
   const btn = "inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-[12.5px] font-medium hover:bg-surface-2 disabled:opacity-40";
   const blocked = decision.kind === "blocked";
-  const experimental = decision.kind === "experimental";
   const fileName = exportFileName(g.names);
-  const onDownload = () => {
-    if (blocked) return;
-    if (experimental) return setConfirmOpen(true);
-    download();
-    setSaved((n) => n + 1);
-  };
   return (
     <div className="border-b border-line" data-testid="slice-result">
       <div className="px-4 py-3">
-        <div className="flex items-center justify-between">
-          <h3 className="font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">Generated G-code</h3>
-          {unlocked
-            ? <span className="inline-flex items-center gap-1 rounded-full border border-ok/50 px-2 py-0.5 text-[10.5px] font-medium text-ok" data-testid="export-status"><CheckCircle2 size={11} /> Validated profile</span>
-            : <span className="inline-flex items-center gap-1 rounded-full border border-warn/50 px-2 py-0.5 text-[10.5px] font-medium text-warn" data-testid="export-status"><FlaskConical size={11} /> Experimental</span>}
-        </div>
-        <button type="button" onClick={onDownload} disabled={blocked}
-          className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-accent text-[13.5px] font-semibold text-accent-ink disabled:opacity-40" data-testid="download-gcode"
-          title={blocked ? "Download blocked — see why below" : `Save ${fileName} to this device`}>
-          {blocked ? <Lock size={15} /> : <Download size={15} />} Download G-code{experimental ? " (experimental)" : ""}
-        </button>
-        <p className="mt-1 truncate text-center font-mono text-[10.5px] text-faint" data-testid="download-filename">{fileName} · {fmtBytes(g.file.size)}</p>
-        {saved > 0 && <p className="mt-1 text-center text-[11.5px] text-muted" role="status" data-testid="download-saved">Saved to this device{saved > 1 ? ` (${saved}×)` : ""}. Nothing was reserved or recorded.</p>}
+        {download && (
+          <button type="button" onClick={download} disabled={blocked}
+            className="mb-2 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-accent text-[13.5px] font-semibold text-accent-ink disabled:opacity-40" data-testid="download-gcode">
+            {blocked ? <Lock size={15} /> : <Download size={15} />} Download G-code{decision.kind === "experimental" ? " (experimental)" : ""}
+          </button>
+        )}
+        <p className="truncate font-mono text-[11px] text-muted" data-testid="download-filename">{fileName} · {fmtBytes(g.file.size)}</p>
+        {saved > 0 && <p className="mt-1 text-[12px] text-muted" role="status" data-testid="download-saved">Saved to this device{saved > 1 ? ` (${saved}×)` : ""}. Nothing was reserved or recorded.</p>}
         {blocked && (
           <div className="mt-2 rounded-lg border border-danger/40 bg-danger/5 px-2.5 py-2 text-[12px]" role="alert" data-testid="download-blocked">
             <p className="font-medium text-danger">Download blocked</p>
             <ul className="mt-1 list-disc pl-4 text-ink">{decision.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
           </div>
         )}
-        <p className="mt-2 text-[12px] text-muted">Sliced on this device by {g.result.engine.name} {g.result.engine.version} in {(g.result.timings.totalMs / 1000).toFixed(1)} s.{unlocked ? "" : ` Not yet validated on a real ${printerName} — review it before printing.`}</p>
-        <p className="mt-1 font-mono text-[10.5px] text-faint" title="Identifies the engine build, printer profile and every setting (not the model)" data-testid="result-settings-hash">{g.result.engine.build} · settings {g.result.settingsHash.slice(0, 12)}</p>
-        {outdated && <p className="mt-2 rounded-lg border border-warn/50 bg-warn/5 px-2.5 py-1.5 text-[12px] text-warn" role="alert" data-testid="result-outdated">Out of date: the plate or settings changed after this slice. Slice again before downloading or registering.</p>}
-        {outdated && <button type="button" className={cn(btn, "mt-2")} onClick={reslice} disabled={!canSlice}><Scissors size={14} /> Slice again</button>}
-
-        <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12.5px]">
-          <dt className="text-muted">Filament</dt><dd className="num text-right font-medium" data-testid="result-weight">{estMg !== null ? g1(estMg) : analysis ? "—" : "analysing…"}</dd>
-          {register && <>
-          <dt className="text-muted">Spool</dt><dd className="truncate text-right">{spool?.name ?? "—"}</dd>
-          <dt className="text-muted">You have</dt><dd className="num text-right">{spool ? g1(spool.availableMg) : "—"}</dd>
-          <dt className="text-muted">After this print</dt><dd className={cn("num text-right", after !== null && after < 0 && "text-danger")} data-testid="result-after">{after !== null ? g1(after) : "—"}</dd>
-          </>}
-          <dt className="text-muted">Print time</dt><dd className="num text-right">{fmtTime(analysis?.durationS)}</dd>
-          <dt className="text-muted">Layers</dt><dd className="num text-right">{analysis?.layerCount ?? "—"}</dd>
-        </dl>
-        <p className="mt-2 text-[11px] text-faint">
-          Spoolroom&apos;s own analysis of this file (what registration uses). The engine reported {g.result.engineReported.filamentLengthMm ? `${(g.result.engineReported.filamentLengthMm / 1000).toFixed(2)} m` : "—"}
-          {g.result.engineReported.printTimeS ? ` and ${fmtTime(g.result.engineReported.printTimeS)}` : ""} — shown for comparison only. Slicing hasn&apos;t reserved anything.
-        </p>
+        {!unlocked && <p className="mt-2 text-[12px] text-muted">Not yet validated on a real {printerName}: review it before printing.</p>}
+        {outdated && download && <p className="mt-2 rounded-lg border border-warn/50 bg-warn/5 px-2.5 py-1.5 text-[12px] text-warn" role="alert" data-testid="result-outdated">Out of date: the plate or settings changed after this slice. Slice again before downloading or registering.</p>}
+        {register && (
+          <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12.5px]">
+            <dt className="text-muted">Spool</dt><dd className="truncate text-right">{spool?.name ?? "—"}</dd>
+            <dt className="text-muted">You have</dt><dd className="num text-right">{spool ? g1(spool.availableMg) : "—"}</dd>
+            <dt className="text-muted">After this print</dt><dd className={cn("num text-right", after !== null && after < 0 && "text-danger")} data-testid="result-after">{after !== null ? g1(after) : "—"}</dd>
+          </dl>
+        )}
       </div>
 
       <div className="border-t border-line px-4 py-3">
@@ -904,7 +1022,7 @@ function ResultPanel({ g, outdated, current, previous, spool, analysis, download
 
       {cmp && (
         <div className="border-t border-line px-4 py-3" data-testid="slice-compare">
-          <h4 className="mb-1.5 font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">Compared with the previous slice</h4>
+          <h4 className="mb-1.5 text-[12px] font-medium text-ink-2">Compared with the previous slice</h4>
           <ul className="flex flex-col gap-1 text-[12.5px]">
             {cmp.deltas.filter((d) => d.from !== null || d.to !== null).map((d) => (
               <li key={d.label} className="flex items-center justify-between">
@@ -919,7 +1037,7 @@ function ResultPanel({ g, outdated, current, previous, spool, analysis, download
 
       {!unlocked && g.stage && (
         <div className="border-t border-line px-4 py-3" data-testid="validation-export">
-          <h4 className="flex items-center gap-1.5 font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase"><ClipboardCheck size={12} /> Validation print {g.stage.n}: {g.stage.title}</h4>
+          <h4 className="flex items-center gap-1.5 text-[12px] font-medium text-ink-2"><ClipboardCheck size={12} /> Validation print {g.stage.n}: {g.stage.title}</h4>
           <p className="mt-1.5 text-[12px] text-muted">This is a reviewed test file, for a supervised print that checks the profile. It isn&apos;t a validated, printer-ready file.</p>
           {!sheetOpen ? (
             <button type="button" className={cn(btn, "mt-2")} onClick={() => setSheetOpen(true)} disabled={blocked} data-testid="validation-review">Review inspection sheet</button>
@@ -941,19 +1059,22 @@ function ResultPanel({ g, outdated, current, previous, spool, analysis, download
         </div>
       )}
 
-      <div className="flex flex-wrap gap-1.5 border-t border-line px-4 py-3">
-        <button type="button" className={btn} onClick={back} data-testid="back-to-prepare">Back to Prepare</button>
-        {register && <>
+      {register && <div className="flex flex-wrap gap-1.5 border-t border-line px-4 py-3">
+        <>
         <button type="button" className={btn} onClick={() => register("queued")} disabled={outdated || v.blocking} data-testid="register-planned">Register planned print</button>
         <button type="button" className={btn} onClick={() => register("completed")} disabled={outdated || v.blocking} data-testid="register-completed">Register completed print</button>
         <p className="w-full text-[11.5px] text-muted">Downloading doesn&apos;t reserve filament or record a print. Register it when you print it.</p>
-        </>}
-      </div>
-      {confirmOpen && (
-        <ExperimentalExportDialog g={g} analysis={analysis} estMg={estMg} spool={spool} printerName={printerName} fileName={fileName} warnings={decision.warnings}
-          onCancel={() => setConfirmOpen(false)}
-          onConfirm={() => { download(); setSaved((n) => n + 1); setConfirmOpen(false); }} />
-      )}
+        </>
+      </div>}
+      <details className="border-t border-line px-4 py-3 text-[12px]" data-testid="result-details">
+        <summary className="cursor-pointer text-ink-2">Details</summary>
+        <p className="mt-2 text-muted">Sliced on this device by {g.result.engine.name} {g.result.engine.version} in {(g.result.timings.totalMs / 1000).toFixed(1)} s.</p>
+        <p className="mt-1 font-mono text-[11px] text-muted" title="Identifies the engine build, printer profile and every setting (not the model)" data-testid="result-settings-hash">{g.result.engine.build} · settings {g.result.settingsHash.slice(0, 12)}</p>
+        <p className="mt-1 text-muted">
+          Times and weights are Spoolroom&apos;s own analysis of this file (what registration uses). The engine reported {g.result.engineReported.filamentLengthMm ? `${(g.result.engineReported.filamentLengthMm / 1000).toFixed(2)} m` : "—"}
+          {g.result.engineReported.printTimeS ? ` and ${fmtTime(g.result.engineReported.printTimeS)}` : ""}. Slicing hasn&apos;t reserved anything.
+        </p>
+      </details>
     </div>
   );
 }
@@ -972,32 +1093,43 @@ function ExperimentalExportDialog({ g, analysis, estMg, spool, printerName, file
   const lengthMm = analysis?.filamentLengthMm ?? g.result.engineReported.filamentLengthMm ?? null;
   const durationS = analysis?.durationS ?? g.result.engineReported.printTimeS ?? null;
   const size = g.plateSizeMm;
-  const rows: [string, string, string][] = [
-    ["Printer profile", printerName, "export-printer"],
+  const main: [string, string, string][] = [
+    ["Printer", printerName, "export-printer"],
     ["Material", `${s.materialType}${spool ? ` · ${spool.name}` : ""}`, "export-material"],
-    ["Nozzle", `${s.nozzleTempFirstLayer} °C first layer, ${s.nozzleTemp} °C after (highest in file ${st.maxNozzleTemp} °C)`, "export-nozzle"],
-    ["Bed", `${s.bedTempFirstLayer} °C first layer, ${s.bedTemp} °C after (highest in file ${st.maxBedTemp} °C)`, "export-bed"],
+    ["Temperatures", `${s.nozzleTemp} °C nozzle · ${s.bedTemp} °C bed`, "export-temps"],
     ["Print time", durationS !== null ? fmtTime(durationS) : "—", "export-time"],
     ["Filament", [estMg !== null ? g1(estMg) : null, lengthMm !== null ? `${(lengthMm / 1000).toFixed(2)} m` : null].filter(Boolean).join(" · ") || "—", "export-filament"],
+  ];
+  const details: [string, string, string][] = [
+    ["Nozzle", `${s.nozzleTempFirstLayer} °C first layer, ${s.nozzleTemp} °C after (highest in file ${st.maxNozzleTemp} °C)`, "export-nozzle"],
+    ["Bed", `${s.bedTempFirstLayer} °C first layer, ${s.bedTemp} °C after (highest in file ${st.maxBedTemp} °C)`, "export-bed"],
     ["Layers", String(analysis?.layerCount ?? st.layers), "export-layers"],
     ["Model size", size ? `${size.map((v) => v.toFixed(1)).join(" × ")} mm${g.names.length > 1 ? ` (${g.names.length} objects)` : ""}` : "—", "export-size"],
-    ["Validation", `Not physically validated on the ${printerName} with ${s.materialType}`, "export-validation"],
   ];
   // A portal: the inspector panel's backdrop blur makes `fixed` relative to the panel, where
   // Studio's timeline would cover the dialog. On <body> it overlays the whole page.
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="export-title" data-testid="export-dialog"
       onKeyDown={(e) => { if (e.key === "Escape") onCancel(); }}>
-      <div className="max-h-[90vh] w-full max-w-md overflow-auto rounded-2xl border border-line bg-surface p-4 text-[12.5px] shadow-[var(--shadow)]">
+      <div className="max-h-[90vh] w-full max-w-md overflow-auto rounded-2xl border border-line bg-surface p-5 text-[13px] shadow-[var(--shadow)]">
         <h2 id="export-title" className="flex items-center gap-1.5 text-[15px] font-semibold"><FlaskConical size={16} className="text-warn" /> Download experimental G-code</h2>
         <p className="mt-1.5 text-warn" data-testid="export-warning-text">
           This G-code hasn&apos;t been physically validated on the {printerName}. Spoolroom&apos;s automatic checks passed, but they can&apos;t see your printer, its firmware or its condition.
         </p>
-        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-          {rows.map(([k, val, id]) => (
-            <div key={k} className="contents"><dt className="text-muted">{k}</dt><dd className="num text-right" data-testid={id}>{val}</dd></div>
+        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+          {main.map(([k, val, id]) => (
+            <div key={k} className="contents"><dt className="text-muted">{k}</dt><dd className="text-right" data-testid={id}>{val}</dd></div>
           ))}
+          <dt className="text-muted">Validation</dt><dd className="text-right text-warn" data-testid="export-validation">{`Not physically validated on the ${printerName} with ${s.materialType}`}</dd>
         </dl>
+        <details className="mt-2 rounded-lg border border-line px-3 py-2" data-testid="export-details">
+          <summary className="cursor-pointer text-[12.5px] text-ink-2">Details</summary>
+          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[12.5px]">
+            {details.map(([k, val, id]) => (
+              <div key={k} className="contents"><dt className="text-muted">{k}</dt><dd className="text-right" data-testid={id}>{val}</dd></div>
+            ))}
+          </dl>
+        </details>
         <div className="mt-3" data-testid="export-warnings">
           <p className="font-medium">{warnings.length ? `Warnings (${warnings.length})` : "Warnings"}</p>
           {warnings.length

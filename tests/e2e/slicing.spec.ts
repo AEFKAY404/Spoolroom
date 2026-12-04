@@ -75,7 +75,8 @@ test.describe("local slicing", () => {
 
     // The preview is the generated G-code (OrcaSlicer recognised by Spoolroom's analyzer).
     await expect(page.getByTestId("result-checks-toggle")).toContainText(/All \d+ checks passed/);
-    await expect(page.getByText("OrcaSlicer 2.4.2").first()).toBeVisible();
+    await page.getByTestId("result-details").locator("summary").click();
+    await expect(page.getByTestId("result-details")).toContainText(/OrcaSlicer \(OrcaWasm\) 2\.4\.2/);
     // Slicing changed nothing in the books.
     expect(await books("Slicer Flat")).toEqual(before);
 
@@ -100,7 +101,7 @@ test.describe("local slicing", () => {
     expect(gcode).toMatch(/^; sparse_infill_density = 15%$/m);
 
     // Change a setting: the result goes out of date; slicing again compares the two.
-    await page.getByTestId("back-to-prepare").click();
+    await page.getByRole("tab", { name: "Prepare" }).click();
     await openPrintSettings(page);
     await page.getByTestId("set-infillDensity").fill("30");
     await page.getByTestId("set-infillDensity").press("Enter");
@@ -115,7 +116,7 @@ test.describe("local slicing", () => {
     await expect(page.getByTestId("export-status")).toContainText("Experimental");
 
     // Moving the object outdates the result too; download and registration are then blocked.
-    await page.getByTestId("back-to-prepare").click();
+    await page.getByRole("tab", { name: "Prepare" }).click();
     await page.evaluate(() => {
       const s = (window as unknown as { __spoolroomPrepare: { getSnapshot(): { meshes: { id: string; transform: { position: number[]; rotationDeg: number[]; scale: number[] } }[] }; setTransforms(m: Map<string, unknown>): void } }).__spoolroomPrepare;
       const m = s.getSnapshot().meshes[0];
@@ -201,9 +202,12 @@ test.describe("local slicing", () => {
     await gotoStudio(page, "/studio?mode=prepare");
     await expect.poll(() => page.evaluate(() => crossOriginIsolated)).toBe(true);
     await openPrintSettings(page);
-    await expect(page.getByTestId("validation-prints")).toContainText("downloads are experimental");
     await page.getByTestId("set-infillDensity").fill("40"); // a customisation the stage must replace
     await page.getByTestId("set-infillDensity").press("Enter");
+    await page.keyboard.press("Escape");
+    // Validation prints are offered in the printer popover.
+    await page.getByTestId("machine-button").click();
+    await expect(page.getByTestId("validation-prints")).toContainText("downloads are experimental");
     await page.getByTestId("validation-load-first-layer").click();
     await expect.poll(() => page.evaluate(() => (window as unknown as W).__spoolroomPrepare?.getSnapshot().meshes.length ?? 0), { timeout: 60_000 }).toBe(1);
     await openPrintSettings(page);
@@ -218,7 +222,7 @@ test.describe("local slicing", () => {
     expect(gcode).toMatch(/^M420 S1/m);
     expect(gcode).not.toMatch(/^M50[0-2]\b/m);
     // Changing anything turns it back into an ordinary (experimental) slice.
-    await page.getByTestId("back-to-prepare").click();
+    await page.getByRole("tab", { name: "Prepare" }).click();
     await openPrintSettings(page);
     await page.getByTestId("set-infillDensity").fill("25");
     await page.getByTestId("set-infillDensity").press("Enter");

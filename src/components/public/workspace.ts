@@ -3,30 +3,48 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * Whether the public Studio holds a file or models. Signing in is a full page load (the
- * account pages aren't cross-origin isolated), which closes them: the navigation asks first.
- * Nothing about the files is stored — only this flag, in memory.
+ * In-memory facts about the public tools' workspaces (nothing about the files themselves):
+ * whether either holds a file or models (account pages are full page loads, so the navigation
+ * asks before leaving), and how many objects are on the Slice STL plate (shown on its tab).
+ * Both workspaces stay mounted for the life of the tab (src/components/public/public-studio.tsx).
  */
-let busy = false;
+const busy = new Set<string>();
+let plateCount = 0;
+let version = 0;
 const listeners = new Set<() => void>();
-
-export function setWorkspaceBusy(v: boolean) {
-  if (busy === v) return;
-  busy = v;
+const emit = () => {
+  version++;
   for (const l of listeners) l();
+};
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+
+export function setWorkspaceBusy(id: string, v: boolean) {
+  if (busy.has(id) === v) return;
+  if (v) busy.add(id);
+  else busy.delete(id);
+  emit();
+}
+
+export function setPlateCount(n: number) {
+  if (plateCount === n) return;
+  plateCount = n;
+  emit();
 }
 
 export function useWorkspaceBusy() {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => busy,
-    () => false,
-  );
+  return useSyncExternalStore(subscribe, () => busy.size > 0, () => false);
 }
 
+export function usePlateCount() {
+  return useSyncExternalStore(subscribe, () => plateCount, () => 0);
+}
+
+/** Changes whenever anything here changes (for tests and diagnostics). */
+export const workspaceVersion = () => version;
+
 export function isWorkspaceBusy() {
-  return busy;
+  return busy.size > 0;
 }

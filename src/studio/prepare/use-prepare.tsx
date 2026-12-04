@@ -1,7 +1,7 @@
 "use client";
 
 import { FailureDetails } from "@/studio/ui/failure-details";
-import { ArrowDownToLine, Boxes, Copy, Download, Eye, EyeOff, FileUp, LayoutGrid, Lock, MousePointer2, Move3d, PanelBottom, Redo2, Rotate3d, Ruler, Scaling, Trash2, Undo2, Unlock, X } from "lucide-react";
+import { ArrowDownToLine, Copy, Download, Eye, EyeOff, FileUp, LayoutGrid, Lock, MousePointer2, Move3d, PanelBottom, Redo2, Rotate3d, RotateCcw, RotateCw, Ruler, Scaling, Trash2, Undo2, Unlock, X } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Euler, Quaternion, Vector3 } from "three";
 import { writeBinaryStl } from "@/lib/mesh/stl";
@@ -63,11 +63,8 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
     });
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the store lives exactly as long as the engine
     setStore(s);
-    const w = window as unknown as { __spoolroomPrepare?: PrepareStore };
-    w.__spoolroomPrepare = s;
     return () => {
       s.dispose();
-      if (w.__spoolroomPrepare === s) delete w.__spoolroomPrepare;
       setStore(null);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- printer is pushed separately
@@ -82,7 +79,6 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
   const [lockRatio, setLockRatio] = useState(true);
   const [appearance, setAppearance] = useState<Appearance>("solid");
   const [measure, setMeasure] = useState<MeasurePoint[]>([]);
-  const [listOpen, setListOpen] = useState(true);
   const [copies, setCopies] = useState(1);
   const [spacing, setSpacing] = useState(6);
   const importInput = useRef<HTMLInputElement>(null);
@@ -303,7 +299,7 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
     { id: "move", icon: Move3d, label: "Move", key: "M" },
     { id: "rotate", icon: Rotate3d, label: "Rotate", key: "R" },
     { id: "scale", icon: Scaling, label: "Scale", key: "S" },
-    { id: "face", icon: PanelBottom, label: "Place on face", key: "F" },
+    { id: "face", icon: PanelBottom, label: "Lay flat", key: "F" },
     { id: "drop", icon: ArrowDownToLine, label: "Drop to plate", key: "D", run: () => store?.dropToPlate(), disabled: !hasSel },
     { id: "arrange", icon: LayoutGrid, label: "Arrange", key: "A", run: () => store?.arrange(spacing), disabled: !snap.meshes.length },
     { id: "measure", icon: Ruler, label: "Measure", key: "U" },
@@ -330,9 +326,6 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
       </button>
       <button type="button" className={ib()} onClick={() => store?.undo()} disabled={!snap.canUndo} aria-label="Undo" title={snap.undoLabel ? `Undo ${snap.undoLabel} (⌘Z)` : "Undo (⌘Z)"}><Undo2 size={16} /></button>
       <button type="button" className={ib()} onClick={() => store?.redo()} disabled={!snap.canRedo} aria-label="Redo" title={snap.redoLabel ? `Redo ${snap.redoLabel} (⇧⌘Z)` : "Redo (⇧⌘Z)"}><Redo2 size={16} /></button>
-      <button type="button" onClick={() => exportStl(hasSel ? "selected" : "all")} disabled={!snap.meshes.length} className="flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-[12.5px] font-medium hover:bg-surface-2 disabled:opacity-40" aria-label={hasSel ? "Export selected as STL" : "Export plate as STL"} title="Download the prepared geometry as STL (not printer-ready G-code)" data-testid="export-stl">
-        <Download size={15} /> <span className="hidden min-[640px]:inline min-[1024px]:hidden min-[1440px]:inline">{hasSel && sel.length < snap.meshes.length ? "Export selected" : "Export STL"}</span>
-      </button>
       <input ref={importInput} type="file" multiple accept=".stl,.obj,.3mf,model/stl,model/obj,model/3mf" className="sr-only" data-testid="model-file-input" aria-label="Choose 3D model files"
         onChange={(e) => {
           const fs = [...(e.target.files ?? [])];
@@ -360,7 +353,7 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
               <button type="button" onClick={() => importInput.current?.click()} className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-accent px-5 text-[14px] font-semibold text-accent-ink">
                 <FileUp size={17} /> {empty.action ?? "Choose models"}
               </button>
-              <p className="mt-3 hidden text-[12px] text-faint sm:block">or drop STL, OBJ or 3MF files anywhere</p>
+              <p className="mt-3 hidden text-[12px] text-muted sm:block">or drop STL, OBJ or 3MF files anywhere</p>
               {privacyNote && <p className="mt-6 inline-flex items-center gap-1.5 text-[12px] text-muted" data-testid="privacy-note"><Lock size={12} aria-hidden /> {privacyNote}</p>}
             </div>
           ) : (
@@ -416,14 +409,15 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
 
   const inspector: ReactNode = store ? (
     <PrepareInspector
-      store={store} snap={snap} printer={printer} ground={ground} setGround={setGround} lockRatio={lockRatio} setLockRatio={setLockRatio}
-      snapRot={snapRot} setSnapRot={setSnapRot} snapMove={snapMove} setSnapMove={setSnapMove} appearance={appearance} setAppearance={setAppearance}
-      listOpen={listOpen} setListOpen={setListOpen} copies={copies} setCopies={setCopies} spacing={spacing} setSpacing={setSpacing} exportStl={exportStl}
+      store={store} snap={snap} ground={ground} setGround={setGround} lockRatio={lockRatio} setLockRatio={setLockRatio}
+      snapRot={snapRot} setSnapRot={setSnapRot} snapMove={snapMove} setSnapMove={setSnapMove}
+      copies={copies} setCopies={setCopies} spacing={spacing} setSpacing={setSpacing} exportStl={exportStl} tool={tool} setTool={setTool}
     />
   ) : null;
 
   return {
-    store, snap, tool, setTool, toolbar, headerActions, overlays, inspector, importFiles, fitView,
+    store, snap, tool, setTool, toolbar, headerActions, overlays, inspector, importFiles, fitView, appearance, setAppearance,
+    openImport: () => importInput.current?.click(),
     dirty: snap.dirty && snap.meshes.length > 0,
     stats: engine ? { triangles: engine.models.drawnTriangles, geometryBytes: engine.models.geometryBytes, objects: engine.models.instanceCount } : null,
   };
@@ -453,17 +447,17 @@ function NumberField({ label, value, onCommit, step = 1, unit, min, testId }: { 
 function Section({ title, children, right }: { title: string; children: ReactNode; right?: ReactNode }) {
   return (
     <section className="border-b border-line px-4 py-3">
-      <div className="mb-2 flex items-center justify-between"><h3 className="font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">{title}</h3>{right}</div>
+      <div className="mb-2 flex items-center justify-between"><h3 className="text-[12px] font-medium text-ink-2">{title}</h3>{right}</div>
       {children}
     </section>
   );
 }
 
 function PrepareInspector(p: {
-  store: PrepareStore; snap: PrepareSnapshot; printer: PrinterProfile; ground: boolean; setGround: (v: boolean) => void; lockRatio: boolean; setLockRatio: (v: boolean) => void;
+  store: PrepareStore; snap: PrepareSnapshot; ground: boolean; setGround: (v: boolean) => void; lockRatio: boolean; setLockRatio: (v: boolean) => void;
   snapRot: number | null; setSnapRot: (v: number | null) => void; snapMove: number | null; setSnapMove: (v: number | null) => void;
-  appearance: Appearance; setAppearance: (a: Appearance) => void; listOpen: boolean; setListOpen: (v: boolean) => void;
   copies: number; setCopies: (n: number) => void; spacing: number; setSpacing: (n: number) => void; exportStl: (w: "selected" | "all") => void;
+  tool: PrepareTool; setTool: (t: PrepareTool) => void;
 }) {
   const { store, snap } = p;
   const sel = snap.selected;
@@ -475,48 +469,56 @@ function PrepareInspector(p: {
   const setOne = (t: Transform, label: string) => one && store.setTransforms(new Map([[one.id, p.ground ? dropToPlate(asset!.hull, t) : t]]), label);
   const issuesFor = (id: string) => snap.issues.filter((i) => i.ids.includes(id) && i.code !== "hidden");
   const btn = "inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-[12.5px] font-medium hover:bg-surface-2 disabled:opacity-40";
+  const link = "text-[12px] text-muted underline-offset-4 hover:text-ink hover:underline";
+  // The Transform block follows the active tool; other tools keep the last one chosen.
+  const [lastTab, setLastTab] = useState<"move" | "rotate" | "scale">("move");
+  const tab = p.tool === "move" || p.tool === "rotate" || p.tool === "scale" ? p.tool : lastTab;
+  const pickTab = (t: "move" | "rotate" | "scale") => {
+    setLastTab(t);
+    p.setTool(t);
+  };
 
   return (
     <div data-testid="prepare-inspector">
-      <Section title={`Objects (${snap.meshes.length})`} right={<button type="button" className="text-[12px] text-muted underline underline-offset-4" onClick={() => p.setListOpen(!p.listOpen)} aria-expanded={p.listOpen}>{p.listOpen ? "Hide" : "Show"}</button>}>
-        {p.listOpen && (
-          <ul className="flex max-h-52 flex-col gap-0.5 overflow-y-auto" data-testid="object-list">
-            {snap.meshes.length === 0 && <li className="text-[12.5px] text-muted">Nothing on the plate yet.</li>}
-            {snap.meshes.map((m) => {
-              const on = snap.state.selection.includes(m.id);
-              const bad = issuesFor(m.id).some((i) => i.severity === "error");
-              return (
-                <li key={m.id} className={cn("flex items-center gap-1 rounded-md px-1.5 py-1 text-[12.5px]", on && "bg-surface-2")}>
-                  <button type="button" className={cn("min-w-0 flex-1 truncate text-left", !m.visible && "text-faint line-through")} onClick={(e) => store.select(m.id, e.shiftKey || e.metaKey || e.ctrlKey)} aria-pressed={on}>
-                    {bad && <span className="mr-1 inline-block size-1.5 rounded-full bg-danger align-middle" aria-label="Has a problem" />}{m.name}
-                  </button>
-                  <button type="button" className="text-muted hover:text-ink" aria-label={m.visible ? `Hide ${m.name}` : `Show ${m.name}`} onClick={() => store.setVisible(m.id, !m.visible)}>{m.visible ? <Eye size={14} /> : <EyeOff size={14} />}</button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+      <Section title="Objects" right={snap.meshes.length > 0 ? <span className="num text-[12px] text-muted">{snap.meshes.length}</span> : undefined}>
+        <ul className="flex max-h-52 flex-col gap-0.5 overflow-y-auto" data-testid="object-list">
+          {snap.meshes.length === 0 && <li className="text-[12.5px] text-muted">Nothing on the plate yet.</li>}
+          {snap.meshes.map((m) => {
+            const on = snap.state.selection.includes(m.id);
+            const bad = issuesFor(m.id).some((i) => i.severity === "error");
+            return (
+              <li key={m.id} className={cn("flex items-center gap-1 rounded-md border px-1.5 py-1 text-[12.5px]", on ? "border-accent/50 bg-surface-2" : "border-transparent")}>
+                <button type="button" className={cn("min-w-0 flex-1 truncate text-left", !m.visible && "text-muted line-through")} onClick={(e) => store.select(m.id, e.shiftKey || e.metaKey || e.ctrlKey)} aria-pressed={on}>
+                  {bad && <span className="mr-1 inline-block size-1.5 rounded-full bg-danger align-middle" aria-label="Has a problem" />}{m.name}
+                </button>
+                <button type="button" className="text-muted hover:text-ink" aria-label={m.visible ? `Hide ${m.name}` : `Show ${m.name}`} onClick={() => store.setVisible(m.id, !m.visible)}>{m.visible ? <Eye size={14} /> : <EyeOff size={14} />}</button>
+              </li>
+            );
+          })}
+        </ul>
         {snap.meshes.length > 0 && (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <button type="button" className={btn} onClick={() => store.selectAll()}>Select all</button>
-            <button type="button" className={btn} data-testid="clear-plate" onClick={() => {
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <button type="button" className={link} onClick={() => store.selectAll()}>Select all</button>
+            <button type="button" className={cn(link, "inline-flex items-center gap-1")} onClick={() => store.arrange(p.spacing)} title={`Pack all objects on the plate, ${p.spacing} mm apart`}><LayoutGrid size={13} /> Arrange</button>
+            <button type="button" className={cn(link, "inline-flex items-center gap-1")} onClick={() => p.exportStl(sel.length ? "selected" : "all")} title="Download the prepared geometry as STL (not printer-ready G-code)" data-testid="export-stl">
+              <Download size={13} /> {sel.length && sel.length < snap.meshes.length ? "Export selected" : "Export STL"}
+            </button>
+            <button type="button" className={link} data-testid="clear-plate" onClick={() => {
               if (window.confirm("Clear the plate? This removes every model and the undo history. The files on your device aren't affected.")) store.clear();
             }}>Clear plate</button>
-            <button type="button" className={btn} onClick={() => store.arrange(p.spacing)} title="Pack all objects on the plate (bounding rectangles)"><LayoutGrid size={14} /> Arrange</button>
-            <label className="flex items-center gap-1 text-[12px] text-muted">gap <input type="number" min={0} max={50} value={p.spacing} onChange={(e) => p.setSpacing(Math.max(0, Math.min(50, Number(e.target.value) || 0)))} className="num h-7 w-12 rounded-md border border-line bg-surface px-1 text-right" aria-label="Arrange spacing (mm)" /> mm</label>
           </div>
         )}
+        {snap.meshes.length > 0 && sel.length === 0 && <p className="mt-2 text-[12px] text-muted" title="Shortcuts: V M R S F D A U, Del, ⌘A, ⌘D, ⌘Z, ⇧⌘Z">Click a model to select it; Shift-click to add more.</p>}
       </Section>
 
       {sel.length > 1 && (
         <Section title={`${sel.length} selected`}>
-          <p className="text-[12.5px] text-muted">Drag the arrows to move them together. Rotation and scale apply to one object at a time; the buttons below act on each.</p>
+          <p className="text-[12.5px] text-muted">Drag the arrows to move them together. Rotation and scale apply to one object at a time; these act on each.</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             <button type="button" className={btn} onClick={() => store.dropToPlate()}><ArrowDownToLine size={14} /> Drop</button>
             <button type="button" className={btn} onClick={() => store.centreOnPlate()}>Centre</button>
             <button type="button" className={btn} onClick={() => store.rotateBy(2, 90, p.ground)}>Rotate 90° Z</button>
             <button type="button" className={btn} onClick={() => store.duplicate(1)}><Copy size={14} /> Duplicate</button>
-            <button type="button" className={btn} onClick={() => p.exportStl("selected")}><Download size={14} /> Export</button>
             <button type="button" className={btn} onClick={() => store.deleteSelected()}><Trash2 size={14} /> Delete</button>
           </div>
         </Section>
@@ -524,123 +526,130 @@ function PrepareInspector(p: {
 
       {one && b && size && a && asset && (
         <>
-          <Section title="Object">
+          <section className="border-b border-line px-4 py-3.5">
             <input className="h-8 w-full rounded-md border border-line bg-surface px-2 text-[13px] font-medium" defaultValue={one.name} key={one.id + one.name} aria-label="Object name"
               onBlur={(e) => store.rename(one.id, e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} data-testid="object-name" />
             <p className="num mt-2 text-[13px]" data-testid="object-size">{fmt(size[0])} × {fmt(size[1])} × {fmt(size[2])} mm</p>
-            <p className="mt-0.5 text-[11.5px] text-muted">{asset.fileName} · {asset.format.toUpperCase()}{asset.unit === "unknown" ? " · units assumed mm" : ""}</p>
             {issuesFor(one.id).map((i) => <p key={i.code + i.ids.join()} className={cn("mt-1.5 text-[12px]", i.severity === "error" ? "text-danger" : "text-warn")} role="note">{i.message}</p>)}
-          </Section>
+          </section>
 
-          <Section title="Position" right={<button type="button" className="text-[12px] text-muted underline underline-offset-4" onClick={() => store.resetTransform("position")}>Reset</button>}>
-            <div className="grid grid-cols-3 gap-1.5">
-              <NumberField label="X" unit="mm" value={one.transform.position[0]} testId="pos-x" onCommit={(v) => setOne({ ...one.transform, position: [v, one.transform.position[1], one.transform.position[2]] }, "Move X")} />
-              <NumberField label="Y" unit="mm" value={one.transform.position[1]} testId="pos-y" onCommit={(v) => setOne({ ...one.transform, position: [one.transform.position[0], v, one.transform.position[2]] }, "Move Y")} />
-              <NumberField label="Z↓" unit="mm" value={b.min[2]} testId="pos-z" onCommit={(v) => store.setTransforms(new Map([[one.id, { ...one.transform, position: [one.transform.position[0], one.transform.position[1], one.transform.position[2] + (v - b.min[2])] }]]), "Move Z")} />
-            </div>
-            <p className="mt-1 text-[11px] text-faint">X/Y: object centre · Z: lowest point above the plate (printer coordinates)</p>
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <button type="button" className={btn} onClick={() => store.dropToPlate()}><ArrowDownToLine size={14} /> Drop to plate</button>
-              <button type="button" className={btn} onClick={() => store.centreOnPlate()}>Centre on plate</button>
-              <select value={p.snapMove ?? 0} onChange={(e) => p.setSnapMove(Number(e.target.value) || null)} className="h-8 rounded-lg border border-line bg-surface px-1.5 text-[12px]" aria-label="Move snapping">
-                <option value={0}>Free move</option><option value={1}>Snap 1 mm</option><option value={5}>Snap 5 mm</option><option value={10}>Snap 10 mm</option>
-              </select>
-            </div>
-          </Section>
-
-          <Section title="Rotation" right={<button type="button" className="text-[12px] text-muted underline underline-offset-4" onClick={() => store.resetTransform("rotation")}>Reset</button>}>
-            <div className="grid grid-cols-3 gap-1.5">
-              {(["X", "Y", "Z"] as const).map((ax, k) => (
-                <NumberField key={ax} label={ax} unit="°" value={one.transform.rotationDeg[k]} testId={`rot-${ax.toLowerCase()}`}
-                  onCommit={(v) => { const r = [...one.transform.rotationDeg] as Vec3; r[k] = v; setOne({ ...one.transform, rotationDeg: r }, `Rotate ${ax}`); }} />
+          <Section title="Transform" right={<button type="button" className={link} onClick={() => store.resetTransform(tab === "move" ? "position" : tab === "rotate" ? "rotation" : "scale")}>Reset</button>}>
+            <div className="mb-2.5 flex rounded-lg border border-line bg-sunken p-0.5" role="tablist" aria-label="Transform">
+              {(["move", "rotate", "scale"] as const).map((t) => (
+                <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => pickTab(t)} data-testid={`transform-${t}`}
+                  className={cn("flex-1 rounded-md px-2 py-1 text-[12px] font-medium capitalize", tab === t ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink")}>{t}</button>
               ))}
             </div>
-            <div className="mt-2 grid grid-cols-3 gap-1.5">
-              {(["X", "Y", "Z"] as const).map((ax, k) => (
-                <div key={ax} className="flex gap-1">
-                  <button type="button" className={cn(btn, "flex-1 justify-center px-1")} onClick={() => store.rotateBy(k as 0 | 1 | 2, -90, p.ground)} aria-label={`Rotate −90° about ${ax}`}>−90</button>
-                  <button type="button" className={cn(btn, "flex-1 justify-center px-1")} onClick={() => store.rotateBy(k as 0 | 1 | 2, 90, p.ground)} aria-label={`Rotate +90° about ${ax}`}>+90</button>
+            {tab === "move" && (
+              <>
+                <div className="grid grid-cols-3 gap-1.5">
+                  <NumberField label="X" unit="mm" value={one.transform.position[0]} testId="pos-x" onCommit={(v) => setOne({ ...one.transform, position: [v, one.transform.position[1], one.transform.position[2]] }, "Move X")} />
+                  <NumberField label="Y" unit="mm" value={one.transform.position[1]} testId="pos-y" onCommit={(v) => setOne({ ...one.transform, position: [one.transform.position[0], v, one.transform.position[2]] }, "Move Y")} />
+                  <NumberField label="Z↓" unit="mm" value={b.min[2]} testId="pos-z" onCommit={(v) => store.setTransforms(new Map([[one.id, { ...one.transform, position: [one.transform.position[0], one.transform.position[1], one.transform.position[2] + (v - b.min[2])] }]]), "Move Z")} />
                 </div>
-              ))}
-            </div>
-            <div className="mt-2 flex flex-wrap items-center gap-3 text-[12px]">
-              <label className="flex items-center gap-1.5"><input type="checkbox" checked={p.ground} onChange={(e) => p.setGround(e.target.checked)} /> Keep on plate</label>
-              <select value={p.snapRot ?? 0} onChange={(e) => p.setSnapRot(Number(e.target.value) || null)} className="h-7 rounded-md border border-line bg-surface px-1.5" aria-label="Rotation snapping">
-                <option value={0}>Free rotation</option><option value={15}>Snap 15°</option><option value={90}>Snap 90°</option>
-              </select>
-            </div>
+                <p className="mt-1 text-[11.5px] text-muted">X/Y: object centre · Z: lowest point above the plate</p>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <button type="button" className={btn} onClick={() => store.dropToPlate()}><ArrowDownToLine size={14} /> Drop to plate</button>
+                  <button type="button" className={btn} onClick={() => store.centreOnPlate()}>Centre</button>
+                  <select value={p.snapMove ?? 0} onChange={(e) => p.setSnapMove(Number(e.target.value) || null)} className="h-8 rounded-lg border border-line bg-surface px-1.5 text-[12px]" aria-label="Move snapping">
+                    <option value={0}>Free move</option><option value={1}>Snap 1 mm</option><option value={5}>Snap 5 mm</option><option value={10}>Snap 10 mm</option>
+                  </select>
+                </div>
+              </>
+            )}
+            {tab === "rotate" && (
+              <>
+                <div className="flex flex-col gap-1.5">
+                  {(["X", "Y", "Z"] as const).map((ax, k) => (
+                    <div key={ax} className="flex items-center gap-1.5">
+                      <div className="min-w-0 flex-1">
+                        <NumberField label={ax} unit="°" value={one.transform.rotationDeg[k]} testId={`rot-${ax.toLowerCase()}`}
+                          onCommit={(v) => { const r = [...one.transform.rotationDeg] as Vec3; r[k] = v; setOne({ ...one.transform, rotationDeg: r }, `Rotate ${ax}`); }} />
+                      </div>
+                      <button type="button" className={cn(btn, "w-8 justify-center px-0")} onClick={() => store.rotateBy(k as 0 | 1 | 2, -90, p.ground)} aria-label={`Rotate −90° about ${ax}`} title={`−90° about ${ax}`}><RotateCcw size={14} /></button>
+                      <button type="button" className={cn(btn, "w-8 justify-center px-0")} onClick={() => store.rotateBy(k as 0 | 1 | 2, 90, p.ground)} aria-label={`Rotate +90° about ${ax}`} title={`+90° about ${ax}`}><RotateCw size={14} /></button>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-3 text-[12px]">
+                  <label className="flex items-center gap-1.5"><input type="checkbox" checked={p.ground} onChange={(e) => p.setGround(e.target.checked)} /> Keep on plate</label>
+                  <select value={p.snapRot ?? 0} onChange={(e) => p.setSnapRot(Number(e.target.value) || null)} className="h-7 rounded-md border border-line bg-surface px-1.5" aria-label="Rotation snapping">
+                    <option value={0}>Free rotation</option><option value={15}>Snap 15°</option><option value={90}>Snap 90°</option>
+                  </select>
+                </div>
+              </>
+            )}
+            {tab === "scale" && (
+              <>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(["X", "Y", "Z"] as const).map((ax, k) => (
+                    <NumberField key={ax} label={ax} unit="%" min={0.1} value={one.transform.scale[k] * 100} testId={`scale-${ax.toLowerCase()}`}
+                      onCommit={(v) => {
+                        if (v <= 0) return;
+                        const f = v / 100;
+                        const sc = p.lockRatio ? one.transform.scale.map((x) => (x * f) / one.transform.scale[k]) as Vec3 : (one.transform.scale.map((x, i) => (i === k ? f : x)) as Vec3);
+                        setOne({ ...one.transform, scale: sc }, `Scale ${p.lockRatio ? "" : ax}`.trim());
+                      }} />
+                  ))}
+                </div>
+                <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+                  {(["W", "D", "H"] as const).map((ax, k) => (
+                    <NumberField key={ax} label={ax} unit="mm" min={0.01} value={size[k]} testId={`size-${ax.toLowerCase()}`}
+                      onCommit={(v) => {
+                        if (v <= 0 || size[k] <= 0) return;
+                        const f = v / size[k];
+                        const sc = p.lockRatio ? one.transform.scale.map((x) => x * f) as Vec3 : (one.transform.scale.map((x, i) => (i === k ? x * f : x)) as Vec3);
+                        setOne({ ...one.transform, scale: sc }, `Resize ${p.lockRatio ? "" : ax}`.trim());
+                      }} />
+                  ))}
+                </div>
+                <p className="mt-1 text-[11.5px] text-muted">W/D/H: resulting size on the plate.</p>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <button type="button" className={btn} onClick={() => p.setLockRatio(!p.lockRatio)} aria-pressed={p.lockRatio}>{p.lockRatio ? <Lock size={14} /> : <Unlock size={14} />} {p.lockRatio ? "Uniform" : "Per axis"}</button>
+                  <button type="button" className={btn} onClick={() => store.fitToVolume()}>Fit to volume</button>
+                </div>
+                {size.every((v) => v < 3) && <p className="mt-1.5 text-[12px] text-warn">This is under 3 mm: the file may have been saved in cm or inches (Details › Units).</p>}
+              </>
+            )}
           </Section>
 
-          <Section title="Scale" right={<button type="button" className="text-[12px] text-muted underline underline-offset-4" onClick={() => store.resetTransform("scale")}>Reset</button>}>
-            <div className="grid grid-cols-3 gap-1.5">
-              {(["X", "Y", "Z"] as const).map((ax, k) => (
-                <NumberField key={ax} label={ax} unit="%" min={0.1} value={one.transform.scale[k] * 100} testId={`scale-${ax.toLowerCase()}`}
-                  onCommit={(v) => {
-                    if (v <= 0) return;
-                    const f = v / 100;
-                    const s = p.lockRatio ? one.transform.scale.map((x) => (x * f) / one.transform.scale[k]) as Vec3 : (one.transform.scale.map((x, i) => (i === k ? f : x)) as Vec3);
-                    setOne({ ...one.transform, scale: s }, `Scale ${p.lockRatio ? "" : ax}`.trim());
-                  }} />
-              ))}
+          <section className="border-b border-line px-4 py-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <input type="number" min={1} max={50} value={p.copies} onChange={(e) => p.setCopies(Math.max(1, Math.min(50, Number(e.target.value) || 1)))} className="num h-8 w-14 rounded-md border border-line bg-surface px-1.5 text-right text-[12.5px]" aria-label="Number of copies" />
+              <button type="button" className={btn} onClick={() => store.duplicate(p.copies)} data-testid="duplicate"><Copy size={14} /> Duplicate</button>
+              <button type="button" className={btn} onClick={() => store.deleteSelected()}><Trash2 size={14} /> Delete</button>
             </div>
-            <div className="mt-1.5 grid grid-cols-3 gap-1.5">
-              {(["W", "D", "H"] as const).map((ax, k) => (
-                <NumberField key={ax} label={ax} unit="mm" min={0.01} value={size[k]} testId={`size-${ax.toLowerCase()}`}
-                  onCommit={(v) => {
-                    if (v <= 0 || size[k] <= 0) return;
-                    const f = v / size[k];
-                    const s = p.lockRatio ? one.transform.scale.map((x) => x * f) as Vec3 : (one.transform.scale.map((x, i) => (i === k ? x * f : x)) as Vec3);
-                    setOne({ ...one.transform, scale: s }, `Resize ${p.lockRatio ? "" : ax}`.trim());
-                  }} />
-              ))}
-            </div>
-            <p className="mt-1 text-[11px] text-faint">W/D/H: resulting size on the plate. Uniform resizing is exact at any rotation; per-axis resizing scales the object&apos;s own axes.</p>
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <button type="button" className={btn} onClick={() => p.setLockRatio(!p.lockRatio)} aria-pressed={p.lockRatio}>{p.lockRatio ? <Lock size={14} /> : <Unlock size={14} />} {p.lockRatio ? "Uniform" : "Per axis"}</button>
-              <button type="button" className={btn} onClick={() => store.fitToVolume()}>Fit to volume</button>
-              <select className="h-8 rounded-lg border border-line bg-surface px-1.5 text-[12px]" value="" aria-label="Convert units"
-                onChange={(e) => { const f = Number(e.target.value); if (f) store.convertUnits(f); }}>
-                <option value="">Units…</option>
-                <option value={10}>It was cm (×10)</option>
-                <option value={25.4}>It was inches (×25.4)</option>
-                <option value={1000}>It was metres (×1000)</option>
-                <option value={0.1}>It was 0.1 mm (÷10)</option>
-              </select>
-            </div>
-            {size.every((v) => v < 3) && <p className="mt-1.5 text-[12px] text-warn">This is under 3 mm — the file may have been saved in cm or inches.</p>}
-          </Section>
+          </section>
 
-          <Section title="Mesh">
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[12.5px]">
+          <details className="border-b border-line px-4 py-3 text-[12.5px]" data-testid="object-details">
+            <summary className="cursor-pointer text-ink-2">Details <span className="num text-muted">· {a.triangles.toLocaleString("en")} triangles</span></summary>
+            <p className="mt-2 text-muted">{asset.fileName} · {asset.format.toUpperCase()}{asset.unit === "unknown" ? " · units assumed mm" : ""}</p>
+            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
               <dt className="text-muted">Triangles</dt><dd className="num text-right">{a.triangles.toLocaleString("en")}{asset.preview ? ` (drawn ${(asset.preview.length / 9).toLocaleString("en")})` : ""}</dd>
               <dt className="text-muted">Vertices</dt><dd className="num text-right">{a.vertices.toLocaleString("en")}</dd>
-              <dt className="text-muted">Surface</dt><dd className="num text-right">{fmt((a.surfaceAreaMm2 * one.transform.scale[0] * one.transform.scale[1]) / 100, 1)} cm²{one.transform.scale.some((s) => s !== 1) ? " (approx.)" : ""}</dd>
+              <dt className="text-muted">Surface</dt><dd className="num text-right">{fmt((a.surfaceAreaMm2 * one.transform.scale[0] * one.transform.scale[1]) / 100, 1)} cm²{one.transform.scale.some((x) => x !== 1) ? " (approx.)" : ""}</dd>
               <dt className="text-muted">Solid volume</dt>
               <dd className="num text-right" data-testid="mesh-volume">{a.closed ? `${fmt((a.volumeMm3 * one.transform.scale[0] * one.transform.scale[1] * one.transform.scale[2]) / 1000, 2)} cm³` : "— (not closed)"}</dd>
               <dt className="text-muted">Pieces</dt><dd className="num text-right">{a.components}</dd>
             </dl>
-            <p className="mt-1.5 text-[11px] text-faint">Volume is geometry, not filament use — that depends on walls, infill and supports and is known only after slicing.</p>
-            {asset.warnings.map((w) => <p key={w} className="mt-1 text-[12px] text-warn">{w}</p>)}
-            {!a.closed && <p className="mt-1 text-[12px] text-muted">Slicing a mesh with holes or non-manifold edges can give unexpected results.</p>}
-          </Section>
-
-          <Section title="Copies">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <input type="number" min={1} max={50} value={p.copies} onChange={(e) => p.setCopies(Math.max(1, Math.min(50, Number(e.target.value) || 1)))} className="num h-8 w-14 rounded-md border border-line bg-surface px-1.5 text-right text-[12.5px]" aria-label="Number of copies" />
-              <button type="button" className={btn} onClick={() => store.duplicate(p.copies)} data-testid="duplicate"><Copy size={14} /> Duplicate</button>
-              <button type="button" className={btn} onClick={() => p.exportStl("selected")}><Download size={14} /> Export</button>
-              <button type="button" className={btn} onClick={() => store.deleteSelected()}><Trash2 size={14} /> Delete</button>
-            </div>
-          </Section>
+            <p className="mt-1.5 text-[11.5px] text-muted">Volume is geometry, not filament use: that depends on walls, infill and supports and is known only after slicing.</p>
+            <label className="mt-2 flex items-center gap-2 text-[12px] text-muted">Units
+              <select className="h-7 rounded-md border border-line bg-surface px-1.5 text-[12px] text-ink" value="" aria-label="Convert units"
+                onChange={(e) => { const f = Number(e.target.value); if (f) store.convertUnits(f); }}>
+                <option value="">The file was in…</option>
+                <option value={10}>cm (×10)</option>
+                <option value={25.4}>inches (×25.4)</option>
+                <option value={1000}>metres (×1000)</option>
+                <option value={0.1}>0.1 mm (÷10)</option>
+              </select>
+            </label>
+            <label className="mt-2 flex items-center gap-2 text-[12px] text-muted">Arrange gap
+              <input type="number" min={0} max={50} value={p.spacing} onChange={(e) => p.setSpacing(Math.max(0, Math.min(50, Number(e.target.value) || 0)))} className="num h-7 w-14 rounded-md border border-line bg-surface px-1 text-right text-ink" aria-label="Arrange spacing (mm)" /> mm
+            </label>
+          </details>
+          {asset.warnings.map((w) => <p key={w} className="border-b border-line px-4 py-2 text-[12px] text-warn">{w}</p>)}
+          {!a.closed && <p className="border-b border-line px-4 py-2 text-[12px] text-muted">This mesh has holes or non-manifold edges; slicing it can give unexpected results.</p>}
         </>
-      )}
-
-      {sel.length === 0 && (
-        <Section title="Build plate">
-          <p className="text-[13px] font-medium">{p.printer.name}</p>
-          <p className="num mt-0.5 text-[12.5px] text-muted">{p.printer.bedX} × {p.printer.bedY} × {p.printer.maxZ} mm · {p.printer.nozzleMm} mm nozzle · origin {p.printer.origin === "center" ? "centre" : "front-left"}</p>
-          <p className="mt-2 text-[12.5px] text-muted">Click a model to select it, Shift-click to add more. Shortcuts: V M R S F D A U, Del, ⌘A, ⌘D, ⌘Z, ⇧⌘Z.</p>
-        </Section>
       )}
 
       {snap.issues.length > 0 && (
@@ -650,15 +659,6 @@ function PrepareInspector(p: {
           </ul>
         </Section>
       )}
-
-      <Section title="Display">
-        <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Model display">
-          {(["solid", "wireframe", "xray", "normals"] as Appearance[]).map((m) => (
-            <button key={m} type="button" role="radio" aria-checked={p.appearance === m} onClick={() => p.setAppearance(m)} className={cn("rounded-full border px-2.5 py-1 text-[12px] capitalize", p.appearance === m ? "border-ink bg-ink text-bg" : "border-line text-muted")}>{m === "xray" ? "X-ray" : m}</button>
-          ))}
-        </div>
-        <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-faint"><Boxes size={13} /> Models stay on this device. Exported STL is prepared geometry, not printer-ready G-code.</p>
-      </Section>
     </div>
   );
 }

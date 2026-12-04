@@ -14,7 +14,7 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { type Page, expect, test } from "@playwright/test";
-import { login } from "./helpers";
+import { login, showLayers } from "./helpers";
 
 type Snap = { meshes: { name: string; assetId: string }[]; jobs: { error: string | null; failure?: { category: string } | null }[] };
 type PrepWin = {
@@ -72,7 +72,7 @@ test.describe("Studio imports real-world models", () => {
         expect(a.openEdges).toBeGreaterThan(0);
         expect(a.warnings.join(" ")).toMatch(/not watertight/);
       }
-      await expect(page.getByText(`Objects (1)`, { exact: false })).toBeVisible();
+      await expect(page.getByTestId("object-list").locator("li")).toHaveCount(1);
       await expect.poll(() => drawnTriangles(page), { timeout: 15_000 }).toBeGreaterThan(0);
     });
   }
@@ -166,8 +166,7 @@ test.describe("Studio previews real slicer G-code", () => {
       // The layer count from the file is shown; limiting the top layer draws fewer segments.
       const layerCount = Number(await page.getByTestId("inspector-layers").textContent());
       expect(layerCount).toBeGreaterThan(10);
-      await page.getByRole("radio", { name: "Up to" }).click();
-      await page.getByTestId("layer-slider").fill("5");
+      await showLayers(page, null, 5);
       await expect(page.getByTestId("layer-readout")).toHaveText(new RegExp(`Layer 5 / ${layerCount} · Z \\d+\\.\\d\\d mm`));
       await expect.poll(async () => (await d()).visibleLayers[1]).toBeLessThanOrEqual(5);
       expect((await d()).visibleSegments).toBeLessThan(all.visibleSegments);

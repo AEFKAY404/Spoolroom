@@ -1,6 +1,7 @@
 import type { Viewport } from "next";
 import { cookies } from "next/headers";
 import { PublicNav } from "@/components/public/public-nav";
+import { PublicWorkspace } from "@/components/public/public-studio";
 
 export const viewport: Viewport = { viewportFit: "cover", themeColor: "#0b0b0a" };
 
@@ -14,7 +15,10 @@ export default async function PublicLayout({ children }: { children: React.React
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-bg text-ink">
       <PublicNav signedIn={signedIn} />
-      <div className="min-h-0 flex-1">{children}</div>
+      <div className="min-h-0 flex-1">
+        <PublicWorkspace />
+        {children}
+      </div>
     </div>
   );
 }

@@ -98,6 +98,7 @@ test("mobile: Prepare — import, tools row, numeric transform in the sheet, no 
   const canvas = await page.getByTestId("studio-canvas").boundingBox();
   expect(canvas!.height / vp.height).toBeGreaterThan(0.25); // the sheet never covers the model
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+  await page.getByTestId("transform-rotate").tap();
   await page.getByRole("button", { name: "Rotate +90° about Z" }).tap();
   await page.getByRole("button", { name: "Undo" }).tap();
   // Slicing is disabled on phones with an explanation; preparing, viewing and registering still work.

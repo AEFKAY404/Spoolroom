@@ -2,6 +2,35 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.4.2 — Workspace refinement
+
+A UI release from the design audit. The engine, printer catalog (all 519 variants), settings,
+G-code generation, safety checks, export acknowledgement, accounting and permissions are unchanged.
+- **One workspace:** switching Analyze G-code ⇄ Slice STL keeps the plate, printer, settings,
+  generated G-code, Preview and the opened file. The hidden tool is detached and renders nothing.
+  The Slice STL tab shows the object count. Nothing is stored; a reload clears both.
+- **Result strip** replaces the capsule after slicing: time, filament, layers, the real check
+  status, and printer · material · quality. Download G-code is the primary action; once the
+  plate or settings change it is disabled and Slice again takes its place.
+- **Vertical layer rail** with two thumbs (all, up to, one layer, range), a readout with Z and
+  calibrated elapsed time, keyboard stepping (Shift moves both) and exact From/To entry. A compact
+  playback bar sits under the model. Phones keep the previous controls.
+- **Readiness:** the main reason Slice is unavailable is shown next to it and is clickable; the
+  disabled button is neutral.
+- **Inspector:** objects (with Export STL), a Transform block that follows Move / Rotate /
+  Scale, collapsed details. Plate size, levelling and validation prints are now in the printer
+  popover. In Preview: checks, current layer, material by feature, warnings; build, hash and
+  performance under Details. Back to Prepare is replaced by the Prepare · Preview stages.
+- **Tools:** one object palette (Lay flat replaces Place on face); camera presets, orthographic
+  and a View menu (grid, volume, travel, bounds, quality or appearance) beside the orientation
+  cube. Orbit, pan and zoom stay on the pointer.
+- **Printer selector** grouped by model with nozzle chips and the plate size shown once;
+  filters behind one control with a count; recents first; unsupported variants are never
+  selectable and keep their reasons.
+- Generated slices open in Features with an on-canvas legend; guest filament is neutral. The
+  homepage offers Open G-code and Slice a 3D model, and the drop zone routes by file type.
+- Sentence-case captions and more readable secondary text.
+
 ## 1.4.1 — Refined Studio
 
 **The approved slicer-controls design in the real workspace (docs/SLICER_CONTROLS.md).** A UI

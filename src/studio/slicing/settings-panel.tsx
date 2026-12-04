@@ -162,7 +162,7 @@ function useDismiss(ref: RefObject<HTMLElement | null>, onClose: () => void) {
   }, [ref, onClose]);
 }
 
-export function MachinePopover({ ctl, anchor, onClose, onOpenSettings }: { ctl: SettingsCtl; anchor: RefObject<HTMLElement | null>; onClose: () => void; onOpenSettings: () => void }) {
+export function MachinePopover({ ctl, anchor, onClose, onOpenSettings, details }: { ctl: SettingsCtl; anchor: RefObject<HTMLElement | null>; onClose: () => void; onOpenSettings: () => void; details?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const pos = useAnchored(anchor, 360, "start");
   useDismiss(ref, onClose);
@@ -178,7 +178,7 @@ export function MachinePopover({ ctl, anchor, onClose, onOpenSettings }: { ctl: 
       style={{ top: pos.top, left: pos.left, width: pos.width, maxHeight: pos.maxHeight }}>
       <div className="min-h-0 overflow-y-auto overscroll-contain">
         <div className="px-4 pt-3.5 pb-3">
-          <p className="font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">Printer</p>
+          <p className="text-[12px] font-medium text-ink-2">Printer</p>
           <div className="mt-2 flex flex-col gap-0.5" role="radiogroup" aria-label="Printer">
             {ctl.printers.map((p) => (
               <button key={p.id} type="button" role="radio" aria-checked={p.id === ctl.printerId} disabled={p.disabled} title={p.title} onClick={() => ctl.choosePrinter(p.id)} data-testid="machine-printer"
@@ -197,7 +197,7 @@ export function MachinePopover({ ctl, anchor, onClose, onOpenSettings }: { ctl: 
         </div>
         <div className="border-t border-line px-4 py-3">
           <div className="flex items-center justify-between gap-3">
-            <p className="font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">Nozzle</p>
+            <p className="text-[12px] font-medium text-ink-2">Nozzle</p>
             {m.experimental && <span className="inline-flex items-center gap-1 text-[10.5px] text-warn" title="G-code from this profile hasn't been validated on a physical printer"><FlaskConical size={11} aria-hidden /> Experimental</span>}
           </div>
           <div className="mt-2">
@@ -207,7 +207,7 @@ export function MachinePopover({ ctl, anchor, onClose, onOpenSettings }: { ctl: 
           </div>
         </div>
         <div className="border-t border-line px-4 py-3">
-          <p className="font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">Material</p>
+          <p className="text-[12px] font-medium text-ink-2">Material</p>
           <div className="mt-2 grid grid-cols-4 gap-1" role="radiogroup" aria-label="Material">
             {ALL_MATERIALS.map((mt) => {
               const o = ctl.materials.find((x) => x.value === mt);
@@ -223,13 +223,14 @@ export function MachinePopover({ ctl, anchor, onClose, onOpenSettings }: { ctl: 
             })}
           </div>
           <p className="num mt-2 text-[11.5px] text-muted">Nozzle {s.nozzleTemp} °C · Bed {s.bedTemp} °C · Fan {s.fanMax}%</p>
-          {ctl.notes.map((n) => <p key={n} className="mt-1 text-[11px] text-faint">{n}</p>)}
-          {ctl.filamentNote && <p className="mt-1 text-[11px] text-faint" data-testid="guest-filament">{ctl.filamentNote}</p>}
+          {ctl.notes.map((n) => <p key={n} className="mt-1 text-[11px] text-muted">{n}</p>)}
+          {ctl.filamentNote && <p className="mt-1 text-[11px] text-muted" data-testid="guest-filament">{ctl.filamentNote}</p>}
         </div>
+        {details}
         {ctl.spool && (
           <div className="border-t border-line px-4 py-3">
             <label className="flex items-center gap-2 text-[12.5px]">
-              <span className="font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">Spool</span>
+              <span className="text-[12px] font-medium text-ink-2">Spool</span>
               <Select label="Spool for slicing" className="min-w-0 flex-1" value={ctl.spool.id ?? ""} testId="slice-spool"
                 onChange={(v) => ctl.spool!.choose(v || null)} options={ctl.spool.options.length ? ctl.spool.options.map((o) => ({ value: o.id, label: o.label })) : [{ value: "", label: "No spools" }]} />
             </label>
@@ -271,7 +272,7 @@ export function SettingsBody({ ctl, view, focus, setView, onClose, onOpenMachine
   return (
     <>
       <div className="flex h-11 shrink-0 items-center gap-3 border-b border-line pr-2 pl-4">
-        <h2 className="font-mono text-[10.5px] tracking-[0.14em] whitespace-nowrap text-muted uppercase">Print settings</h2>
+        <h2 className="text-[12px] font-medium whitespace-nowrap text-ink-2">Print settings</h2>
         <div className="ml-auto w-[216px]">
           <Seg label="Settings detail" value={view} onChange={setView} testId="settings-mode"
             options={[{ value: "recommended", label: "Recommended" }, { value: "custom", label: "Custom" }]} />
@@ -299,7 +300,7 @@ function Group({ id, title, aside, children, flash }: { id: string; title: strin
   return (
     <section id={id} data-section={id} className={cn("border-b border-line px-4 py-3.5 last:border-b-0", flash && "animate-[flash_900ms_ease-out_both]")} aria-labelledby={`${id}-h`}>
       <div className="mb-2.5 flex min-h-6 items-center justify-between gap-2">
-        <h3 id={`${id}-h`} className="font-mono text-[10.5px] font-medium tracking-[0.14em] text-muted uppercase">{title}</h3>
+        <h3 id={`${id}-h`} className="text-[12px] font-medium text-ink-2">{title}</h3>
         <div className="flex items-center gap-2">{aside}</div>
       </div>
       {children}
@@ -315,7 +316,7 @@ function Row({ label, htmlFor, children, hint, mod, hintId }: { label: ReactNode
         {children}
         {mod}
       </div>
-      {hint && <p id={hintId} className="mt-0.5 text-[11px] text-faint">{hint}</p>}
+      {hint && <p id={hintId} className="mt-0.5 text-[11px] text-muted">{hint}</p>}
     </div>
   );
 }
@@ -405,7 +406,7 @@ function Recommended({ ctl, focus, onCustom, onOpenMachine }: { ctl: SettingsCtl
           <RangeSlider id={`${uid}-infill`} label="Infill density" value={s.infillDensity} min={0} max={100} onChange={(v) => ctl.setField("infillDensity", v)} preset={ctl.base.infillDensity}
             valueText={`${s.infillDensity} percent`} ticks={[0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]} testId="infill-slider" />
           <p className="mt-1 text-[11px] text-muted" data-testid="infill-words">{infillWords(s.infillDensity)}</p>
-          <p className="mt-0.5 text-[11px] text-faint">Walls and top and bottom layers often add more strength than extra infill.</p>
+          <p className="mt-0.5 text-[11px] text-muted">Walls and top and bottom layers often add more strength than extra infill.</p>
         </div>
         <Row label="Infill pattern" htmlFor={`${uid}-pattern`} mod={mark("infillPattern", (v) => patterns.find((o) => o.value === v)?.label ?? String(v))} hint={s.infillDensity === 0 ? "No infill at 0 %." : null}>
           <Select id={`${uid}-pattern`} label="Infill pattern" className="w-[140px]" testId="set-infillPattern" value={s.infillPattern} disabled={s.infillDensity === 0} onChange={(v) => ctl.setField("infillPattern", v as PrintSettings["infillPattern"])} options={patterns} />
@@ -421,7 +422,7 @@ function Recommended({ ctl, focus, onCustom, onOpenMachine }: { ctl: SettingsCtl
             <Stepper label="Bottom layers" testId="set-bottomLayers" value={s.bottomLayers} min={0} max={30} onChange={(v) => ctl.setField("bottomLayers", v)} />
             <ModMark on={ctl.modified("topLayers") || ctl.modified("bottomLayers")} onReset={() => ctl.resetFields(["topLayers", "bottomLayers"])} what="Top and bottom layers" preset={`${ctl.base.topLayers} / ${ctl.base.bottomLayers}`} testId="mod-shells" />
           </div>
-          <p className="mt-0.5 text-[11px] text-faint" data-testid="shell-thickness">
+          <p className="mt-0.5 text-[11px] text-muted" data-testid="shell-thickness">
             <span className="num">≈ {fmt(top.mm)} / {fmt(bottom.mm)} mm</span> at {fmt(s.layerHeight)} mm layers
             {top.raised && <> · top raised to {top.layers} layers by the {fmt(s.topThickness, 1)} mm minimum</>}
             {bottom.raised && <> · bottom raised to {bottom.layers} layers by the {fmt(s.bottomThickness, 1)} mm minimum</>}
@@ -450,7 +451,7 @@ function Recommended({ ctl, focus, onCustom, onOpenMachine }: { ctl: SettingsCtl
                 {mark("supportThreshold", (v) => `${v}°`)}
               </div>
               <RangeSlider id={`${uid}-thr`} label="Overhang threshold" value={s.supportThreshold} min={0} max={90} onChange={(v) => ctl.setField("supportThreshold", v)} preset={ctl.base.supportThreshold} valueText={`${s.supportThreshold} degrees`} />
-              <p className="mt-0.5 text-[11px] text-faint">{s.supportThreshold === 0 ? "0° lets the engine decide." : `Overhangs steeper than ${s.supportThreshold}° from vertical get support.`}</p>
+              <p className="mt-0.5 text-[11px] text-muted">{s.supportThreshold === 0 ? "0° lets the engine decide." : `Overhangs steeper than ${s.supportThreshold}° from vertical get support.`}</p>
             </div>
             <Issues ctl={ctl} ids={GROUP_FIELDS.supports} />
           </div>
@@ -551,7 +552,7 @@ function Custom({ ctl, narrow }: { ctl: SettingsCtl; narrow: boolean }) {
               </button>
             );
           })}
-          <p className="mt-auto px-2 pt-2 text-[10.5px] leading-snug text-faint" data-testid="custom-count">{ctl.fields.length} engine settings. ↑/↓ step a number, ⇧ for ×10.</p>
+          <p className="mt-auto px-2 pt-2 text-[10.5px] leading-snug text-muted" data-testid="custom-count">{ctl.fields.length} engine settings. ↑/↓ step a number, ⇧ for ×10.</p>
         </nav>
       )}
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-testid="custom-list">
@@ -562,7 +563,7 @@ function Custom({ ctl, narrow }: { ctl: SettingsCtl; narrow: boolean }) {
           return (
             <section key={c.id} data-category={c.id} aria-label={c.label} data-testid={`settings-${c.id}`}>
               <div className="sticky top-0 z-10 flex h-9 items-center justify-between border-b border-line bg-surface/95 px-4 backdrop-blur">
-                <h3 className="font-mono text-[10.5px] font-medium tracking-[0.14em] text-muted uppercase">{c.label}</h3>
+                <h3 className="text-[12px] font-medium text-ink-2">{c.label}</h3>
                 {mods.length > 0 && <button type="button" onClick={() => ctl.resetFields(mods.map((f) => f.id))} className="text-[11px] text-muted underline-offset-4 hover:text-ink hover:underline">Reset {mods.length}</button>}
               </div>
               <div className="px-4 py-1">
@@ -608,7 +609,7 @@ function CustomRow({ f, ctl, q }: { f: Field; ctl: SettingsCtl; q: string }) {
         <ModMark on={ctl.modified(f.id)} onReset={() => ctl.resetField(f.id)} what={f.label} preset={shown(ctl.base[f.id])} testId={`mod-${f.id}`} />
       </div>
       {(f.description || !active || f.fromSpool) && (
-        <p className="mt-0.5 pr-8 text-[11px] text-faint">{!active && f.inactiveReason ? f.inactiveReason : f.fromSpool ? `${f.description} Read-only here.` : <Hl text={f.description} q={q} />}</p>
+        <p className="mt-0.5 pr-8 text-[11px] text-muted">{!active && f.inactiveReason ? f.inactiveReason : f.fromSpool ? `${f.description} Read-only here.` : <Hl text={f.description} q={q} />}</p>
       )}
       {profileNote && <p className="mt-0.5 text-[11px] text-ink-2" data-testid={`profile-note-${f.id}`}>{profileNote}</p>}
       {issues.map((i) => <p key={i.code + i.message} className={cn("mt-0.5 text-[11.5px]", i.severity === "error" ? "text-danger" : "text-warn")} data-testid={`issue-${f.id}`}>{i.message}</p>)}
@@ -621,7 +622,7 @@ function SavedSettings({ saved }: { saved: NonNullable<SettingsCtl["saved"]> }) 
   return (
     <section aria-label="Saved settings" className="border-t border-line" data-testid="saved-settings">
       <div className="sticky top-0 z-10 flex h-9 items-center border-b border-line bg-surface/95 px-4 backdrop-blur">
-        <h3 className="font-mono text-[10.5px] font-medium tracking-[0.14em] text-muted uppercase">Saved settings</h3>
+        <h3 className="text-[12px] font-medium text-ink-2">Saved settings</h3>
       </div>
       <div className="px-4 py-3">
         <div className="flex items-center gap-1.5">
@@ -643,7 +644,7 @@ function SavedSettings({ saved }: { saved: NonNullable<SettingsCtl["saved"]> }) 
             ))}
           </ul>
         )}
-        <p className="mt-2 text-[11px] text-faint">Saved in this browser only. They never include your models.</p>
+        <p className="mt-2 text-[11px] text-muted">Saved in this browser only. They never include your models.</p>
       </div>
     </section>
   );

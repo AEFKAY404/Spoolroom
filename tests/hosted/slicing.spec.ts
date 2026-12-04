@@ -208,7 +208,7 @@ test("H5. slice, preview, experimental export (confirmed, exact bytes), re-slice
   const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-confirm").click()]);
   expect(dl.suggestedFilename()).toBe("cube20-binary.gcode");
   expect(createHash("sha256").update(readFileSync((await dl.path())!)).digest("hex")).toBe(shown!.sha256);
-  await page.getByTestId("back-to-prepare").click();
+  await page.getByRole("tab", { name: "Prepare" }).click();
   await openPrintSettings(page);
   await setInfill(page, 30);
   await expect(page.getByTestId("slice-outdated")).toBeVisible();

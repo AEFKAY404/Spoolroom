@@ -193,7 +193,7 @@ test.describe("G-code export", () => {
     expect(Math.max(w, d)).toBeGreaterThan(50);
 
     // Moving an object outdates the slice: the download is blocked, saying what to do.
-    await page.getByTestId("back-to-prepare").click();
+    await page.getByRole("tab", { name: "Prepare" }).click();
     await page.evaluate(() => {
       const s = (window as unknown as { __spoolroomPrepare: { getSnapshot(): { meshes: { id: string; transform: { position: number[] } }[] }; setTransforms(m: Map<string, unknown>): void } }).__spoolroomPrepare;
       const m = s.getSnapshot().meshes[0];

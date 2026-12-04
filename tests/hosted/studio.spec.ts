@@ -15,6 +15,7 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { type Browser, type Page, devices, expect, test } from "@playwright/test";
 import { type SupabaseClient, createClient } from "@supabase/supabase-js";
+import { showLayers } from "../e2e/helpers";
 
 const URL_ = process.env.HOSTED_SUPABASE_URL!;
 const KEY = process.env.HOSTED_SUPABASE_PUBLISHABLE_KEY!;
@@ -117,11 +118,12 @@ test("S2. Studio: navigation, genuine export, plate, printer, layers, colours, q
     await page.getByRole("radio", { name: mode }).first().click();
     await expect(page.getByRole("radio", { name: mode }).first()).toHaveAttribute("aria-checked", "true");
   }
+  await page.getByTestId("view-options").click();
   await page.getByRole("radio", { name: "Detailed" }).click();
   await page.getByRole("radio", { name: "Fast" }).click();
-  await page.getByRole("button", { name: "Travel moves" }).first().click();
-  await page.getByRole("radio", { name: "Only", exact: true }).click();
-  await page.getByTestId("layer-slider").first().fill("50");
+  await page.getByRole("switch", { name: "Travel moves" }).click();
+  await page.getByTestId("view-options").click();
+  await showLayers(page, 50, 50);
   await expect(page.getByTestId("layer-readout")).toContainText("50");
   await page.getByRole("button", { name: "Top view" }).first().click();
   await page.getByTestId("play-toggle").click();

@@ -379,8 +379,8 @@ test.describe("print settings reach the engine", () => {
     await page.getByTestId("slice-plate").click();
     await expect(page.getByTestId("slice-result")).toBeVisible({ timeout: 300_000 });
     await expect(page.getByTestId("studio")).toHaveAttribute("data-phase", "ready", { timeout: 90_000 });
-    // The capsule shows what was sliced, marked Sliced.
-    await expect(page.getByTestId("summary-sliced")).toBeVisible();
+    // The result strip takes the capsule's place.
+    await expect(page.getByTestId("result-strip")).toBeVisible();
     const shown = await page.evaluate(() => (window as unknown as W).__spoolroomStudio!.preview());
     await page.getByTestId("download-gcode").click();
     await expect(page.getByTestId("export-confirm")).toBeDisabled(); // the experimental acknowledgement is still required
@@ -421,6 +421,7 @@ test.describe("print settings reach the engine", () => {
     // Toolpaths are drawn from the real G-code (support present).
     await expect(page.getByTestId("studio")).toHaveAttribute("data-mode", "preview");
     // Back in Prepare a change makes the slice outdated; its download is blocked until sliced again.
+    await page.getByRole("tab", { name: "Prepare" }).click();
     await page.getByTestId("summary-strength").click();
     await expect(page.getByTestId("studio")).toHaveAttribute("data-mode", "prepare");
     await setNum(page, "set-infillDensity", "30");

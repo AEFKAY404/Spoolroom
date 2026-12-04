@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { PublicStudio } from "@/components/public/public-studio";
 
 export const metadata: Metadata = {
   title: { absolute: "Spoolroom — analyze G-code and slice STL in your browser" },
@@ -7,5 +6,6 @@ export const metadata: Metadata = {
 };
 
 export default function Home() {
-  return <PublicStudio tool="home" />;
+  // The workspace itself is mounted by the (public) layout, so it survives switching tools.
+  return null;
 }

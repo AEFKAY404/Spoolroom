@@ -6,7 +6,7 @@
  * filters run locally over the catalog index; nothing is sent anywhere.
  */
 import { createPortal } from "react-dom";
-import { AlertTriangle, Check, Clock, FlaskConical, Loader2, Search, Star, X } from "lucide-react";
+import { AlertTriangle, Check, Clock, Loader2, Search, SlidersHorizontal, Star, X } from "lucide-react";
 import { useMemo, useRef, useState, useEffect } from "react";
 import { cn } from "@/components/ui/cn";
 import type { CatalogEntry, CatalogIndex } from "@/lib/printers/registry/types";
@@ -42,6 +42,23 @@ export function filterEntries(entries: CatalogEntry[], f: { q: string; vendor: s
   });
 }
 
+/** One printer model (same name, plate and firmware) with its nozzle variants. */
+export interface PrinterGroup { key: string; vendor: string; name: string; volume: [number, number, number]; firmware: CatalogEntry["firmware"]; variants: CatalogEntry[] }
+
+export function groupEntries(entries: CatalogEntry[]): PrinterGroup[] {
+  const m = new Map<string, PrinterGroup>();
+  for (const e of entries) {
+    const key = `${e.vendor}|${e.displayName}|${e.volume.join("x")}|${e.firmware}`;
+    let g = m.get(key);
+    if (!g) m.set(key, (g = { key, vendor: e.vendor, name: e.displayName, volume: e.volume, firmware: e.firmware, variants: [] }));
+    g.variants.push(e);
+  }
+  for (const g of m.values()) g.variants.sort((a, b) => a.nozzle - b.nozzle);
+  return [...m.values()];
+}
+
+const firmwareLabel = (f: CatalogEntry["firmware"]) => (f === "klipper" ? "Klipper" : f === "other" ? "Other firmware" : "Marlin");
+
 export function PrinterSelector({ open, onClose, index, error, selected, recent, onChoose }: {
   open: boolean;
   onClose: () => void;
@@ -60,6 +77,8 @@ export function PrinterSelector({ open, onClose, index, error, selected, recent,
   const [firmware, setFirmware] = useState<keyof typeof FIRMWARE>("any");
   const [status, setStatus] = useState<Status>("available");
   const filtered = vendor !== null || popular || onlyRecent || nozzle !== "any" || size !== 0 || firmware !== "any";
+  const activeFilters = [popular, onlyRecent, nozzle !== "any", size !== 0, firmware !== "any", status !== "available"].filter(Boolean).length;
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const clearFilters = () => {
     setVendor(null);
     setPopular(false);
@@ -79,8 +98,19 @@ export function PrinterSelector({ open, onClose, index, error, selected, recent,
     for (const e of base) m.set(e.vendor, (m.get(e.vendor) ?? 0) + 1);
     return (index?.vendors ?? []).map((v) => ({ v, n: m.get(v) ?? 0 })).filter((x) => x.n > 0 || x.v === vendor);
   }, [base, index, vendor]);
-  const rows = useMemo(() => base.filter((e) => !vendor || e.vendor === vendor), [base, vendor]);
-  const recentRows = useMemo(() => (index && !q && !vendor && !onlyRecent ? recent.map((id) => index.entries.find((e) => e.id === id)).filter((e): e is CatalogEntry => !!e && e.status !== "unsupported") : []), [index, recent, q, vendor, onlyRecent]);
+  const rows = useMemo(() => groupEntries(base.filter((e) => !vendor || e.vendor === vendor)), [base, vendor]);
+  // Recently used models first (all their nozzles), most recent first.
+  const recentRows = useMemo(() => {
+    if (!index || q || vendor || onlyRecent) return [];
+    const ids = recent.filter((id) => index.entries.some((e) => e.id === id && e.status !== "unsupported"));
+    const all = groupEntries(index.entries.filter((e) => status === "all" || e.status !== "unsupported"));
+    const out: PrinterGroup[] = [];
+    for (const id of ids) {
+      const g = all.find((x) => x.variants.some((v) => v.id === id));
+      if (g && !out.includes(g)) out.push(g);
+    }
+    return out;
+  }, [index, recent, q, vendor, onlyRecent, status]);
 
   if (!open) return null;
   const choose = (e: CatalogEntry) => {
@@ -97,7 +127,7 @@ export function PrinterSelector({ open, onClose, index, error, selected, recent,
         <div className="flex items-center gap-3 border-b border-line px-4 py-3">
           <div className="min-w-0 flex-1">
             <h2 id="printer-selector-title" className="text-[15px] font-semibold">Choose your printer</h2>
-            <p className="truncate text-[11.5px] text-muted">{c ? `${c.experimentalVariants} printer + nozzle combinations from ${c.experimentalModels} models can slice here (experimental). Profiles from OrcaSlicer ${index!.upstream.tag}.` : "Loading the printer list…"}</p>
+            <p className="truncate text-[11.5px] text-muted">{c ? `${c.experimentalModels} models · ${c.experimentalVariants} printer + nozzle combinations can slice here. All are experimental. Profiles from OrcaSlicer ${index!.upstream.tag}.` : "Loading the printer list…"}</p>
           </div>
           <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-ink" aria-label="Close printer selector" data-testid="printer-selector-close"><X size={18} /></button>
         </div>
@@ -108,13 +138,22 @@ export function PrinterSelector({ open, onClose, index, error, selected, recent,
             <input ref={searchRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search printers, e.g. “K1 Max” or “Prusa MK4”" className="h-9 min-w-0 flex-1 bg-transparent text-[13px] outline-none ring-on-wrapper" aria-label="Search printers" data-testid="printer-search" />
             {q && <button type="button" onClick={() => setQ("")} className="text-muted" aria-label="Clear search"><X size={14} /></button>}
           </label>
-          <div className="flex gap-1.5 overflow-x-auto pb-0.5" role="group" aria-label="Printer filters">
-            <Chip on={popular} onClick={() => setPopular((x) => !x)} testid="filter-popular"><Star size={12} /> Popular</Chip>
-            <Chip on={onlyRecent} onClick={() => setOnlyRecent((x) => !x)} disabled={!recent.length} testid="filter-recent"><Clock size={12} /> Recent</Chip>
-            <select value={vendor ?? ""} onChange={(e) => setVendor(e.target.value || null)} className="h-7 shrink-0 rounded-full border border-line bg-surface px-2 text-[12px] sm:hidden" aria-label="Manufacturer" data-testid="filter-vendor-mobile">
+          <div className="flex items-center gap-1.5">
+            <select value={vendor ?? ""} onChange={(e) => setVendor(e.target.value || null)} className="h-7 min-w-0 shrink rounded-full border border-line bg-surface px-2 text-[12px] sm:hidden" aria-label="Manufacturer" data-testid="filter-vendor-mobile">
               <option value="">All manufacturers</option>
               {vendors.map((x) => <option key={x.v} value={x.v}>{x.v} ({x.n})</option>)}
             </select>
+            <button type="button" onClick={() => setFiltersOpen((x) => !x)} aria-expanded={filtersOpen} data-testid="printer-filters"
+              className={cn("inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-medium", activeFilters ? "border-ink-2 text-ink" : "border-line text-ink-2 hover:bg-surface-2")}>
+              <SlidersHorizontal size={12} aria-hidden /> Filters{activeFilters > 0 && <span className="num rounded-full bg-ink px-1.5 text-[10.5px] text-bg" data-testid="filter-count">{activeFilters}</span>}
+            </button>
+            {filtered && <button type="button" onClick={clearFilters} className="shrink-0 text-[12px] text-muted underline-offset-4 hover:text-ink hover:underline" data-testid="clear-filters">Clear</button>}
+            <span className="num ml-auto shrink-0 text-[11.5px] text-muted">{rows.length} {rows.length === 1 ? "model" : "models"}</span>
+          </div>
+          {filtersOpen && (
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Printer filters" data-testid="filter-panel">
+            <Chip on={popular} onClick={() => setPopular((x) => !x)} testid="filter-popular"><Star size={12} /> Popular</Chip>
+            <Chip on={onlyRecent} onClick={() => setOnlyRecent((x) => !x)} disabled={!recent.length} testid="filter-recent"><Clock size={12} /> Recent</Chip>
             <select value={nozzle} onChange={(e) => setNozzle(e.target.value)} className="h-7 shrink-0 rounded-full border border-line bg-surface px-2 text-[12px]" aria-label="Nozzle" data-testid="filter-nozzle">
               {NOZZLES.map((n) => <option key={n} value={n}>{n === "any" ? "Any nozzle" : `${n} mm nozzle`}</option>)}
             </select>
@@ -128,7 +167,8 @@ export function PrinterSelector({ open, onClose, index, error, selected, recent,
               <option value="available">Can slice</option>
               <option value="all">Include unsupported</option>
             </select>
-          </div>
+            </div>
+          )}
         </div>
 
         <div className="flex min-h-0 flex-1">
@@ -141,22 +181,21 @@ export function PrinterSelector({ open, onClose, index, error, selected, recent,
               : !index ? <p className="flex items-center gap-2 p-4 text-muted"><Loader2 size={14} className="animate-spin" /> Loading the printer list…</p>
               : <>
                 {recentRows.length > 0 && <>
-                  <h3 className="px-4 pt-3 pb-1 font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">Recently used</h3>
-                  {recentRows.map((e) => <Row key={`r-${e.id}`} e={e} selected={selected === e.id} onChoose={choose} />)}
-                  <h3 className="px-4 pt-3 pb-1 font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">{vendor ?? "All printers"}</h3>
+                  <h3 className="px-4 pt-3 pb-1 text-[12px] font-medium text-muted">Recently used</h3>
+                  {recentRows.map((g) => <GroupRow key={`r-${g.key}`} g={g} selected={selected} onChoose={choose} />)}
+                  <h3 className="px-4 pt-3 pb-1 text-[12px] font-medium text-muted">{vendor ?? "All printers"}</h3>
                 </>}
-                {rows.slice(0, MAX_ROWS).map((e) => <Row key={e.id} e={e} selected={selected === e.id} onChoose={choose} />)}
-                {rows.length > MAX_ROWS && <p className="px-4 py-3 text-muted">{rows.length - MAX_ROWS} more — search or filter to narrow the list.</p>}
+                {rows.slice(0, MAX_ROWS).map((g) => <GroupRow key={g.key} g={g} selected={selected} onChoose={choose} />)}
+                {rows.length > MAX_ROWS && <p className="px-4 py-3 text-muted">{rows.length - MAX_ROWS} more models — search or filter to narrow the list.</p>}
                 {rows.length === 0 && (
                   <div className="px-4 py-6 text-muted" data-testid="printer-none">
                     <p>No printer matches{filtered ? " these filters" : ""}. {status === "available" ? "Try “Include unsupported” to see printers that can't slice here yet, and why." : ""}</p>
-                    {filtered && <button type="button" onClick={clearFilters} className="mt-2 rounded-full border border-line px-3 py-1 text-[12px] text-ink hover:bg-surface" data-testid="clear-filters">Clear filters</button>}
                   </div>
                 )}
               </>}
           </div>
         </div>
-        <p className="border-t border-line px-4 py-2 text-[11px] text-faint">Experimental: every listed printer passed Spoolroom&apos;s automatic test slices and safety checks, but none has been test-printed. Your choice is remembered in this browser only.</p>
+        <p className="border-t border-line px-4 py-2 text-[11px] text-muted">Every listed printer passed Spoolroom&apos;s automatic test slices and safety checks, but none has been test-printed. Your choice is remembered in this browser only.</p>
       </div>
     </div>,
     document.body,
@@ -179,23 +218,37 @@ function VendorButton({ on, onClick, n, children }: { on: boolean; onClick: () =
   );
 }
 
-function Row({ e, selected, onChoose }: { e: CatalogEntry; selected: boolean; onChoose: (e: CatalogEntry) => void }) {
-  const off = e.status === "unsupported";
+function GroupRow({ g, selected, onChoose }: { g: PrinterGroup; selected: string | null; onChoose: (e: CatalogEntry) => void }) {
+  const on = g.variants.some((v) => v.id === selected);
+  const ok = g.variants.filter((v) => v.status !== "unsupported");
+  const off = ok.length === 0;
+  const single = g.variants.length === 1;
+  const v0 = ok[0] ?? g.variants[0];
   return (
-    <button type="button" onClick={() => onChoose(e)} disabled={off} aria-current={selected ? "true" : undefined} data-testid="printer-row" data-printer={e.id} data-status={e.status}
-      className={cn("flex w-full items-start gap-3 border-b border-line/60 px-4 py-2.5 text-left", off ? "cursor-not-allowed" : "hover:bg-surface-2", selected && "bg-surface-2")}>
+    <div data-testid="printer-row" data-group-status={off ? "unsupported" : "experimental"} className={cn("flex items-start gap-3 border-b border-line/60 px-4 py-2.5", on && "bg-surface-2")}>
       <div className="min-w-0 flex-1">
         <p className={cn("flex items-center gap-1.5 font-medium", off && "text-muted")}>
-          <span className="truncate">{e.displayName}</span>
-          {selected && <Check size={13} className="shrink-0 text-accent" aria-label="Selected" />}
+          <span className="truncate">{g.name}</span>
+          {on && <Check size={13} className="shrink-0 text-accent" aria-label="Selected" />}
         </p>
-        <p className="num mt-0.5 text-[11.5px] text-muted">{e.vendor} · {e.nozzle} mm nozzle · {e.volume[0]} × {e.volume[1]} × {e.volume[2]} mm · {e.firmware === "klipper" ? "Klipper" : e.firmware === "other" ? "Other firmware" : "Marlin"}</p>
-        {off ? <p className="mt-0.5 text-[11.5px] text-faint">{e.reasons[0] ?? "Not supported."}</p>
-          : <p className="mt-0.5 text-[11.5px] text-faint">{e.materials.join(" · ")}</p>}
+        <p className="mt-0.5 text-[11.5px] text-muted">{g.vendor} · <span className="num">{g.volume[0]} × {g.volume[1]} × {g.volume[2]} mm</span> · {firmwareLabel(g.firmware)}</p>
+        {off ? <p className="mt-0.5 text-[11.5px] text-muted">{v0.reasons[0] ?? "Not supported."}</p>
+          : <p className="mt-0.5 text-[11.5px] text-muted">{v0.materials.join(" · ")}</p>}
       </div>
-      {off
-        ? <span className="shrink-0 rounded-full border border-line px-2 py-0.5 text-[10.5px] text-muted">Unsupported</span>
-        : <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-warn/50 px-2 py-0.5 text-[10.5px] font-medium text-warn"><FlaskConical size={10} /> Experimental</span>}
-    </button>
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-1 pt-0.5" role="group" aria-label={`${g.name} nozzles`}>
+        {g.variants.map((v) => {
+          const bad = v.status === "unsupported";
+          const cur = v.id === selected;
+          return (
+            <button key={v.id} type="button" onClick={() => onChoose(v)} disabled={bad} data-printer={v.id} data-status={v.status} aria-current={cur ? "true" : undefined}
+              aria-label={`${g.name}, ${v.nozzle} mm nozzle${bad ? " (unsupported)" : ""}`} title={bad ? (v.reasons[0] ?? "Not supported.") : `${v.nozzle} mm nozzle`}
+              className={cn("num h-7 rounded-md border px-2 text-[12px] font-medium", bad ? "cursor-not-allowed border-line text-faint line-through" : cur ? "border-accent bg-accent/10 text-ink" : "border-line text-ink-2 hover:border-line-strong hover:bg-surface-2")}>
+              {single && !bad ? `${v.nozzle} mm · Choose` : `${v.nozzle}`}
+            </button>
+          );
+        })}
+        {off && <span className="ml-1 rounded-full border border-line px-2 py-0.5 text-[10.5px] text-muted">Unsupported</span>}
+      </div>
+    </div>
   );
 }

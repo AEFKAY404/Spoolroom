@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { type Page, type Request, devices, expect, test } from "@playwright/test";
 import pg from "pg";
-import { openPrintSettings } from "./helpers";
+import { openPrintSettings, showLayers } from "./helpers";
 
 const ENGINE = existsSync(join(process.cwd(), "public/engines/orcawasm/2.4.2-patch29/slicer-mt.wasm"));
 const env = Object.fromEntries(
@@ -97,8 +97,7 @@ test.describe("public Studio, anonymous", () => {
     await expect(page.getByTestId("inspector-weight")).toHaveText(/^\d+(\.\d+)? g \(at /);
     await expect(studio(page)).toContainText("PrusaSlicer");
     // Layers and colouring.
-    await page.getByRole("radio", { name: "Up to" }).click();
-    await page.getByTestId("layer-slider").fill("40");
+    await showLayers(page, null, 40);
     await expect(page.getByTestId("layer-readout")).toHaveText(/Layer 40 \/ 208/);
     expect((await diag(page)).visibleSegments).toBeLessThan((await diag(page)).extrudeSegments);
     await page.getByRole("radio", { name: "Speed" }).first().click();
@@ -193,8 +192,11 @@ test.describe("public Studio, anonymous", () => {
     await expect(sel).toBeVisible();
     await expect(sel.getByTestId("printer-row").first()).toBeVisible({ timeout: 30_000 });
     // Only experimental printers by default; unsupported ones appear with their reason on request.
-    expect(await sel.locator('[data-testid="printer-row"][data-status="unsupported"]').count()).toBe(0);
+    expect(await sel.locator('[data-printer][data-status="unsupported"]').count()).toBe(0);
+    // Filters sit behind one control that counts the active ones.
+    await sel.getByTestId("printer-filters").click();
     await sel.getByTestId("filter-status").selectOption("all");
+    await expect(sel.getByTestId("filter-count")).toHaveText("1");
     await sel.getByTestId("printer-search").fill("Bambu Lab X1 Carbon");
     await expect(sel.locator('[data-status="unsupported"]').first()).toBeVisible();
     await expect(sel.locator('[data-status="unsupported"]').first()).toBeDisabled();
@@ -202,6 +204,7 @@ test.describe("public Studio, anonymous", () => {
     await sel.getByTestId("printer-search").fill("Creality K1");
     await sel.getByTestId("filter-firmware").selectOption("klipper");
     await sel.getByTestId("filter-nozzle").selectOption("0.4");
+    await expect(sel.getByTestId("filter-count")).toHaveText("2");
     await sel.locator('[data-printer="creality-k1-0.4-nozzle"]').click();
     await expect(sel).toHaveCount(0);
     await expect(page.getByTestId("machine-button")).toContainText("Creality K1");
@@ -314,18 +317,60 @@ test.describe("public Studio, anonymous", () => {
     }
   });
 
-  test("23: switching between the tools keeps each one working", async ({ page }) => {
+  test("23, v1.4.2: one workspace — switching tools keeps both; grouped printer + nozzle; slice; layer rail; exact download", async ({ page }) => {
+    test.setTimeout(600_000);
+    const net = watch(page);
     await page.goto("/");
     await page.getByTestId("tool-slice").click();
     await expect(page).toHaveURL(/\/slice$/);
-    await expect(page.getByTestId("prepare-empty")).toBeVisible();
     await importStl(page);
+    await expect(page.getByTestId("plate-count")).toHaveText("· 1");
     await page.getByTestId("tool-analyze").click();
     await expect(page).toHaveURL(/\/analyze$/);
     await openGcode(page);
+    await expect(page.getByTestId("inspector-layers")).toHaveText("208");
+    // Back in Slice STL the plate is still there, and the analyzer keeps its file in turn.
     await page.getByTestId("tool-slice").click();
-    await expect(page.getByTestId("prepare-empty")).toBeVisible(); // a fresh plate
+    await expect(page.getByTestId("object-list")).toContainText("openscad-bracket-binary");
+    await page.getByTestId("tool-analyze").click();
+    await expect(page.getByTestId("inspector-layers")).toHaveText("208");
     expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
+    if (!ENGINE) return;
+
+    await page.getByTestId("tool-slice").click();
+    // The grouped selector: one row per model, a chip per nozzle.
+    await page.getByTestId("machine-button").click();
+    await page.getByTestId("browse-printers").click();
+    const sel = page.getByTestId("printer-selector");
+    await sel.getByTestId("printer-search").fill("Creality K1");
+    const k1 = sel.getByTestId("printer-row").filter({ has: page.locator('[data-printer="creality-k1-0.4-nozzle"]') });
+    await expect(k1.locator("[data-printer]")).not.toHaveCount(1);
+    await k1.locator('[data-printer="creality-k1-0.4-nozzle"]').click();
+    await expect(page.getByTestId("machine-button")).toContainText("Creality K1");
+    await page.getByTestId("slice-plate").click();
+    await expect(page.getByTestId("result-strip")).toBeVisible({ timeout: 300_000 });
+    await expect(studio(page)).toHaveAttribute("data-phase", "ready", { timeout: 90_000 });
+    await expect(page.getByTestId("result-checks-status")).not.toBeEmpty();
+    await expect(page.getByTestId("legend-card").getByRole("radio", { name: "Features" })).toHaveAttribute("aria-checked", "true");
+    // The layer rail: precise choice, then keyboard stepping.
+    await showLayers(page, null, 10);
+    await expect(page.getByTestId("layer-readout")).toHaveText(/^Layer 10 \/ \d+ · Z \d+\.\d\d mm$/);
+    await page.getByTestId("layer-hi").press("ArrowDown");
+    await expect(page.getByTestId("layer-readout")).toHaveText(/^Layer 9 \//);
+    await page.getByTestId("layer-hi").press("End");
+    await expect(page.getByTestId("layer-readout")).toHaveText(/ layers$/);
+    // Switching away and back keeps the generated G-code and Preview.
+    await page.getByTestId("tool-analyze").click();
+    await page.getByTestId("tool-slice").click();
+    await expect(page.getByTestId("result-strip")).toBeVisible();
+    const shown = await page.evaluate(() => (window as unknown as W).__spoolroomStudio!.preview());
+    await page.getByTestId("download-gcode").click();
+    await expect(page.getByTestId("export-validation")).toHaveText("Not physically validated on the Creality K1 with PLA");
+    await page.getByTestId("export-ack").check();
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-confirm").click()]);
+    expect(createHash("sha256").update(readFileSync((await dl.path())!)).digest("hex")).toBe(shown!.sha256);
+    expect(net.supabase()).toEqual([]);
+    expect(net.bodies()).toEqual([]);
   });
 
   test("24: signing in leads to the household workspace; the tools then link to it", async ({ page }) => {

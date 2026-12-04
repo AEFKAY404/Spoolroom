@@ -79,3 +79,13 @@ export async function openPrintSettings(page: Page, view: "recommended" | "custo
     await expect(panel).toHaveAttribute("data-view", view);
   }
 }
+
+/** Desktop layer rail: choose the layers shown by number (null leaves that end as it is). */
+export async function showLayers(page: Page, from: number | null, to: number | null) {
+  if (!(await page.getByTestId("layer-precise").isVisible())) await page.getByTestId("layer-readout").click();
+  for (const [id, v] of [["layer-from", from], ["layer-to", to]] as const) {
+    if (v === null) continue;
+    await page.getByTestId(id).fill(String(v));
+    await page.getByTestId(id).press("Enter");
+  }
+}

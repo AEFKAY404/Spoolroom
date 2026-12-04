@@ -17,6 +17,10 @@ export interface EmptyCopy {
   text: string;
   /** Button label; without one the empty state has no button. */
   action?: string;
+  /** Second button (home): choose 3D models, handed to the slicer. */
+  modelAction?: string;
+  /** Hint under the buttons. */
+  drop?: string;
 }
 
 export interface StudioCapabilities {
@@ -52,8 +56,8 @@ export function guestStudio(tool: "home" | "analyze" | "slice"): StudioCapabilit
     household: false, modes: ["preview"], embedded: true, privacyNote: PRIVACY_NOTE,
     empty: {
       preview: tool === "home"
-        ? { eyebrow: "Spoolroom", title: "From file to print.", text: "Analyze G-code or slice STL, right in your browser.", action: "Open G-code" }
-        : { eyebrow: "Analyze G-code", title: "Open a G-code file", text: "Toolpaths, layers, time and filament, right in your browser.", action: "Open G-code" },
+        ? { eyebrow: "Spoolroom", title: "From file to print.", text: "Check a G-code file before you print it, or slice a 3D model for your printer — right in your browser.", action: "Open G-code", modelAction: "Slice a 3D model", drop: "Drop G-code, STL, OBJ or 3MF anywhere" }
+        : { eyebrow: "Analyze G-code", title: "Open a G-code file", text: "Toolpaths, layers, time and filament, right in your browser.", action: "Open G-code", drop: "or drop a .gcode file anywhere" },
     },
   };
 }

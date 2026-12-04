@@ -4,8 +4,8 @@ import { FailureDetails } from "./failure-details";
 import { useWakeLock } from "@/lib/use-wake-lock";
 import { WORKSPACE_MODES } from "@/studio/scene/workspace";
 import {
-  ArrowLeft, Box, Lock, ChevronUp, ClipboardCheck, FolderOpen, Grid3x3, Layers, Maximize2, Minimize2, Move, PanelRightClose,
-  PanelRightOpen, Printer, Rotate3d, Route, Scan, SquareDashed, ZoomIn,
+  ArrowLeft, Box, Lock, ChevronRight, ChevronUp, ClipboardCheck, FolderOpen, Maximize2, Minimize2, PanelRightClose,
+  PanelRightOpen, Printer, Route, Scan,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,6 +15,7 @@ import { ensureContrast } from "@/lib/color";
 import { MAX_LOCAL_ANALYSIS_BYTES } from "@/lib/env";
 import { formatRemaining } from "@/lib/eta";
 import { isGcodeFilename } from "@/lib/gcode";
+import { ACCEPTED_EXTENSIONS } from "@/lib/mesh/import";
 import { type PrinterProfile, SOVOL_SV06, checkBounds } from "@/lib/printers/profile";
 import { ALL_FEATURES_MASK, maskWith } from "@/lib/toolpath/features";
 import { PlaybackIndex, layerAtSeq, layerAtTime } from "@/lib/toolpath/playback";
@@ -35,7 +36,8 @@ import { PrinterSelector } from "../slicing/printer-selector";
 import type { QualityPresetId } from "@/lib/slicing/settings/presets";
 import type { PrintSettings } from "@/lib/slicing/settings/schema";
 import { Legend, LayerDetails, MaterialBreakdown, Performance, PickCard, PrintInfo, Section, type StudioSpool, Warnings } from "./inspector";
-import { LayerControls, type LayerMode, PlaybackControls, type PlayMode } from "./timeline";
+import { ViewControls } from "./view-controls";
+import { LayerControls, type LayerMode, LayerRail, PlaybackBar, PlaybackControls, type PlaybackProps, type PlayMode, modeFor } from "./timeline";
 
 export type { StudioSpool };
 
@@ -77,9 +79,10 @@ const subscribeRoomy = (cb: () => void) => {
 const useRoomy = () => useSyncExternalStore(subscribeRoomy, () => matchMedia(ROOMY).matches, () => true);
 
 const ordinal = (n: number) => (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
+const isModelFilename = (n: string) => ACCEPTED_EXTENSIONS.some((x) => n.toLowerCase().endsWith(x));
 const isDark = () => typeof document !== "undefined" && document.documentElement.dataset.theme === "dark";
 
-export function StudioShell({ printers, spools, defaultSpoolId, job, from, budgetOverride, diag = false, renderOff = false, initialMode = "preview", initialSlice = null, caps = HOUSEHOLD_STUDIO, onBusyChange }: {
+export function StudioShell({ printers, spools, defaultSpoolId, job, from, budgetOverride, diag = false, renderOff = false, initialMode = "preview", initialSlice = null, caps = HOUSEHOLD_STUDIO, onBusyChange, active = true, onPlateCount, incomingModels = null, onIncomingTaken, onModelFiles }: {
   printers: PrinterProfile[];
   spools: StudioSpool[];
   defaultSpoolId: string | null;
@@ -98,12 +101,22 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   caps?: StudioCapabilities;
   /** Whether the workspace holds a file or models (so leaving would close them). */
   onBusyChange?: (busy: boolean) => void;
+  /** This workspace is the one on screen. A hidden one keeps all its state and stops rendering. */
+  active?: boolean;
+  /** Objects on the plate (the public Slice STL tab shows the count). */
+  onPlateCount?: (n: number) => void;
+  /** Models handed over from the other tool (dropped or chosen in Analyze G-code). */
+  incomingModels?: File[] | null;
+  onIncomingTaken?: () => void;
+  /** Analyze G-code: a 3D model was dropped or chosen, to be opened in Slice STL. */
+  onModelFiles?: (files: File[]) => void;
 }) {
   const router = useRouter();
   const wide = useWide();
   const rootRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const modelInput = useRef<HTMLInputElement>(null);
   const engineRef = useRef<StudioEngine | null>(null);
   const index = useRef(new PlaybackIndex());
   const budgetRef = useRef<DeviceBudget | null>(null);
@@ -126,7 +139,8 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   const [quality, setQuality] = useState<Quality>("fast");
   const [mask, setMask] = useState(ALL_FEATURES_MASK);
   const [toggles, setToggles] = useState({ grid: true, volume: true, travel: false, bounds: false, ortho: false });
-  const [tool, setTool] = useState<NavTool>("orbit");
+  // Orbit, pan and zoom are on the pointer (drag, right-drag, wheel); there are no tool buttons.
+  const tool: NavTool = "orbit";
   const [pick, setPick] = useState<PickInfo | null>(null);
   const roomy = useRoomy();
   const [inspectorPref, setInspector] = useState<boolean | null>(null);
@@ -159,9 +173,36 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   };
   const printer = (caps.printerCatalog ? catalog.plate : null) ?? printers.find((p) => p.id === printerId) ?? printers[0] ?? SOVOL_SV06;
   const spool = spools.find((s) => s.id === spoolId) ?? null;
-  const prep = usePrepare({ engine: eng, active: mode === "prepare", printer, budget, color: spool?.colorHex ?? null, wide, dark, empty: caps.empty?.prepare, privacyNote: caps.privacyNote });
+  const prep = usePrepare({ engine: eng, active: mode === "prepare" && active, printer, budget, color: spool?.colorHex ?? null, wide, dark, empty: caps.empty?.prepare, privacyNote: caps.privacyNote });
   const busy = !!file || prep.snap.meshes.length > 0;
   useEffect(() => onBusyChange?.(busy), [busy, onBusyChange]);
+  useEffect(() => onPlateCount?.(prep.snap.meshes.length), [prep.snap.meshes.length, onPlateCount]);
+  // A hidden workspace keeps its scene, plate and G-code but draws nothing.
+  useEffect(() => eng?.setRenderingEnabled(active && !renderOff), [eng, active, renderOff]);
+  // Models handed over from Analyze G-code: opened in Prepare once this workspace is on screen.
+  useEffect(() => {
+    if (!incomingModels?.length || !active || !prep.store || !budget) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a hand-over from the other tool, consumed once
+    setMode("prepare");
+    prep.importFiles(incomingModels);
+    onIncomingTaken?.();
+  }, [incomingModels, active, prep, budget, onIncomingTaken]);
+  // Test and diagnostics hooks: always the workspace on screen.
+  useEffect(() => {
+    if (!active || !eng) return;
+    const w = window as unknown as { __spoolroomStudio?: unknown; __spoolroomPrepare?: unknown };
+    const studio = { engine: eng, index: index.current, metrics: () => metricsRef.current?.() ?? null, preview: () => previewRef.current };
+    w.__spoolroomStudio = studio;
+    if (prep.store) w.__spoolroomPrepare = prep.store;
+    return () => {
+      if (w.__spoolroomStudio === studio) delete w.__spoolroomStudio;
+      if (prep.store && w.__spoolroomPrepare === prep.store) delete w.__spoolroomPrepare;
+    };
+  }, [active, eng, prep.store]);
+  const activeRef = useRef(active);
+  useEffect(() => {
+    activeRef.current = active;
+  }, [active]);
   const prepare = mode === "prepare";
   // Leaving Studio drops the in-memory workspace: ask first when it has unsaved models.
   useEffect(() => {
@@ -218,10 +259,9 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
       setDark(isDark());
     });
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    const w = window as unknown as { __spoolroomStudio?: unknown };
-    w.__spoolroomStudio = { engine, index: index.current, metrics: () => metricsRef.current?.() ?? null, preview: () => previewRef.current };
-    // Only re-render when a shown number actually changed (idle Studio stays idle).
+    // Only re-render when a shown number actually changed (idle Studio stays idle; a hidden one skips it).
     const statsTimer = setInterval(() => {
+      if (!activeRef.current) return;
       const next = engine.stats();
       setStats((prev) => (prev && JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
     }, 1000);
@@ -232,7 +272,6 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
       canvas.remove();
       engineRef.current = null;
       setEng(null);
-      delete w.__spoolroomStudio;
     };
   }, [budgetOverride, renderOff]);
 
@@ -271,6 +310,7 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   // Diagnostics: Alt+Shift+D (e.code, so it works with any keyboard layout and on macOS Option).
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
+      if (!activeRef.current) return;
       if (e.altKey && e.shiftKey && e.code === "KeyD") {
         e.preventDefault();
         setDiagOpen((o) => !o);
@@ -339,7 +379,8 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   const last = Math.max(0, layers.length - 1);
   const [layerMin, layerMax] = layerMode === "all" ? [0, 1e9] : layerMode === "upto" ? [0, sel] : layerMode === "single" ? [sel, sel] : range;
   const view: Partial<ViewState> = useMemo(() => ({
-    colorMode, materialColor: spool?.colorHex ?? "#ff4f12", featureMask: mask, layerMin, layerMax,
+    // Guests have no spool: a neutral filament colour, never the interface's accent.
+    colorMode, materialColor: spool?.colorHex ?? "#cfc6b4", featureMask: mask, layerMin, layerMax,
     showTravel: toggles.travel, showGrid: toggles.grid, showVolume: toggles.volume, showBounds: toggles.bounds,
     quality, dimBelow: layerMode === "upto" || layerMode === "range", ortho: toggles.ortho,
   }), [colorMode, spool?.colorHex, mask, layerMin, layerMax, toggles, quality, layerMode]);
@@ -491,14 +532,16 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
 
   // Print configuration + local slicing (Prepare). Generated G-code opens in Preview, from memory.
   const slicing = useSlicing({
-    store: prep.store, snap: prep.snap, printer, spool, spools, setSpoolId, budget, active: prepare, initialSlice,
-    catalog: catalog.selection, wide,
+    store: prep.store, snap: prep.snap, printer, spool, spools, setSpoolId, budget, active: prepare && active, initialSlice,
+    catalog: catalog.selection, wide, onAddModel: prep.openImport,
     machine: caps.printerCatalog
       ? { catalog: { index: catalog.index, recent: catalog.prefs.recent, siblings: catalog.siblings, currentId: catalog.currentId, choose: catalog.choose, snapshot: catalog.snapshot, restore: catalog.restore, openIndex: catalog.openIndex, openSelector } }
       : { household: { printers, id: printerId, choose: setPrinterId } },
     previewFile: file, previewAnalysis: tp.result?.analysis ?? null, previewSummary: tp.result?.summary ?? null,
     onGenerated: (f) => {
       openFile(f);
+      // A new slice opens coloured by feature: walls, infill, supports and adhesion at a glance.
+      setColorMode("feature");
       setMode("preview");
     },
     onBackToPrepare: () => setMode("prepare"),
@@ -549,9 +592,38 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   const iconBtn = (active = false) =>
     cn("flex size-9 items-center justify-center rounded-lg text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent", active && "bg-ink text-bg hover:bg-ink hover:text-bg");
 
+  // An empty public plate has nothing to inspect: the viewport's import prompt is the only thing shown.
+  const showInspector = caps.household || (prepare ? prep.snap.meshes.length > 0 : !!file);
   const inspectorBody = (
     <>
       {slicing.resultPanel}
+      {layers.length > 0 && (
+        <Section title="Current layer">
+          <LayerDetails layer={activeLayer} total={summary?.layers ?? layers.filter((l) => l.kind === "layer").length} />
+        </Section>
+      )}
+      {summary && (
+        <Section title="Material by feature">
+          <MaterialBreakdown summary={summary} spool={spool} />
+        </Section>
+      )}
+      {summary && !wide && (
+        <Section title={colorMode === "feature" ? "Features" : colorMode === "material" ? "Visible features" : "Legend"}>
+          <Legend mode={colorMode} summary={summary} mask={mask} analysis={analysis} onToggle={(id) => setMask((m) => maskWith(m, id, ((m >> id) & 1) === 0))} />
+          {colorMode === "material" && spool && ensureContrast(spool.colorHex, THEMES[dark ? "dark" : "light"].background).adjusted && (
+            <p className="mt-2 text-[11.5px] text-muted">{spool.name} is drawn slightly {dark ? "lighter" : "darker"} than its real colour so it stands out against the canvas.</p>
+          )}
+        </Section>
+      )}
+      {(summary || issues.length > 0) && (
+        <Section title="Warnings">
+          <Warnings issues={issues} summary={summary} analysis={analysis} />
+        </Section>
+      )}
+      {/* A generated slice's time, filament and layers are in the toolbar's result strip. */}
+      {!(wide && slicing.showingGenerated) && <Section title="Print">
+        <PrintInfo analysis={analysis} summary={summary} spool={spool} printer={printer} />
+      </Section>}
       {job && (
         <Section title="Print record">
           <p className="text-[13px]"><span className="font-medium">{job.name}</span></p>
@@ -560,34 +632,10 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
           {match === "different" && <p className="mt-1.5 text-[12.5px] font-medium text-warn" data-testid="history-match">This isn&apos;t the file recorded for this print — it may be a different version or settings. The print record is unchanged.</p>}
         </Section>
       )}
-      <Section title="Print">
-        <PrintInfo analysis={analysis} summary={summary} spool={spool} printer={printer} />
-      </Section>
-      {summary && (
-        <Section title="Material by feature">
-          <MaterialBreakdown summary={summary} spool={spool} />
-        </Section>
-      )}
-      {summary && (
-        <Section title={colorMode === "feature" ? "Features" : colorMode === "material" ? "Visible features" : "Legend"}>
-          <Legend mode={colorMode} summary={summary} mask={mask} analysis={analysis} onToggle={(id) => setMask((m) => maskWith(m, id, ((m >> id) & 1) === 0))} />
-          {colorMode === "material" && spool && ensureContrast(spool.colorHex, THEMES[dark ? "dark" : "light"].background).adjusted && (
-            <p className="mt-2 text-[11.5px] text-muted">{spool.name} is drawn slightly {dark ? "lighter" : "darker"} than its real colour so it stands out against the canvas.</p>
-          )}
-        </Section>
-      )}
-      {layers.length > 0 && (
-        <Section title="Active layer">
-          <LayerDetails layer={activeLayer} total={summary?.layers ?? layers.filter((l) => l.kind === "layer").length} />
-        </Section>
-      )}
-      {(summary || issues.length > 0) && (
-        <Section title="Checks">
-          <Warnings issues={issues} summary={summary} analysis={analysis} />
-        </Section>
-      )}
       {stats && budget && file && (
-        <Section title="Performance">
+        <details className="border-b border-line px-4 py-3 text-[12.5px]" data-testid="preview-details">
+          <summary className="cursor-pointer text-ink-2">Details <span className="text-muted">· performance</span></summary>
+          <div className="mt-2">
           <Performance stats={stats} basis={budget.basis} firstMs={tp.firstGeometryMs} parseMs={tp.result?.ms ?? null} summary={summary} />
           <label className="mt-2 flex items-center justify-between gap-3 text-[12.5px]">
             <span className="text-muted">Preview detail</span>
@@ -597,31 +645,44 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
               <option value="higher">Higher — more layers, more memory</option>
             </select>
           </label>
-        </Section>
+          </div>
+        </details>
       )}
     </>
   );
 
+  const playbackProps: PlaybackProps = {
+    mode: play.mode, playing: play.playing, value: playUi, max: playMax, speed: play.speed,
+    speeds: play.mode === "time" ? TIME_SPEEDS : SEQ_SPEEDS, timeScale, layer: playLayer, nozzle: play.mode === "off" ? null : playNozzle,
+    canTime: !!summary, disabled: !summary,
+    onMode: setPlayMode,
+    onToggle: () => {
+      if (play.mode === "off") setPlayMode("seq");
+      if (playVal.current >= playMax) seek(0);
+      setPlay((p) => ({ ...p, mode: p.mode === "off" ? "seq" : p.mode, playing: !p.playing }));
+    },
+    onRestart: () => seek(0),
+    onStep: stepLayer,
+    onSeek: seek,
+    onSpeed: (s) => setPlay((p) => ({ ...p, speed: s })),
+  };
+  // Phones and tablets keep the full controls in the bottom sheet.
   const timeline = (compact: boolean) => (
     <div className={cn("grid gap-4", compact ? "grid-cols-1" : "grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]")}>
       <LayerControls layers={layers} mode={layerMode} sel={sel} range={range} onMode={onLayerMode} onSel={setSel} onRange={setRange} compact={compact} />
-      <PlaybackControls
-        mode={play.mode} playing={play.playing} value={playUi} max={playMax} speed={play.speed}
-        speeds={play.mode === "time" ? TIME_SPEEDS : SEQ_SPEEDS} timeScale={timeScale} layer={playLayer} nozzle={play.mode === "off" ? null : playNozzle}
-        canTime={!!summary} disabled={!summary}
-        onMode={setPlayMode}
-        onToggle={() => {
-          if (play.mode === "off") setPlayMode("seq");
-          if (playVal.current >= playMax) seek(0);
-          setPlay((p) => ({ ...p, mode: p.mode === "off" ? "seq" : p.mode, playing: !p.playing }));
-        }}
-        onRestart={() => seek(0)}
-        onStep={stepLayer}
-        onSeek={seek}
-        onSpeed={(s) => setPlay((p) => ({ ...p, speed: s }))}
-      />
+      <PlaybackControls {...playbackProps} />
     </div>
   );
+  // Desktop: the rail's two thumbs decide the mode (all / up to / one layer / range).
+  const onThumbs = (lo: number, hi: number) => {
+    if (play.mode !== "off") setPlayMode("off");
+    const m = modeFor(lo, hi, last);
+    setLayerMode(m.mode);
+    setSel(m.sel);
+    setRange(m.range);
+  };
+  // Elapsed time is shown only when the per-layer times are calibrated to the file's own total.
+  const elapsedAt = analysis?.durationS && summary?.timeS ? (i: number) => (layers[i]?.t1 ?? 0) * timeScale : null;
 
   return (
     <div ref={rootRef} className={cn("flex flex-col overflow-hidden overscroll-none bg-bg text-ink", caps.embedded ? "relative h-full" : "fixed inset-0")} data-testid="studio" data-phase={tp.phase} data-mode={mode} data-context={caps.household ? "household" : "guest"}>
@@ -640,7 +701,19 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
         <div className="mx-1 hidden h-5 w-px bg-line sm:block" />
         </>}
         {caps.modes.length > 1 && <div className="flex items-center gap-0.5 rounded-lg border border-line bg-sunken p-0.5" role="tablist" aria-label="Studio mode">
-          {WORKSPACE_MODES.filter((m) => caps.household || caps.modes.includes(m.id as "prepare" | "preview")).map((m) => m.available
+          {caps.printerCatalog ? (["prepare", "preview"] as const).map((id, i) => {
+            const ready = id === "prepare" || !!slicing.generated;
+            return (
+              <span key={id} className="flex items-center">
+                {i > 0 && <ChevronRight size={13} className="mx-0.5 text-faint" aria-hidden />}
+                <button type="button" role="tab" aria-selected={mode === id} aria-label={id === "prepare" ? "Prepare" : "Preview"} disabled={!ready} onClick={() => setMode(id)}
+                  title={ready ? undefined : "Slice the plate to preview its G-code"}
+                  className={cn("flex items-center gap-1.5 rounded-md px-2 py-1 text-[12px] font-medium sm:px-2.5 disabled:cursor-not-allowed disabled:text-faint", mode === id ? "bg-surface shadow-sm" : "text-muted hover:text-ink")}>
+                  <span className="num text-[11px] text-muted">{i + 1}</span>{id === "prepare" ? "Prepare" : "Preview"}
+                </button>
+              </span>
+            );
+          }) : WORKSPACE_MODES.filter((m) => caps.household || caps.modes.includes(m.id as "prepare" | "preview")).map((m) => m.available
             ? <button key={m.id} type="button" role="tab" aria-selected={mode === m.id} title={m.note} onClick={() => setMode(m.id as "prepare" | "preview")}
                 className={cn("rounded-md px-2 py-1 text-[12px] font-medium sm:px-2.5", mode === m.id ? "bg-surface shadow-sm" : "text-muted hover:text-ink")}>{m.label}</button>
             : <span key={m.id} role="tab" aria-selected="false" aria-disabled="true" title={m.note} className="hidden cursor-not-allowed rounded-md px-2.5 py-1 text-[12px] text-faint min-[1440px]:inline">{m.label}</span>)}
@@ -649,7 +722,7 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
         <p className={cn("min-w-0 truncate px-1 font-mono text-[12px] text-muted", showCapsule ? "hidden shrink min-[1560px]:block min-[1560px]:max-w-[14rem]" : "flex-1")} title={prepare ? undefined : file?.name}>{prepare ? (prep.snap.meshes.length ? `Plate · ${prep.snap.meshes.length} object${prep.snap.meshes.length === 1 ? "" : "s"}` : "New plate") : file ? file.name : caps.household ? "Studio" : ""}</p>
         {/* A size container: the capsule's labels give way to the room it actually has (household
             toolbars carry more items than the public one). */}
-        {showCapsule && <div className="@container flex min-w-0 flex-1 justify-center">{slicing.configControl(!prepare)}</div>}
+        {showCapsule && <div className="@container flex min-w-0 flex-1 justify-center">{prepare ? slicing.configControl(false) : slicing.resultStrip}</div>}
         {(!wide || !showCapsule) && (caps.printerCatalog
           ? <button type="button" onClick={openSelector} className="flex h-8 max-w-52 min-w-0 items-center gap-1.5 rounded-lg border border-line bg-surface px-2 text-[12.5px] hover:bg-surface-2" aria-label={`Printer: ${printer.name}. Change printer`} data-testid="printer-button">
               <Printer size={14} className="shrink-0 text-muted" aria-hidden /><span className="hidden truncate sm:inline">{printer.name}</span><span className="num hidden shrink-0 text-muted lg:inline">· {printer.nozzleMm}</span>
@@ -661,14 +734,9 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
         {caps.printerCatalog && <PrinterSelector open={selectorOpen} onClose={() => setSelectorOpen(false)} index={catalog.index} error={catalog.indexError} selected={catalog.currentId} recent={catalog.prefs.recent} onChoose={slicing.choosePrinter} />}
         {prepare && prep.headerActions}
         {prepare && slicing.sliceButton}
-        {!prepare && wide && <div className="flex items-center rounded-lg border border-line bg-sunken p-0.5" role="radiogroup" aria-label="Colour by">
-          {COLOR_MODES.map((m) => (
-            <button key={m.v} type="button" role="radio" aria-checked={colorMode === m.v} onClick={() => setColorMode(m.v)}
-              className={cn("rounded-md px-2.5 py-1 text-[12px] font-medium", colorMode === m.v ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink")}>{m.label}</button>
-          ))}
-        </div>}
-        <button type="button" onClick={() => fileInput.current?.click()} className={cn("h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-[12.5px] font-medium hover:bg-surface-2", prepare ? "hidden" : "flex")} aria-label="Open local G-code file">
-          <FolderOpen size={15} /> <span className="hidden sm:inline">Open</span>
+        {!prepare && wide && slicing.resultActions}
+        <button type="button" onClick={() => fileInput.current?.click()} className={cn("h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-[12.5px] font-medium hover:bg-surface-2", prepare ? "hidden" : "flex")} aria-label="Open local G-code file" title="Open a G-code file from this device">
+          <FolderOpen size={15} /> <span className={cn("hidden", !slicing.showingGenerated && "sm:inline")}>Open</span>
         </button>
         <button type="button" onClick={toggleFullscreen} className={cn(iconBtn(), "hidden sm:flex")} aria-label="Fullscreen"><Maximize2 size={16} /></button>
         {caps.household && <button type="button" onClick={() => register()} disabled={!tp.result} className={cn("h-8 items-center gap-1.5 rounded-lg bg-accent px-3 text-[12.5px] font-semibold text-accent-ink disabled:opacity-40", prepare ? "hidden" : "flex")} data-testid="register-print">
@@ -683,24 +751,6 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
       </header>
 
       <div className="relative flex min-h-0 flex-1">
-        {/* Left toolbar (desktop) */}
-        {wide && <nav aria-label="View tools" className={cn("z-10 hidden w-12 shrink-0 flex-col items-center gap-1 border-r border-line bg-surface/80 py-2 backdrop-blur lg:flex", immersive && "lg:hidden")}>
-          {([["orbit", Rotate3d, "Orbit"], ["pan", Move, "Pan"], ["zoom", ZoomIn, "Zoom"]] as const).map(([t, Icon, label]) => (
-            <button key={t} type="button" className={iconBtn(tool === t)} onClick={() => setTool(t)} aria-label={label} aria-pressed={tool === t} title={label}><Icon size={17} /></button>
-          ))}
-          <div className="my-1 h-px w-6 bg-line" />
-          <button type="button" className={iconBtn()} onClick={() => camera("fit")} aria-label="Fit model" title="Fit model"><Scan size={17} /></button>
-          {([["top", "T", "Top view"], ["front", "F", "Front view"], ["right", "S", "Side view"], ["iso", "3D", "Perspective view"]] as const).map(([p, l, label]) => (
-            <button key={p} type="button" className={cn(iconBtn(), "font-mono text-[11px] font-semibold")} onClick={() => camera(p)} aria-label={label} title={label}>{l}</button>
-          ))}
-          <button type="button" className={iconBtn(toggles.ortho)} onClick={() => setToggles((t) => ({ ...t, ortho: !t.ortho }))} aria-label="Orthographic projection" aria-pressed={toggles.ortho} title="Orthographic"><Box size={17} /></button>
-          <div className="my-1 h-px w-6 bg-line" />
-          <button type="button" className={iconBtn(toggles.grid)} onClick={() => setToggles((t) => ({ ...t, grid: !t.grid }))} aria-label="Grid" aria-pressed={toggles.grid} title="Grid"><Grid3x3 size={17} /></button>
-          <button type="button" className={iconBtn(toggles.volume)} onClick={() => setToggles((t) => ({ ...t, volume: !t.volume }))} aria-label="Build volume" aria-pressed={toggles.volume} title="Build volume"><SquareDashed size={17} /></button>
-          <button type="button" className={iconBtn(toggles.travel)} onClick={() => setToggles((t) => ({ ...t, travel: !t.travel }))} aria-label="Travel moves" aria-pressed={toggles.travel} title="Travel moves"><Route size={17} /></button>
-          <button type="button" className={iconBtn(toggles.bounds)} onClick={() => setToggles((t) => ({ ...t, bounds: !t.bounds }))} aria-label="Model bounds" aria-pressed={toggles.bounds} title="Model bounds"><Layers size={17} /></button>
-        </nav>}
-
         {/* Viewport */}
         <main
           ref={viewportRef}
@@ -712,6 +762,7 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
             setDragOver(false);
             const files = [...(e.dataTransfer.files ?? [])];
             if (prepare) prep.importFiles(files);
+            else if (files[0] && onModelFiles && isModelFilename(files[0].name)) onModelFiles(files.filter((f) => isModelFilename(f.name)));
             else if (files[0]) openFile(files[0]);
           }}
         >
@@ -733,6 +784,18 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
           {slicing.overlay}
           {prepare && slicing.toast}
           {slicing.floating}
+          {slicing.exportDialog}
+          {!prepare && wide && summary && (
+            <div className="absolute top-3 left-3 z-10 flex max-h-[calc(100%-6rem)] w-60 flex-col gap-2 overflow-y-auto rounded-xl border border-line bg-surface/95 p-2.5 backdrop-blur" data-testid="legend-card">
+              <div className="flex flex-wrap rounded-lg border border-line bg-sunken p-0.5" role="radiogroup" aria-label="Colour by">
+                {COLOR_MODES.map((m) => (
+                  <button key={m.v} type="button" role="radio" aria-checked={colorMode === m.v} onClick={() => setColorMode(m.v)}
+                    className={cn("rounded-md px-2 py-1 text-[11.5px] font-medium", colorMode === m.v ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink")}>{m.label}</button>
+                ))}
+              </div>
+              <Legend mode={colorMode} summary={summary} mask={mask} analysis={analysis} onToggle={(id) => setMask((m) => maskWith(m, id, ((m >> id) & 1) === 0))} />
+            </div>
+          )}
           {prepare && !glError && wide && prep.toolbar}
           {!prepare && !file && !glError && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
@@ -741,10 +804,23 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
                   <p className="font-mono text-[10.5px] tracking-[0.18em] text-muted uppercase">{caps.empty.preview.eyebrow}</p>
                   <p className="mt-3 text-[26px] font-semibold tracking-tight sm:text-[30px]">{caps.empty.preview.title}</p>
                   <p className="mt-2 text-[14px] text-muted">{caps.empty.preview.text}</p>
-                  {caps.empty.preview.action && <button type="button" onClick={() => fileInput.current?.click()} className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-accent px-5 text-[14px] font-semibold text-accent-ink" data-testid="studio-open">
-                    <FolderOpen size={17} /> {caps.empty.preview.action}
-                  </button>}
-                  {caps.empty.preview.action && <p className="mt-3 hidden text-[12px] text-faint sm:block">or drop a .gcode file anywhere</p>}
+                  <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+                    {caps.empty.preview.action && <button type="button" onClick={() => fileInput.current?.click()} className="inline-flex h-11 items-center gap-2 rounded-xl bg-accent px-5 text-[14px] font-semibold text-accent-ink" data-testid="studio-open">
+                      <FolderOpen size={17} /> {caps.empty.preview.action}
+                    </button>}
+                    {caps.empty.preview.modelAction && onModelFiles && <>
+                      <button type="button" onClick={() => modelInput.current?.click()} className="inline-flex h-11 items-center gap-2 rounded-xl border border-line-strong bg-surface px-5 text-[14px] font-semibold hover:bg-surface-2" data-testid="home-slice">
+                        <Box size={17} /> {caps.empty.preview.modelAction}
+                      </button>
+                      <input ref={modelInput} type="file" multiple accept={ACCEPTED_EXTENSIONS.join(",")} className="sr-only" aria-label="Choose 3D model files" data-testid="home-model-input"
+                        onChange={(e) => {
+                          const fs = [...(e.target.files ?? [])].filter((f) => isModelFilename(f.name));
+                          e.target.value = "";
+                          if (fs.length) onModelFiles(fs);
+                        }} />
+                    </>}
+                  </div>
+                  {caps.empty.preview.drop && <p className="mt-3 hidden text-[12px] text-muted sm:block">{caps.empty.preview.drop}</p>}
                   {caps.privacyNote && <p className="mt-6 inline-flex items-center gap-1.5 text-[12px] text-muted" data-testid="privacy-note"><Lock size={12} aria-hidden /> {caps.privacyNote}</p>}
                 </div>
               ) : (
@@ -788,27 +864,40 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
               {openError && <div className="rounded-xl border border-danger/40 bg-surface p-3 text-[13px] text-danger shadow-[var(--shadow)]" role="alert">{openError}</div>}
             </div>
           )}
-          {!prepare && summary && (summary.sampledEvery > 1 || summary.truncatedAfterLayer !== null) && !loading && (
-            <p className="absolute right-3 bottom-3 z-10 max-w-xs rounded-lg border border-warn/50 bg-surface/95 px-3 py-2 text-[12px] shadow-[var(--shadow)]" role="note" data-testid="geometry-partial">
+          {/* Notes and the picked move, bottom left (above the playback bar on desktop) */}
+          {!prepare && (
+            <div className={cn("pointer-events-none absolute left-3 z-10 flex max-w-xs flex-col items-start gap-2 *:pointer-events-auto", wide ? "bottom-16" : "bottom-3")}>
+            {!prepare && summary && (summary.sampledEvery > 1 || summary.truncatedAfterLayer !== null) && !loading && (
+            <p className="rounded-lg border border-warn/50 bg-surface/95 px-3 py-2 text-[12px] shadow-[var(--shadow)]" role="note" data-testid="geometry-partial">
               <span className="font-medium">Simplified preview:</span>{" "}
               {summary.sampledEvery > 1 ? `every ${summary.sampledEvery}${ordinal(summary.sampledEvery)} layer is drawn` : `layers after ${summary.truncatedAfterLayer} aren't drawn`} to fit this device. Print details and registration use the whole file.
             </p>
           )}
-          {!prepare && autoFast && quality === "fast" && (
-            <p className="absolute bottom-14 left-3 z-10 max-w-xs rounded-lg border border-line bg-surface/95 px-3 py-2 text-[12px] text-muted shadow-[var(--shadow)]" role="status" data-testid="auto-fast">
+            {!prepare && autoFast && quality === "fast" && (
+            <p className="rounded-lg border border-line bg-surface/95 px-3 py-2 text-[12px] text-muted shadow-[var(--shadow)]" role="status" data-testid="auto-fast">
               Switched to Fast: Detailed was too slow on this device. You can switch back.
             </p>
           )}
-          {!prepare && detailedBlocked && (
-            <p className="absolute bottom-3 left-3 z-10 max-w-xs rounded-lg border border-line bg-surface/95 px-3 py-2 text-[12px] text-muted shadow-[var(--shadow)]">
+            {!prepare && detailedBlocked && (
+            <p className="rounded-lg border border-line bg-surface/95 px-3 py-2 text-[12px] text-muted shadow-[var(--shadow)]">
               Detailed view is limited to {budget!.detailedBudget.toLocaleString()} segments on this device; showing lines instead.
             </p>
           )}
+              {pick && wide && <PickCard pick={pick} onClose={() => setPick(null)} />}
+            </div>
+          )}
           {diagOpen && <DiagnosticsPanel engine={getEngine} metrics={tp.getMetrics} summary={summary} budget={budget} onClose={() => setDiagOpen(false)} />}
-          {!prepare && pick && wide && <div className="absolute top-3 left-3 z-10"><PickCard pick={pick} onClose={() => setPick(null)} /></div>}
 
-          {/* Quality + exit-immersive (desktop overlay) */}
-          {!prepare && <div className={cn("absolute top-3 z-10 flex items-center gap-1 rounded-lg border border-line bg-surface/90 p-0.5 backdrop-blur", wide ? "right-[116px]" : "left-3")} role="radiogroup" aria-label="Rendering quality">
+          {wide && !prepare && !immersive && (caps.household || file) && summary && (
+            <>
+              <LayerRail layers={layers} mode={layerMode} sel={sel} range={range} onChange={onThumbs} elapsedS={elapsedAt} />
+              <PlaybackBar {...playbackProps} />
+            </>
+          )}
+          {wide && !glError && !immersive && <ViewControls camera={camera} toggles={toggles} setToggles={setToggles} preview={!prepare}
+            quality={quality} setQuality={(q) => { setQuality(q); setAutoFast(false); }} appearance={prep.appearance} setAppearance={prep.setAppearance} />}
+          {/* Rendering quality on phones and tablets (desktop: View options) */}
+          {!prepare && !wide && <div className="absolute top-3 left-3 z-10 flex items-center gap-1 rounded-lg border border-line bg-surface/90 p-0.5 backdrop-blur" role="radiogroup" aria-label="Rendering quality">
             {(["fast", "detailed"] as const).map((q) => (
               <button key={q} type="button" role="radio" aria-checked={quality === q} onClick={() => {
                 setQuality(q);
@@ -834,9 +923,9 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
         </main>
 
         {/* Right inspector (desktop) */}
-        {wide && inspector && !immersive && (caps.household || prepare || file) && <aside aria-label="Inspector" className="z-10 flex w-[19.5rem] shrink-0 flex-col border-l border-line bg-surface/95 backdrop-blur">
+        {wide && inspector && !immersive && showInspector && <aside aria-label="Inspector" className="z-10 flex w-[19.5rem] shrink-0 flex-col border-l border-line bg-surface/95 backdrop-blur">
           <div className="flex h-10 shrink-0 items-center justify-between border-b border-line px-4">
-            <span className="font-mono text-[10.5px] tracking-[0.14em] text-muted uppercase">Inspector</span>
+            <span className="sr-only">Inspector</span>
             <div className="flex items-center gap-1">
               {caps.household && <select aria-label="Spool" value={spoolId ?? ""} onChange={(e) => setSpoolId(e.target.value || null)} className="h-7 max-w-36 truncate rounded-md border border-line bg-surface px-1.5 text-[12px]">
                 {spools.length === 0 && <option value="">No spools</option>}
@@ -847,17 +936,10 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{prepare ? prepInspector : inspectorBody}</div>
         </aside>}
-        {wide && !inspector && !immersive && (caps.household || prepare || file) && (
+        {wide && !inspector && !immersive && showInspector && (
           <button type="button" onClick={() => setInspector(true)} className="absolute top-14 right-3 z-10 flex size-9 items-center justify-center rounded-lg border border-line bg-surface/90 backdrop-blur" aria-label="Show inspector"><PanelRightOpen size={16} /></button>
         )}
       </div>
-
-      {/* Bottom timeline (desktop) */}
-      {wide && !immersive && !prepare && (caps.household || file) && (
-        <footer className="z-10 shrink-0 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur" aria-label="Timeline">
-          {timeline(false)}
-        </footer>
-      )}
 
       {/* Mobile bottom sheet */}
       {!wide && !immersive && (caps.household || prepare || file) && <div className="z-20 shrink-0 border-t border-line bg-surface/95 backdrop-blur-md" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>

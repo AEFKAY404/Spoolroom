@@ -12,6 +12,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { type Page, type Request, devices, expect, test } from "@playwright/test";
+import { showLayers } from "../e2e/helpers";
 
 const BASE = process.env.HOSTED_BASE_URL ?? "";
 const SUPABASE = process.env.HOSTED_SUPABASE_URL ?? "";
@@ -55,8 +56,7 @@ test("P1. homepage and Analyze G-code, anonymously: real G-code, toolpaths, laye
   await ready(page);
   await expect.poll(() => page.evaluate(() => (window as unknown as W).__spoolroomStudio!.engine.diagnostics().extrudeSegments)).toBeGreaterThan(10_000);
   await expect(page.getByTestId("inspector-layers")).toHaveText("208");
-  await page.getByRole("radio", { name: "Up to" }).click();
-  await page.getByTestId("layer-slider").fill("40");
+  await showLayers(page, null, 40);
   await expect(page.getByTestId("layer-readout")).toHaveText(/Layer 40 \/ 208/);
   await expect(page.getByTestId("register-print")).toHaveCount(0);
   expect(net.supabase()).toEqual([]);

@@ -77,11 +77,13 @@ test.describe("Studio Prepare", () => {
     await page.getByRole("button", { name: "Redo" }).click();
     await expect.poll(async () => (await snap(page)).meshes[0].transform.position[0]).toBe(50);
     // Rotate +90° about X keeps it on the plate.
+    await page.getByTestId("transform-rotate").click();
     await page.getByRole("button", { name: "Rotate +90° about X" }).click();
     let s = await snap(page);
     expect(s.meshes[0].transform.rotationDeg[0]).toBe(90);
     expect(s.bounds[s.meshes[0].id].min[2]).toBeCloseTo(0, 4);
     // Exact width (uniform): 75 mm wide → 75 × 75 × 75.
+    await page.getByTestId("transform-scale").click();
     await page.getByTestId("size-w").fill("75");
     await page.getByTestId("size-w").press("Enter");
     await expect(page.getByTestId("object-size")).toHaveText("75.00 × 75.00 × 75.00 mm");
@@ -96,6 +98,7 @@ test.describe("Studio Prepare", () => {
     await page.getByTestId("scale-x").press("Enter");
     expect((await snap(page)).meshes[0].transform.scale[0]).toBeCloseTo(3.75);
     // Lift it, then drop with the keyboard shortcut (canvas focused).
+    await page.getByTestId("transform-move").click();
     await page.getByTestId("pos-z").fill("12");
     await page.getByTestId("pos-z").press("Enter");
     await expect.poll(async () => { const x = await snap(page); return Math.round(x.bounds[x.meshes[0].id].min[2]); }).toBe(12);
@@ -152,7 +155,7 @@ test.describe("Studio Prepare", () => {
     await importFiles(page, [fixture("tee_overhang.stl")], 1);
     const before = await size(page);
     // Place on face: click the canvas where the object is (its centre), with the tool active.
-    await page.getByRole("button", { name: "Place on face" }).click();
+    await page.getByRole("button", { name: "Lay flat" }).click();
     await page.getByRole("button", { name: "Top view" }).first().click();
     const canvas = (await page.getByTestId("studio-canvas").boundingBox())!;
     const at = await page.evaluate(() => {
@@ -190,6 +193,7 @@ test.describe("Studio Prepare", () => {
     await page.keyboard.press("a");
     await expect(page.getByTestId("prepare-notice")).toContainText("Arranged 3 object(s)");
     await page.getByTestId("object-list").getByRole("button", { name: "tee_overhang (2)", exact: true }).click();
+    await page.getByTestId("transform-scale").click();
     await page.getByTestId("scale-x").fill("800");
     await page.getByTestId("scale-x").press("Enter");
     await expect(page.getByTestId("plate-issues")).toContainText("outside the 220 × 220 mm printable area");
@@ -202,9 +206,12 @@ test.describe("Studio Prepare", () => {
     await setup(page, "Exporter");
     await openPrepare(page);
     await importFiles(page, [fixture("cube20-binary.stl")], 1);
+    await page.getByTestId("transform-scale").click();
     await page.getByTestId("size-w").fill("30");
     await page.getByTestId("size-w").press("Enter");
+    await page.getByTestId("transform-rotate").click();
     await page.getByRole("button", { name: "Rotate +90° about Z" }).click();
+    await page.getByTestId("transform-move").click();
     await page.getByTestId("pos-x").fill("60");
     await page.getByTestId("pos-x").press("Enter");
     const download = page.waitForEvent("download");

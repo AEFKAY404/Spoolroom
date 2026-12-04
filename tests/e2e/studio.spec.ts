@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { type Page, type Request, expect, test } from "@playwright/test";
 import pg from "pg";
-import { addSpool, createHousehold, signup, gotoStudio, waitForStudio } from "./helpers";
+import { addSpool, createHousehold, signup, gotoStudio, showLayers, waitForStudio } from "./helpers";
 
 /** Read-only look at the LOCAL database (E2E always runs against the local stack). */
 async function accounting(householdName: string) {
@@ -78,10 +78,10 @@ test.describe("Studio", () => {
     await expect(page.getByText("Supports", { exact: true })).toBeVisible();
 
     // Layers: up to / only / range readouts.
-    await page.getByRole("radio", { name: "Up to" }).click();
-    await page.getByTestId("layer-slider").fill("50");
+    await showLayers(page, null, 50);
     await expect(page.getByTestId("layer-readout")).toHaveText(/Layer 50 \/ 208 · Z \d+\.\d\d mm/); // supports add interleaved layers
-    await page.getByRole("radio", { name: "Only" }).click();
+    await showLayers(page, 50, null);
+    await expect(page.getByTestId("layer-hi")).toHaveAttribute("aria-valuetext", /^Layer 50,/);
     await expect(page.getByTestId("active-layer")).toHaveText("50 of 208");
 
     // Feature visibility toggle.
@@ -100,11 +100,12 @@ test.describe("Studio", () => {
     await expect(page.getByRole("button", { name: "Orthographic projection" })).toHaveAttribute("aria-pressed", "true");
 
     // Playback advances and pauses.
-    await page.getByRole("radio", { name: "All" }).click();
+    await page.getByTestId("layer-precise").getByRole("button", { name: "All" }).click();
+    await expect(page.getByTestId("layer-readout")).toHaveText("208 layers");
     await page.getByTestId("play-toggle").click();
     await expect.poll(async () => Number((await page.getByTestId("play-readout").textContent())?.split(" / ")[0].replace(/,/g, "") ?? 0), { timeout: 10_000 }).toBeGreaterThan(0);
     await page.getByTestId("play-toggle").click();
-    await expect(page.getByTestId("play-readout")).toContainText("nozzle");
+    await expect(page.getByTestId("play-readout")).toHaveAttribute("title", /^Nozzle -?\d/);
 
     // Fullscreen (immersive) mode hides the panels and can be exited.
     await page.getByRole("button", { name: "Fullscreen" }).click();
@@ -183,6 +184,7 @@ test.describe("Studio", () => {
     await expect(page.getByTestId("register-print")).toBeEnabled({ timeout: 60_000 });
     await page.getByTestId("play-toggle").click();
     await page.getByRole("radio", { name: "Feature" }).first().click();
+    await page.getByTestId("view-options").click();
     await page.getByRole("radio", { name: "Detailed" }).click();
     await page.getByTestId("play-toggle").click();
     expect(await accounting("Ledger Flat")).toEqual(before);
@@ -220,6 +222,7 @@ test.describe("Studio", () => {
   test("preview detail: software rendering is recognised, and Lower/Higher reload the file with that budget", async ({ page }) => {
     await setup(page, "Detail");
     await openStudioWith(page, "cube.gcode", real(CUBE));
+    await page.getByTestId("preview-details").locator("summary").click();
     const perf = page.getByTestId("perf");
     // This container has no GPU: Chromium's SwiftShader is detected and the budget capped.
     await expect(perf).toContainText("software rendering");
@@ -261,8 +264,7 @@ test.describe("Studio", () => {
     await openStudioWith(page, "private.gcode", buffer);
     // Interact: modes, layers, playback, camera.
     await page.getByRole("radio", { name: "Speed" }).click();
-    await page.getByRole("radio", { name: "Up to" }).click();
-    await page.getByTestId("layer-slider").fill("20");
+    await showLayers(page, null, 20);
     await page.getByRole("button", { name: "Front view" }).click();
     await page.getByTestId("play-toggle").click();
     await page.waitForTimeout(500);
