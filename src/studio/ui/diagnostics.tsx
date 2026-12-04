@@ -138,7 +138,8 @@ export function DiagnosticsPanel({ engine, metrics, summary, budget, onClose }: 
         ["Geometry buffers", mb(d.gpuBytes)],
         ["Uploads", `${d.uploads.frames} frames, ${mb(d.uploads.bytes)}, ${d.uploads.cpuMs} ms CPU`],
         ["Shader programs", String(d.programs)],
-        ["Quality", d.quality],
+        ["Quality", d.quality + (d.detailOverride ? " (approved above the recommendation)" : "")],
+        ["WebGL errors after uploads", d.glErrors.length ? d.glErrors.map((e) => (e === 1285 ? "OUT_OF_MEMORY" : `0x${e.toString(16)}`)).join(", ") : "none"],
         ["Canvas", `${d.canvas[0]}×${d.canvas[1]} @${d.pixelRatio}x`],
       ]
     : [];

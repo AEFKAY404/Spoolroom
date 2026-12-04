@@ -56,6 +56,10 @@ export interface ModelRendererHandlers {
 
 /** Everything the diagnostics panel shows that the engine knows. Nothing is estimated. */
 export interface EngineDiagnostics {
+  /** WebGL error codes seen right after geometry uploads (e.g. 1285 = OUT_OF_MEMORY). */
+  glErrors: number[];
+  /** Detailed rendering approved above the recommended segment count. */
+  detailOverride: boolean;
   gl: { renderer: string | null; vendor: string | null; version: string; software: boolean | null };
   frames: number;
   /** CPU time of the last render() call (submitting work; the GPU may still be busy). */
@@ -96,6 +100,8 @@ export interface EngineOptions {
   onPick?: (info: PickInfo | null) => void;
   /** Called once when Detailed is switched to Fast because frames stayed too slow. */
   onQualityFallback?: () => void;
+  /** A real rendering failure: the GPU refused memory for geometry (WebGL OUT_OF_MEMORY). */
+  onRenderFailure?: (kind: "out-of-memory") => void;
 }
 
 /**
@@ -286,10 +292,24 @@ export class StudioEngine {
     this.toolpath.setCull({ layerMin: u.uLayerMin.value, layerMax: u.uLayerMax.value, playMode: u.uPlayMode.value, play: u.uPlay.value });
   }
 
-  /** Detailed rendering is only used while the drawn segment count fits the budget. */
+  /**
+   * Detailed rendering above the device's recommended segment count only with the person's
+   * approval for this file (setDetailOverride); without it the view stays on lines until they decide.
+   */
   allowedQuality(q: Quality): Quality {
-    return q === "detailed" && this.toolpath.extrudeCount > this.opts.detailedBudget ? "fast" : q;
+    return q === "detailed" && !this.detailOverride && this.toolpath.extrudeCount > this.opts.detailedBudget ? "fast" : q;
   }
+
+  private detailOverride = false;
+  /** The person approved Detailed beyond the recommendation for the open file. */
+  setDetailOverride(on: boolean) {
+    this.detailOverride = on;
+    this.toolpath.setQuality(this.allowedQuality(this.state.quality));
+    this.requestRender();
+  }
+
+  /** WebGL errors seen after geometry uploads (diagnostics). */
+  readonly glErrors: number[] = [];
 
   get detailedBudget() {
     return this.opts.detailedBudget;
@@ -298,7 +318,7 @@ export class StudioEngine {
   /** New budget (explicit detail change); applies to the next file and the current one. */
   setDetailedBudget(n: number) {
     this.opts.detailedBudget = n;
-    if (this.toolpath.quality === "detailed" && this.toolpath.extrudeCount > n) this.toolpath.setQuality("fast");
+    this.toolpath.setQuality(this.allowedQuality(this.state.quality));
     this.requestRender();
   }
 
@@ -315,7 +335,7 @@ export class StudioEngine {
   // ---- toolpath data -----------------------------------------------------------------
   addChunk(chunk: SegmentChunk) {
     this.pendingUploadBytes += this.toolpath.add(chunk);
-    if (this.toolpath.quality === "detailed" && this.toolpath.extrudeCount > this.opts.detailedBudget) this.toolpath.setQuality("fast");
+    if (this.toolpath.quality !== this.allowedQuality(this.toolpath.quality)) this.toolpath.setQuality("fast");
     this.progressiveRender();
   }
 
@@ -549,7 +569,7 @@ export class StudioEngine {
       if (avg > 28 && pr > 0.75) {
         this.renderer.setPixelRatio(Math.max(0.75, pr - 0.25));
         this.renderer.setSize(this.width, this.height, false);
-      } else if (avg > 50 && pr <= 0.75 && this.toolpath.quality === "detailed") {
+      } else if (avg > 50 && pr <= 0.75 && this.toolpath.quality === "detailed" && !this.detailOverride) {
         // Still slow at the lowest resolution: prisms cost too much here. Fall back to lines.
         this.toolpath.setQuality("fast");
         this.state = { ...this.state, quality: "fast" };
@@ -570,6 +590,13 @@ export class StudioEngine {
     this.lastCpuMs = performance.now() - t;
     this.lastInfo = { calls: r.info.render.calls, triangles: r.info.render.triangles, lines: r.info.render.lines };
     if (this.pendingUploadBytes > 0) {
+      // New geometry went to the GPU this frame: a refused allocation would otherwise leave
+      // those chunks silently empty (the view would just stop at some layer).
+      const gl = r.getContext();
+      for (let k = 0, err = gl.getError(); err !== gl.NO_ERROR && k < 8; k++, err = gl.getError()) {
+        if (this.glErrors.length < 32) this.glErrors.push(err);
+        if (err === gl.OUT_OF_MEMORY) this.opts.onRenderFailure?.("out-of-memory");
+      }
       this.uploads.frames++;
       this.uploads.bytes += this.pendingUploadBytes;
       this.uploads.cpuMs += this.lastCpuMs;
@@ -625,6 +652,8 @@ export class StudioEngine {
       firstGeometryFrameAt: this.firstGeometryFrameAt,
       renderingEnabled: this.renderingEnabled,
       contextLost: this.lost,
+      glErrors: [...this.glErrors],
+      detailOverride: this.detailOverride,
     };
   }
 

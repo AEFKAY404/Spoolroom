@@ -2,6 +2,22 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.4.3 — Detailed rendering by default
+
+The engine, generated G-code, printer profiles, safety checks, accounting and permissions are unchanged.
+- **Detailed is the default** in the analyzer, the slicer's Preview and the household Studio; Fast
+  stays available in the View menu.
+- **No hard Detailed limit.** The device's segment count is now a recommendation: above it,
+  *High-detail rendering* asks first (recommended and actual segments, how far above, and the
+  geometry memory already loaded). *Render in detail* applies to that file — every layer and
+  feature, a sampled preview reloaded in full, no automatic switch back to lines; *Cancel* keeps
+  lines. A new file or slice asks again.
+- **GPU failures are reported, not hidden.** A refused geometry upload (WebGL OUT_OF_MEMORY) shows
+  what happened, keeps the model, slice and G-code, and offers Fast rendering with a lighter
+  preview. Diagnostics lists WebGL errors after uploads.
+- Verified with a 2.05-million-segment tree-supported slice: the G-code is complete (supports end
+  at Z 118.24 mm, the model at 158.44 mm) and every layer renders in detail.
+
 ## 1.4.2 — Workspace refinement
 
 A UI release from the design audit. The engine, printer catalog (all 519 variants), settings,

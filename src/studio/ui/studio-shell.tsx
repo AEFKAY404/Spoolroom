@@ -37,6 +37,7 @@ import type { QualityPresetId } from "@/lib/slicing/settings/presets";
 import type { PrintSettings } from "@/lib/slicing/settings/schema";
 import { Legend, LayerDetails, MaterialBreakdown, Performance, PickCard, PrintInfo, Section, type StudioSpool, Warnings } from "./inspector";
 import { ViewControls } from "./view-controls";
+import { type DetailChoice, HighDetailDialog, detailDecision } from "./high-detail";
 import { LayerControls, type LayerMode, LayerRail, PlaybackBar, PlaybackControls, type PlaybackProps, type PlayMode, modeFor } from "./timeline";
 
 export type { StudioSpool };
@@ -136,7 +137,11 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   const [sel, setSel] = useState(0);
   const [range, setRange] = useState<[number, number]>([0, 0]);
   const [colorMode, setColorMode] = useState<ColorMode>("material");
-  const [quality, setQuality] = useState<Quality>("fast");
+  // The person's preference; Detailed by default. Above the device's recommended segment count
+  // it needs their approval per file (detailDecision), otherwise lines are drawn.
+  const [quality, setQuality] = useState<Quality>("detailed");
+  const [detailChoice, setDetailChoice] = useState<DetailChoice<File> | null>(null);
+  const [renderFailure, setRenderFailure] = useState(false);
   const [mask, setMask] = useState(ALL_FEATURES_MASK);
   const [toggles, setToggles] = useState({ grid: true, volume: true, travel: false, bounds: false, ortho: false });
   // Orbit, pan and zoom are on the pointer (drag, right-drag, wheel); there are no tool buttons.
@@ -238,7 +243,7 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
     try {
       engine = new StudioEngine(canvas, {
         dark: isDark(), maxPixelRatio: b.maxPixelRatio, detailedBudget: b.detailedBudget,
-        onContextLost: setLost, onPick: setPick,
+        onContextLost: setLost, onPick: setPick, onRenderFailure: () => setRenderFailure(true),
         // Detailed was too slow on this device: the engine fell back to Fast.
         onQualityFallback: () => {
           setQuality("fast");
@@ -583,7 +588,18 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   const match = job && tp.result ? (job.sha256 && job.sha256 === tp.result.sha256 ? "same" : "different") : null;
   const loading = tp.phase === "loading";
   const pct = tp.progress.total ? Math.min(100, (tp.progress.bytes / tp.progress.total) * 100) : 0;
-  const detailedBlocked = !!budget && quality === "detailed" && (stats?.extrudeSegments ?? summary?.extrudeSegments ?? 0) > budget.detailedBudget;
+  const drawnSegments = stats?.extrudeSegments ?? summary?.extrudeSegments ?? 0;
+  const detailThreshold = budget?.detailedBudget ?? Number.POSITIVE_INFINITY;
+  const detail3d = prepare ? "fast" : detailDecision({ quality, segments: drawnSegments, threshold: detailThreshold, key: file, choice: detailChoice, ready: tp.phase === "ready" });
+  const effectiveQuality: Quality = detail3d === "detailed" ? "detailed" : "fast";
+  const approvedOver = detail3d === "detailed" && drawnSegments > detailThreshold;
+  useEffect(() => engineRef.current?.setDetailOverride(approvedOver), [approvedOver, eng]);
+  /** Quality chosen in the View menu: asking for Detailed again re-opens the question for this file. */
+  const chooseQuality = (q: Quality) => {
+    if (q === "detailed" && detailChoice && !detailChoice.approved) setDetailChoice(null);
+    setQuality(q);
+    setAutoFast(false);
+  };
 
   // The configuration capsule: in Prepare, and in Preview while it shows the generated G-code.
   const showCapsule = wide && (prepare || slicing.showingGenerated);
@@ -643,6 +659,7 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
               <option value="auto">Auto (recommended)</option>
               <option value="lower">Lower — lighter on this device</option>
               <option value="higher">Higher — more layers, more memory</option>
+              <option value="full">Full — every layer (approved)</option>
             </select>
           </label>
           </div>
@@ -779,6 +796,30 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
               <p className="rounded-xl border border-line bg-surface px-4 py-3 text-[13px]">The graphics context was lost — restoring…</p>
             </div>
           )}
+          {detail3d === "ask" && !renderFailure && (
+            <HighDetailDialog threshold={detailThreshold} segments={drawnSegments} geometryBytes={stats?.gpuBytes ?? null} sampledEvery={summary?.sampledEvery ?? 1}
+              onCancel={() => setDetailChoice({ key: file!, approved: false })}
+              onConfirm={() => {
+                setDetailChoice({ key: file!, approved: true });
+                // A sampled or truncated preview reloads with every layer (same file: the approval holds).
+                if (summary && (summary.sampledEvery > 1 || summary.truncatedAfterLayer !== null)) changeDetail("full");
+              }} />
+          )}
+          {renderFailure && !prepare && (
+            <div className="absolute top-3 left-1/2 z-20 w-[min(92%,26rem)] -translate-x-1/2 rounded-xl border border-danger/50 bg-surface p-3 text-[12.5px] shadow-[var(--shadow)]" role="alert" data-testid="render-failure">
+              <p className="font-medium">The graphics memory ran out</p>
+              <p className="mt-1 text-muted">Part of the toolpath couldn&apos;t be sent to the GPU, so the view may be incomplete. Your model, slice and G-code are kept.</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button type="button" className="h-8 rounded-lg bg-accent px-3 font-semibold text-accent-ink" data-testid="render-failure-lighter" onClick={() => {
+                  setRenderFailure(false);
+                  setDetailChoice(file ? { key: file, approved: false } : null);
+                  setQuality("fast");
+                  changeDetail(detail === "full" || detail === "higher" ? "auto" : "lower");
+                }}>Use Fast rendering</button>
+                <button type="button" className="h-8 rounded-lg border border-line px-3 font-medium" onClick={() => setRenderFailure(false)}>Dismiss</button>
+              </div>
+            </div>
+          )}
 
           {prepare && !glError && prep.overlays}
           {slicing.overlay}
@@ -878,11 +919,6 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
               Switched to Fast: Detailed was too slow on this device. You can switch back.
             </p>
           )}
-            {!prepare && detailedBlocked && (
-            <p className="rounded-lg border border-line bg-surface/95 px-3 py-2 text-[12px] text-muted shadow-[var(--shadow)]">
-              Detailed view is limited to {budget!.detailedBudget.toLocaleString()} segments on this device; showing lines instead.
-            </p>
-          )}
               {pick && wide && <PickCard pick={pick} onClose={() => setPick(null)} />}
             </div>
           )}
@@ -895,15 +931,12 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
             </>
           )}
           {wide && !glError && !immersive && <ViewControls camera={camera} toggles={toggles} setToggles={setToggles} preview={!prepare}
-            quality={quality} setQuality={(q) => { setQuality(q); setAutoFast(false); }} appearance={prep.appearance} setAppearance={prep.setAppearance} />}
+            quality={effectiveQuality} setQuality={chooseQuality} appearance={prep.appearance} setAppearance={prep.setAppearance} />}
           {/* Rendering quality on phones and tablets (desktop: View options) */}
           {!prepare && !wide && <div className="absolute top-3 left-3 z-10 flex items-center gap-1 rounded-lg border border-line bg-surface/90 p-0.5 backdrop-blur" role="radiogroup" aria-label="Rendering quality">
             {(["fast", "detailed"] as const).map((q) => (
-              <button key={q} type="button" role="radio" aria-checked={quality === q} onClick={() => {
-                setQuality(q);
-                setAutoFast(false);
-              }}
-                className={cn("rounded-md px-2.5 py-1 text-[12px] font-medium capitalize", quality === q ? "bg-ink text-bg" : "text-muted hover:text-ink")}>{q}</button>
+              <button key={q} type="button" role="radio" aria-checked={effectiveQuality === q} onClick={() => chooseQuality(q)}
+                className={cn("rounded-md px-2.5 py-1 text-[12px] font-medium capitalize", effectiveQuality === q ? "bg-ink text-bg" : "text-muted hover:text-ink")}>{q}</button>
             ))}
           </div>}
           {immersive && (

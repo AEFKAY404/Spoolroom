@@ -18,7 +18,7 @@ import type { GeometryBudget } from "@/lib/toolpath/types";
  *  - A software WebGL renderer (SwiftShader, llvmpipe, …) is capped, whatever the device.
  */
 export type DeviceClass = "phone" | "tablet" | "desktop";
-export type DetailLevel = "auto" | "lower" | "higher";
+export type DetailLevel = "auto" | "lower" | "higher" | "full";
 
 export interface DeviceSignals {
   userAgent: string;
@@ -99,6 +99,11 @@ export function budgetFor(s: DeviceSignals, opts: { override?: number; level?: D
     extrude = Math.round(extrude / 2);
     detailed = Math.round(detailed / 2);
     parts.push("lower detail chosen");
+  } else if (level === "full") {
+    // Approved by the person for one file: every segment of every layer, no sampling. Only the
+    // device itself limits it (allocation failures are reported, not hidden).
+    extrude = Number.MAX_SAFE_INTEGER;
+    parts.push("full geometry approved");
   } else if (level === "higher") {
     extrude = Math.min(CEILING, extrude * 2);
     detailed = Math.min(CEILING / 2, detailed * 2);
