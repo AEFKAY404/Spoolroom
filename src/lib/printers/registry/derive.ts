@@ -10,6 +10,7 @@
  */
 import type { MaterialType, PrintSettings, SettingId } from "@/lib/slicing/settings/schema";
 import { SETTINGS_VERSION } from "@/lib/slicing/settings/schema";
+import { deriveExtended } from "@/lib/slicing/settings/extended";
 
 export type Config = Record<string, unknown>;
 
@@ -84,7 +85,7 @@ export interface Derived {
   foreign: Partial<Record<SettingId, string>>;
 }
 
-const INFILL: Record<string, PrintSettings["infillPattern"]> = { grid: "grid", line: "line", rectilinear: "rectilinear", zigzag: "rectilinear", gyroid: "gyroid", cubic: "cubic", honeycomb: "honeycomb", triangles: "triangles", crosshatch: "crosshatch" };
+const INFILL: Record<string, PrintSettings["infillPattern"]> = { grid: "grid", line: "line", rectilinear: "rectilinear", zigzag: "rectilinear", gyroid: "gyroid", cubic: "cubic", honeycomb: "honeycomb", triangles: "triangles", crosshatch: "crosshatch", adaptivecubic: "adaptivecubic", lightning: "lightning", "3dhoneycomb": "3dhoneycomb", concentric: "concentric", "tri-hexagon": "tri-hexagon" };
 const SEAM: Record<string, PrintSettings["seamPosition"]> = { aligned: "aligned", nearest: "nearest", back: "back", random: "random" };
 const SUPPORT_PATTERN: Record<string, PrintSettings["supportPattern"]> = { default: "default", rectilinear: "rectilinear", "rectilinear-grid": "rectilinear-grid", honeycomb: "honeycomb", lightning: "lightning" };
 
@@ -127,7 +128,7 @@ export function deriveSettings(machine: Config, rawProcess: Config, filament: Co
   let adhesion: PrintSettings["adhesion"] = raft > 0 ? "raft" : brim && brim !== "no_brim" && brim !== "auto_brim" ? "brim" : skirt > 0 ? "skirt" : "none";
   if (brim === "auto_brim") foreign.adhesion = `The profile uses an automatic brim${skirt > 0 ? ` with a ${skirt}-loop skirt` : ""}. It stays in effect unless you change bed adhesion.`;
   else if (raft === 0 && brim && brim !== "no_brim" && skirt > 0) foreign.adhesion = `The profile prints both a brim (${brim.replace(/_/g, " ")}) and a ${skirt}-loop skirt. They stay in effect unless you change bed adhesion.`;
-  else if (brim && brim !== "no_brim" && brim !== "outer_only" && raft === 0) foreign.adhesion = `The profile's brim is “${brim.replace(/_/g, " ")}”. It stays in effect unless you change bed adhesion.`;
+  else if (brim && !["no_brim", "outer_only", "inner_only", "outer_and_inner", "brim_ears"].includes(brim) && raft === 0) foreign.adhesion = `The profile's brim is “${brim.replace(/_/g, " ")}”. It stays in effect unless you change bed adhesion.`;
   if (adhesion === "none" && skirt === 0 && brim === "auto_brim") adhesion = "none";
 
   if (pattern && !INFILL[pattern]) foreign.infillPattern = `The profile uses the “${pattern}” infill pattern. It stays in effect unless you change the pattern.`;
@@ -136,6 +137,12 @@ export function deriveSettings(machine: Config, rawProcess: Config, filament: Co
   if (sPattern && !SUPPORT_PATTERN[sPattern]) foreign.supportPattern = `The profile's support pattern is “${sPattern}”. It stays in effect unless you change it.`;
   if (sType && !/^(normal|tree)\((auto|manual)\)$/.test(sType)) foreign.supportType = `The profile's support style is “${sType}”. It stays in effect unless you change it.`;
 
+  const ext = deriveExtended(process, filament, machine);
+  // A support style that isn't one of the chosen support type's (e.g. "snug" with tree supports) stays as the profile has it.
+  const sStyle = cfgStr(process.support_style);
+  const isTree = /^tree/.test(sType);
+  if (sStyle && !(isTree ? ["default", "organic", "tree_slim", "tree_strong", "tree_hybrid"] : ["default", "grid", "snug"]).includes(sStyle))
+    foreign[isTree ? "treeSupportStyle" : "normalSupportStyle"] = `The profile's support style is “${sStyle.replace(/_/g, " ")}”. It stays in effect unless you change it.`;
   const settings: PrintSettings = {
     version: SETTINGS_VERSION,
     materialType: material,
@@ -207,6 +214,11 @@ export function deriveSettings(machine: Config, rawProcess: Config, filament: Co
     retractionSpeed: fr("retraction_speed", "retraction_speed", 30),
     zHop: fr("z_hop", "z_hop", 0),
     avoidCrossingWalls: cfgStr(process.reduce_crossing_wall) === "1",
+    ...ext.values,
   };
+  // The brim shape is part of bed adhesion above; an unknown one is reported there.
+  if (brim && ["outer_only", "inner_only", "outer_and_inner", "brim_ears"].includes(brim)) settings.brimType = brim;
+  delete ext.foreign.brimType;
+  Object.assign(foreign, ext.foreign);
   return { settings, foreign };
 }

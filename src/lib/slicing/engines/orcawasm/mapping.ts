@@ -14,6 +14,16 @@ import type { PrintSettings, SettingId } from "../../settings/schema";
 import type { SettingsSupport } from "../../settings/validate";
 import type { SliceObject } from "../../contract";
 import { ORCAWASM } from "./manifest";
+import { EXTENDED, nativeKeys } from "../../settings/extended";
+
+/** Extended keys handled with an existing setting (brim shape, deretraction) or as a session option (adaptive layers). */
+const SPECIAL = new Set(["brimType", "deretractionSpeed", "adaptiveLayers", "adaptiveQuality"]);
+const EXT_PLAIN = EXTENDED.filter((x) => !SPECIAL.has(x.id));
+const extendedNative = (s: PrintSettings) => Object.assign({}, ...EXT_PLAIN.map((x) => nativeKeys(x, s[x.id]))) as Record<string, string>;
+/** Automatic variable layer height (bridge session options); always sent so what's shown is what's applied. */
+const adaptive = (s: PrintSettings) => ({ adaptive_layer_height: b(s.adaptiveLayers), adaptive_layer_height_quality: n(s.adaptiveQuality) });
+const brimTypeOf = (s: PrintSettings) => (s.adhesion === "brim" ? s.brimType : "no_brim");
+const deretraction = (s: PrintSettings) => n(s.deretractionSpeed > 0 ? s.deretractionSpeed : s.retractionSpeed);
 
 /** Numbers only ever leave as finite decimals: OrcaWasm accepts "NaN" silently (seen in testing). */
 const n = (v: number) => {
@@ -35,9 +45,10 @@ export const ORCA_SETTINGS_SUPPORT: SettingsSupport = {
     "adhesion", "skirtLoops", "skirtDistance", "brimWidth", "raftLayers",
     "fanMin", "fanMax", "noCoolingFirstLayers", "overhangFan",
     "retractionLength", "retractionSpeed", "zHop", "avoidCrossingWalls",
+    ...EXTENDED.map((x) => x.id),
   ] satisfies SettingId[],
   options: {
-    infillPattern: ["grid", "line", "rectilinear", "gyroid", "cubic", "honeycomb", "triangles", "crosshatch"],
+    infillPattern: ["grid", "line", "rectilinear", "gyroid", "cubic", "honeycomb", "triangles", "crosshatch", "adaptivecubic", "lightning", "3dhoneycomb", "concentric", "tri-hexagon"],
     seamPosition: ["aligned", "nearest", "back", "random"],
     supportType: ["normal", "tree"],
     supportPattern: ["default", "rectilinear", "rectilinear-grid", "honeycomb", "lightning"],
@@ -84,9 +95,9 @@ function reviewedSettings(s: PrintSettings, printer: SlicingPrinterProfile): Rec
   return {
     // Engine-level corrections (docs/SLICER_ARCHITECTURE.md): the SV06 start G-code uses
     // relative extrusion (M83), which OrcaWasm's bridge doesn't default to; adaptive layer
-    // height is on in the upstream process but would change the layer height the user chose.
+    // height is on in the upstream process: it's the user's choice (off by default).
     use_relative_e_distances: "1",
-    adaptive_layer_height: "0",
+    ...adaptive(s),
     // Filament
     nozzle_temperature: n(s.nozzleTemp),
     nozzle_temperature_initial_layer: n(s.nozzleTempFirstLayer),
@@ -122,7 +133,6 @@ function reviewedSettings(s: PrintSettings, printer: SlicingPrinterProfile): Rec
     outer_wall_speed: n(s.outerWallSpeed),
     inner_wall_speed: n(s.innerWallSpeed),
     sparse_infill_speed: n(s.infillSpeed),
-    internal_solid_infill_speed: n(s.innerWallSpeed),
     top_surface_speed: n(s.topSurfaceSpeed),
     initial_layer_speed: n(s.firstLayerSpeed),
     initial_layer_infill_speed: n(s.firstLayerSpeed),
@@ -143,7 +153,7 @@ function reviewedSettings(s: PrintSettings, printer: SlicingPrinterProfile): Rec
     // Adhesion (one of; "none" turns everything off)
     skirt_loops: adhesion === "skirt" ? n(s.skirtLoops) : "0",
     skirt_distance: n(s.skirtDistance),
-    brim_type: adhesion === "brim" ? "outer_only" : "no_brim",
+    brim_type: brimTypeOf(s),
     brim_width: n(s.brimWidth),
     raft_layers: adhesion === "raft" ? n(s.raftLayers) : "0",
     // Cooling
@@ -154,9 +164,11 @@ function reviewedSettings(s: PrintSettings, printer: SlicingPrinterProfile): Rec
     // Advanced
     retraction_length: n(s.retractionLength),
     retraction_speed: n(s.retractionSpeed),
-    deretraction_speed: n(s.retractionSpeed),
+    deretraction_speed: deretraction(s),
     z_hop: n(s.zHop),
     reduce_crossing_wall: b(s.avoidCrossingWalls),
+    // Extended settings (v2.2); the SV06 defaults are the values the engine already used.
+    ...extendedNative(s),
     // Printer facts that must agree with the profile (checked by the engine tests).
     printable_height: n(printer.maxZ),
     nozzle_diameter: n(printer.nozzleMm),
@@ -168,7 +180,7 @@ function reviewedSettings(s: PrintSettings, printer: SlicingPrinterProfile): Rec
  * when any of its settings differs from the presets' value (or touches a profile value that
  * Spoolroom can't represent); otherwise the upstream presets stay exactly as they are.
  */
-const CATALOG_GROUPS: { fields: SettingId[]; keys: (s: PrintSettings, c: CatalogSlicing) => Record<string, string> }[] = [
+const CATALOG_GROUPS: { fields: SettingId[]; keys: (s: PrintSettings, c: CatalogSlicing) => Record<string, string>; always?: boolean }[] = [
   { fields: ["nozzleTemp"], keys: (s) => ({ nozzle_temperature: n(s.nozzleTemp) }) },
   { fields: ["nozzleTempFirstLayer"], keys: (s) => ({ nozzle_temperature_initial_layer: n(s.nozzleTempFirstLayer) }) },
   { fields: ["bedTemp"], keys: (s, c) => ({ [BED_TEMP_KEY[c.bedType]]: n(s.bedTemp) }) },
@@ -195,7 +207,7 @@ const CATALOG_GROUPS: { fields: SettingId[]; keys: (s: PrintSettings, c: Catalog
   { fields: ["infillPattern"], keys: (s) => ({ sparse_infill_pattern: s.infillPattern }) },
   { fields: ["infillOverlap"], keys: (s) => ({ infill_wall_overlap: `${n(s.infillOverlap)}%` }) },
   { fields: ["outerWallSpeed"], keys: (s) => ({ outer_wall_speed: n(s.outerWallSpeed) }) },
-  { fields: ["innerWallSpeed"], keys: (s) => ({ inner_wall_speed: n(s.innerWallSpeed), internal_solid_infill_speed: n(s.innerWallSpeed) }) },
+  { fields: ["innerWallSpeed"], keys: (s) => ({ inner_wall_speed: n(s.innerWallSpeed) }) },
   { fields: ["infillSpeed"], keys: (s) => ({ sparse_infill_speed: n(s.infillSpeed) }) },
   { fields: ["topSurfaceSpeed"], keys: (s) => ({ top_surface_speed: n(s.topSurfaceSpeed) }) },
   { fields: ["firstLayerSpeed"], keys: (s) => ({ initial_layer_speed: n(s.firstLayerSpeed), initial_layer_infill_speed: n(s.firstLayerSpeed) }) },
@@ -223,11 +235,11 @@ const CATALOG_GROUPS: { fields: SettingId[]; keys: (s: PrintSettings, c: Catalog
   { fields: ["supportZDistance"], keys: (s) => ({ support_top_z_distance: n(s.supportZDistance) }) },
   { fields: ["supportXYDistance"], keys: (s) => ({ support_object_xy_distance: n(s.supportXYDistance) }) },
   {
-    fields: ["adhesion", "skirtLoops", "skirtDistance", "brimWidth", "raftLayers"],
+    fields: ["adhesion", "skirtLoops", "skirtDistance", "brimWidth", "raftLayers", "brimType"],
     keys: (s) => ({
       skirt_loops: s.adhesion === "skirt" ? n(s.skirtLoops) : "0",
       skirt_distance: n(s.skirtDistance),
-      brim_type: s.adhesion === "brim" ? "outer_only" : "no_brim",
+      brim_type: brimTypeOf(s),
       brim_width: n(s.brimWidth),
       raft_layers: s.adhesion === "raft" ? n(s.raftLayers) : "0",
     }),
@@ -238,9 +250,12 @@ const CATALOG_GROUPS: { fields: SettingId[]; keys: (s: PrintSettings, c: Catalog
   { fields: ["overhangFan"], keys: (s) => ({ overhang_fan_speed: n(s.overhangFan) }) },
   // A filament preset's own retraction values override the machine's unless "nil": set both.
   { fields: ["retractionLength"], keys: (s) => ({ retraction_length: n(s.retractionLength), filament_retraction_length: n(s.retractionLength) }) },
-  { fields: ["retractionSpeed"], keys: (s) => ({ retraction_speed: n(s.retractionSpeed), deretraction_speed: n(s.retractionSpeed), filament_retraction_speed: n(s.retractionSpeed), filament_deretraction_speed: n(s.retractionSpeed) }) },
+  { fields: ["retractionSpeed", "deretractionSpeed"], keys: (s) => ({ retraction_speed: n(s.retractionSpeed), deretraction_speed: deretraction(s), filament_retraction_speed: n(s.retractionSpeed), filament_deretraction_speed: deretraction(s) }) },
   { fields: ["zHop"], keys: (s) => ({ z_hop: n(s.zHop), filament_z_hop: n(s.zHop) }) },
   { fields: ["avoidCrossingWalls"], keys: (s) => ({ reduce_crossing_wall: b(s.avoidCrossingWalls) }) },
+  { fields: ["adaptiveLayers", "adaptiveQuality"], keys: adaptive, always: true },
+  // Extended settings (v2.2): one group per native key.
+  ...EXT_PLAIN.map((x) => ({ fields: [x.id] as SettingId[], keys: (s: PrintSettings) => nativeKeys(x, s[x.id]) })),
 ];
 
 /** Every catalog group covers distinct settings; together they cover every mapped setting. */
@@ -250,7 +265,7 @@ export const CATALOG_GROUP_FIELDS: readonly SettingId[] = CATALOG_GROUPS.flatMap
 export function catalogSettings(s: PrintSettings, c: CatalogSlicing): Record<string, string> {
   const out: Record<string, string> = { ...c.corrections };
   for (const g of CATALOG_GROUPS) {
-    if (g.fields.some((f) => s[f] !== c.base[f] || c.touched.includes(f))) Object.assign(out, g.keys(s, c));
+    if (g.always || g.fields.some((f) => s[f] !== c.base[f] || c.touched.includes(f))) Object.assign(out, g.keys(s, c));
   }
   return out;
 }

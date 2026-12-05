@@ -11,6 +11,10 @@ import { describe, expect, it } from "vitest";
 import { toOrcaSettings } from "@/lib/slicing/engines/orcawasm/mapping";
 import { defaultSettings, SV06_SLICING } from "@/lib/slicing/settings/presets";
 import type { PrintSettings } from "@/lib/slicing/settings/schema";
+import { validateGeneratedGcode } from "@/lib/slicing/gcode-validate";
+import { shape } from "@/lib/mesh/primitives";
+import { analyzeMesh } from "@/lib/mesh/analysis";
+import type { MeshAsset } from "@/lib/mesh/types";
 import { ENGINE_PRESENT, model, onPlate, slice } from "./engine";
 
 const same = (got: string | undefined, want: string) => {
@@ -24,7 +28,8 @@ const same = (got: string | undefined, want: string) => {
  * their effect instead.
  */
 const NOT_ECHOED: Record<string, string> = {
-  adaptive_layer_height: "OrcaWasm bridge session option — the layer-height test asserts exact layer counts, which adaptive layers would change",
+  adaptive_layer_height: "OrcaWasm bridge session option — the adaptive-layer test checks variable Z steps; the layer-height test checks exact counts with it off",
+  adaptive_layer_height_quality: "OrcaWasm bridge session option — checked with adaptive layers on",
 };
 const typeCount = (text: string, t: string) => text.split("\n").filter((l) => l === `;TYPE:${t}`).length;
 const cube = () => [onPlate(model("cube20-binary.stl"), 110, 110)];
@@ -42,6 +47,21 @@ describe.skipIf(!ENGINE_PRESENT)("OrcaWasm: every mapped setting is applied", ()
       supportPlacement: "enforcers", treeSupportStyle: "organic", supportInterfacePattern: "concentric", supportInterfaceSpacing: 0.3, supportBottomInterfaceLayers: 2,
       supportBottomZDistance: 0.25, supportExpansion: 1, treeBranchAngle: 30, treeBranchDistance: 3, treeBranchDiameter: 4, treeDiameterGrowth: 3, treeBrimWidth: 4,
     }],
+    ["extended non-defaults (v2.2)", {
+      wallGenerator: "classic", seamGap: 5, scarfSeam: "external", onlyOneWallTop: true, detectThinWall: false, ironingType: "topmost", ironingFlow: 12, ironingSpacing: 0.15, ironingSpeed: 25,
+      bridgeFlow: 0.9, bridgeAngle: 30, xyContourCompensation: 0.05, xyHoleCompensation: 0.1, elephantFootCompensation: 0.15, resolution: 0.02,
+      topSurfacePattern: "concentric", bottomSurfacePattern: "rectilinear", internalSolidPattern: "alignedrectilinear", infillDirection: 30, wallSequence: "outer wall/inner wall", infillCombination: true,
+      infillPattern: "lightning", smallPerimeterSpeed: 40, bridgeSpeed: 20, gapFillSpeed: 25, internalSolidSpeed: 60,
+      outerWallAccel: 500, innerWallAccel: 800, topSurfaceAccel: 600, travelAccel: 1000, firstLayerAccel: 400,
+      adhesion: "brim", brimType: "brim_ears", brimObjectGap: 0.2, skirtHeight: 3, raftContactDistance: 0.15, raftExpansion: 2,
+      slowDownForCooling: false, minLayerTime: 6, minPrintSpeed: 15, fullFanSpeedLayer: 4,
+      deretractionSpeed: 25, zHop: 0.4, zHopType: "Spiral Lift", wipe: false, wipeDistance: 2, retractOnLayerChange: false, reduceInfillRetraction: false,
+      fuzzySkin: "external", fuzzySkinThickness: 0.25, fuzzySkinPointDistance: 0.5,
+    }],
+    ["extended alternatives (v2.2)", { infillPattern: "adaptivecubic", adhesion: "skirt", skirtHeight: 2, materialType: "PETG" }],
+    ["infill patterns (v2.2)", { infillPattern: "3dhoneycomb" }],
+    ["infill patterns (v2.2) 2", { infillPattern: "tri-hexagon", adhesion: "raft", raftContactDistance: 0.2 }],
+    ["infill patterns (v2.2) 3", { infillPattern: "concentric" }],
   ])("%s", async (_name, over) => {
     const settings = { ...defaultSettings(), ...over };
     const { config } = await slice(cube(), over);
@@ -125,3 +145,81 @@ describe.skipIf(!ENGINE_PRESENT)("OrcaWasm: settings change the output", () => {
     expect(a.text.length).not.toBe(b.text.length);
   });
 });
+
+describe.skipIf(!ENGINE_PRESENT)("OrcaWasm: extended settings change the output (v2.2)", () => {
+  /** Layer heights after the first layer: the ;HEIGHT: right after each layer's ;Z: (other ;HEIGHT: lines are bridges). */
+  const heights = (text: string) => [...text.matchAll(/^;LAYER_CHANGE\n;Z:[\d.]+\n;HEIGHT:([\d.]+)$/gm)].slice(1).map((m) => Math.round(Number(m[1]) * 1000) / 1000);
+  const suzanne = () => [onPlate(model("realworld/blender-suzanne-subsurf2-binary.stl"), 110, 110)];
+  const ball = () => {
+    const positions = shape("sphere", 30);
+    const { analysis, hull } = analyzeMesh(positions);
+    const asset: MeshAsset = { id: "sphere", name: "Sphere", format: "generated", fileName: "sphere", sha256: "shape:sphere:30", unit: "mm", positions, preview: null, hull, sourceOffset: [0, 0, 0], analysis, warnings: [] };
+    return [onPlate(asset, 110, 110)];
+  };
+
+  it("SV06 defaults leave the G-code as it was: extended keys equal the engine's own profile values", async () => {
+    // Sent explicitly now; the defaults are the values the reviewed SV06 chain already resolved to.
+    const { config } = await slice(cube(), {});
+    expect(config.get("slow_down_layer_time")).toBe("4");
+    expect(config.get("deretraction_speed")).toBe("30");
+    expect(config.get("internal_solid_infill_speed")).toBe("40");
+    const petg = await slice(cube(), defaultSettings("PETG"));
+    expect(petg.config.get("slow_down_layer_time")).toBe("8");
+  });
+
+  it("automatic variable layer height: varying Z steps within the layer limits", async () => {
+    const fixed = await slice(ball(), {});
+    // Fixed layers: 0.2 mm throughout (the engine may shorten the last layer or two to meet the top).
+    expect(heights(fixed.text).filter((h) => h !== 0.2).length).toBeLessThanOrEqual(2);
+    const adaptive = await slice(ball(), { adaptiveLayers: true, adaptiveQuality: 0.2 });
+    const d = heights(adaptive.text);
+    expect(new Set(d).size).toBeGreaterThan(5);
+    expect(Math.min(...d)).toBeGreaterThanOrEqual(SV06_SLICING.layerHeight.min - 1e-6);
+    expect(Math.max(...d)).toBeLessThanOrEqual(SV06_SLICING.layerHeight.max + 1e-6);
+    const coarse = await slice(ball(), { adaptiveLayers: true, adaptiveQuality: 0.9 });
+    expect(coarse.analysis.layerCount!).toBeLessThan(adaptive.analysis.layerCount!);
+  });
+
+  it("ironing adds ironing toolpaths on top surfaces", async () => {
+    const a = await slice(cube(), {});
+    const b = await slice(cube(), { ironingType: "top" });
+    expect(typeCount(a.text, "Ironing")).toBe(0);
+    expect(typeCount(b.text, "Ironing")).toBeGreaterThan(0);
+  });
+
+  it("fuzzy skin jitters the outer wall (more points per layer)", async () => {
+    const lines = (t: string) => t.split("\n").filter((l) => l.startsWith("G1 ")).length;
+    const a = await slice(cube(), {});
+    const b = await slice(cube(), { fuzzySkin: "external", fuzzySkinPointDistance: 0.3 });
+    expect(lines(b.text)).toBeGreaterThan(lines(a.text) * 1.5);
+  });
+
+  it("spiral vase: no infill and no inner walls, Z rises continuously", async () => {
+    const cyl = [onPlate(model("cylinder30x40.stl"), 110, 110)];
+    const b = await slice(cyl, { spiralVase: true });
+    expect(typeCount(b.text, "Sparse infill")).toBe(0);
+    expect(typeCount(b.text, "Inner wall")).toBe(0);
+    expect(b.text).toMatch(/^G1 Z[\d.]+ X[\d.]+ Y[\d.]+ E/m);
+    const v = validateGeneratedGcode(b.text, SV06_SLICING, { ...defaultSettings(), spiralVase: true });
+    expect(v.checks.filter((c) => c.status !== "pass")).toEqual([]);
+  });
+
+  it("adaptive layers, ironing, fuzzy skin and brim ears pass Spoolroom's G-code validation", async () => {
+    const over: Partial<PrintSettings> = { adaptiveLayers: true, ironingType: "top", fuzzySkin: "external", adhesion: "brim", brimType: "brim_ears" };
+    const { text } = await slice(ball(), over);
+    const v = validateGeneratedGcode(text, SV06_SLICING, { ...defaultSettings(), ...over });
+    expect(v.checks.filter((c) => c.status !== "pass")).toEqual([]);
+    // Suzanne's thinnest detail is skipped by the automatic profile: the validator warns about the mid-air layer.
+    const s = await slice(suzanne(), { adaptiveLayers: true, adaptiveQuality: 0.2 });
+    const gaps = validateGeneratedGcode(s.text, SV06_SLICING, { ...defaultSettings(), adaptiveLayers: true, adaptiveQuality: 0.2 });
+    expect(gaps.checks.find((c) => c.id === "layer-gaps")?.status).toBe("warn");
+    expect(gaps.blocking).toBe(false);
+  });
+
+  it("brim ears: much less brim than a full outer brim", async () => {
+    const full = await slice(cube(), { adhesion: "brim", brimWidth: 5 });
+    const ears = await slice(cube(), { adhesion: "brim", brimWidth: 5, brimType: "brim_ears" });
+    expect(ears.analysis.filamentLengthMm!).toBeLessThan(full.analysis.filamentLengthMm!);
+  });
+});
+

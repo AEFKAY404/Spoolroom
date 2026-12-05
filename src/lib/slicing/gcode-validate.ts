@@ -104,6 +104,9 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
   let layers = 0;
   let lastLayerZ = -Infinity;
   let nonMonotonic = 0;
+  // Printed layers more than 1 mm above the previous printed layer: nothing below them (the engine skips empty layers).
+  let gaps = 0;
+  let firstGapZ: number | null = null;
   let maxNozzle = 0, maxBed = 0;
   let firstNozzleWait: number | null = null, firstBedWait: number | null = null;
   const toolChanges: string[] = [];
@@ -138,6 +141,7 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
       if (Number.isFinite(lz)) {
         layers++;
         if (lz < lastLayerZ - 1e-6) nonMonotonic++;
+        else if (layers > 1 && lz - lastLayerZ > 1 + 1e-6) { gaps++; firstGapZ ??= lz; }
         lastLayerZ = lz;
       }
       continue;
@@ -299,6 +303,7 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
   if (cat && cat.excluded.length)
     add("excluded-area", "Nothing printed in excluded areas", excludedHits === 0 ? "pass" : "fail", excludedHits === 0 ? "No printed line enters the bed's excluded regions." : `${excludedHits} printed point(s) fall inside an excluded region of the bed (first at ${firstExcluded}). Move the model.`);
   add("layers", "Layers go upwards", layers > 0 && nonMonotonic === 0 ? "pass" : "fail", layers > 0 ? (nonMonotonic ? `${nonMonotonic} layer(s) lower than the one before.` : `${layers} layers, each above the last.`) : "No layer markers found.");
+  add("layer-gaps", "No layers printed in mid-air", gaps === 0 ? "pass" : "warn", gaps === 0 ? "Each layer starts within 1 mm of the one below." : `${gaps} layer(s) start more than 1 mm above the previous printed layer (first at Z ${f1(firstGapZ!)} mm): a small detail would print in mid-air. Variable layer height can skip very thin features; check the Preview.`);
   add("tool-changes", "Single extruder", toolChanges.length === 0 && m600 === 0 ? "pass" : toolChanges.length ? "fail" : "warn",
     toolChanges.length ? `Tool changes to ${[...new Set(toolChanges)].join(", ")} on a single-extruder printer.` : m600 ? `${m600} filament-change pause(s) (M600).` : "No tool changes.");
   add("forbidden", "No firmware-changing commands", forbidden.size === 0 ? "pass" : "fail",

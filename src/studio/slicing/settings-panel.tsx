@@ -32,6 +32,7 @@ const CATEGORIES: { id: SectionId; label: string }[] = [
   { id: "speed", label: "Speed" },
   { id: "cooling", label: "Cooling" },
   { id: "advanced", label: "Retraction & travel" },
+  { id: "special", label: "Special modes" },
 ];
 
 const anyModified = (ctl: SettingsCtl, ids: readonly SettingId[]) => ids.some((id) => ctl.modified(id));

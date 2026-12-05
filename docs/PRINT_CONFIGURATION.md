@@ -43,8 +43,18 @@ Basic mode shows the fields marked **B**; Advanced shows everything, with search
 | Cooling | minimum fan, maximum fan, no fan for the first N layers, overhang and bridge fan |
 | Advanced | retraction length, retraction speed, Z hop, avoid crossing walls |
 
+**Extended settings (v2.2)** are defined in one table (`src/lib/slicing/settings/extended.ts`):
+native key, section, range, SV06 default (the value the reviewed SV06 chain already resolved to,
+so its G-code is unchanged), catalog fallback, and when the setting applies. They appear only in
+Custom. Automatic variable layer height is a bridge session option (`adaptive_layer_height`,
+`_quality`): not echoed, so its test checks the layer heights in the G-code instead; it is sent
+explicitly for every printer so what the panel shows is what the engine does. Per-feature
+accelerations are limited to the printer's maximum. Not exposed: arc fitting, sequential
+printing, pressure advance (docs/V2_CAPABILITY_MATRIX.md).
+
 **Infill patterns offered for OrcaWasm:** grid, lines, rectilinear, gyroid, cubic,
-honeycomb, triangles and cross hatch.
+honeycomb, triangles, cross hatch, adaptive cubic, lightning, 3D honeycomb, concentric and
+tri-hexagon.
 - Each was sliced and its native name confirmed.
 - OrcaSlicer calls "zig-zag" `rectilinear`.
 

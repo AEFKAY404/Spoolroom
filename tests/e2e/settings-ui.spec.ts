@@ -92,7 +92,7 @@ test.describe("print settings: capsule and panel", () => {
     await expect(page.getByTestId("summary-strength")).toContainText("35%");
     await view(page, "Custom");
     await expect(page.getByTestId("set-infillDensity")).toHaveValue("35");
-    await expect(page.getByTestId("custom-count")).toHaveText(/^56 engine settings/);
+    await expect(page.getByTestId("custom-count")).toHaveText(/^120 engine settings/);
     await setNum(page, "set-wallLoops", "4");
     await page.getByTestId("set-infillPattern").selectOption("gyroid");
     await view(page, "Recommended");
@@ -209,8 +209,8 @@ test.describe("print settings: capsule and panel", () => {
     await page.getByTestId("settings-search").fill("retract");
     await expect(page.getByTestId("row-retractionLength")).toBeVisible();
     await expect(page.getByTestId("row-infillDensity")).toHaveCount(0);
-    // "Retraction & travel" matches the category name too: all four of its settings.
-    await expect(page.getByTestId("category-advanced")).toContainText("4");
+    // "Retraction & travel" matches the category name too: all ten of its settings.
+    await expect(page.getByTestId("category-advanced")).toContainText("10");
     await expect(page.getByTestId("category-quality")).toBeDisabled();
     // Escape clears the search first; the panel stays open.
     await page.keyboard.press("Escape");

@@ -7,9 +7,11 @@
  * covered by tests/engine/config-effects.test.ts. Nothing here holds model geometry.
  */
 
+import { EXTENDED, type ExtendedSettings } from "./extended";
+
 export const SETTINGS_VERSION = 1;
 
-export type SectionId = "printer" | "filament" | "quality" | "strength" | "speed" | "supports" | "adhesion" | "cooling" | "advanced";
+export type SectionId = "printer" | "filament" | "quality" | "strength" | "speed" | "supports" | "adhesion" | "cooling" | "advanced" | "special";
 
 export const SECTIONS: { id: SectionId; label: string; blurb: string }[] = [
   { id: "printer", label: "Printer", blurb: "The machine profile the G-code is generated for." },
@@ -21,10 +23,11 @@ export const SECTIONS: { id: SectionId; label: string; blurb: string }[] = [
   { id: "adhesion", label: "Bed adhesion", blurb: "Skirt, brim or raft around the first layer." },
   { id: "cooling", label: "Cooling", blurb: "Part-cooling fan." },
   { id: "advanced", label: "Advanced", blurb: "Retraction, travel and flow." },
+  { id: "special", label: "Special modes", blurb: "Spiral vase and surface texture." },
 ];
 
 export type MaterialType = "PLA" | "PLA+" | "PETG" | "TPU" | "ABS" | "ASA" | "PA" | "PC";
-export type InfillPattern = "grid" | "line" | "rectilinear" | "gyroid" | "cubic" | "honeycomb" | "triangles" | "crosshatch";
+export type InfillPattern = "grid" | "line" | "rectilinear" | "gyroid" | "cubic" | "honeycomb" | "triangles" | "crosshatch" | "adaptivecubic" | "lightning" | "3dhoneycomb" | "concentric" | "tri-hexagon";
 export type SeamPosition = "aligned" | "nearest" | "back" | "random";
 export type SupportType = "normal" | "tree";
 export type SupportPattern = "default" | "rectilinear" | "rectilinear-grid" | "honeycomb" | "lightning";
@@ -34,7 +37,7 @@ export type TreeSupportStyle = "default" | "organic" | "tree_slim" | "tree_stron
 export type SupportInterfacePattern = "auto" | "rectilinear" | "concentric" | "rectilinear_interlaced" | "grid";
 export type AdhesionType = "none" | "skirt" | "brim" | "raft";
 
-export interface PrintSettings {
+export interface PrintSettings extends ExtendedSettings {
   version: typeof SETTINGS_VERSION;
   // Filament (slicing parameters of the material; physical spool attributes come from the spool)
   materialType: MaterialType;
@@ -119,7 +122,7 @@ export interface PrintSettings {
 }
 
 export type SettingId = Exclude<keyof PrintSettings, "version">;
-export type Unit = "mm" | "mm/s" | "mm/s²" | "°C" | "%" | "mm³/s" | "g/cm³" | "°" | "layers" | "loops" | "×" | "";
+export type Unit = "mm" | "mm/s" | "mm/s²" | "°C" | "%" | "mm³/s" | "g/cm³" | "°" | "layers" | "loops" | "×" | "s" | "";
 
 interface FieldBase<K extends SettingId> {
   id: K;
@@ -190,7 +193,7 @@ export const FIELDS: Field[] = [
   num("bottomThickness", "strength", "Minimum bottom thickness", "mm", 0, 5, 0.1, "Adds bottom layers when the layer count alone would be thinner than this."),
   num("infillDensity", "strength", "Infill density", "%", 0, 100, 1, "How much of the interior is filled.", { basic: true }),
   { kind: "enum", id: "infillPattern", section: "strength", label: "Infill pattern", basic: true, description: "Shape of the sparse infill.",
-    options: [{ value: "grid", label: "Grid" }, { value: "line", label: "Lines" }, { value: "rectilinear", label: "Rectilinear" }, { value: "gyroid", label: "Gyroid" }, { value: "cubic", label: "Cubic" }, { value: "honeycomb", label: "Honeycomb" }, { value: "triangles", label: "Triangles" }, { value: "crosshatch", label: "Cross hatch" }],
+    options: [{ value: "grid", label: "Grid" }, { value: "line", label: "Lines" }, { value: "rectilinear", label: "Rectilinear" }, { value: "gyroid", label: "Gyroid" }, { value: "cubic", label: "Cubic" }, { value: "honeycomb", label: "Honeycomb" }, { value: "triangles", label: "Triangles" }, { value: "crosshatch", label: "Cross hatch" }, { value: "adaptivecubic", label: "Adaptive cubic" }, { value: "lightning", label: "Lightning" }, { value: "3dhoneycomb", label: "3D honeycomb" }, { value: "concentric", label: "Concentric" }, { value: "tri-hexagon", label: "Tri-hexagon" }],
     activeWhen: (s) => s.infillDensity > 0, inactiveReason: "No infill at 0 %." },
   num("infillOverlap", "strength", "Infill/wall overlap", "%", 0, 50, 1, "How far infill reaches into the walls, as a share of the infill width."),
 
@@ -254,5 +257,13 @@ export const FIELDS: Field[] = [
   num("zHop", "advanced", "Z hop", "mm", 0, 2, 0.05, "Lifts the nozzle during travel."),
   { kind: "bool", id: "avoidCrossingWalls", section: "advanced", label: "Avoid crossing walls", description: "Routes travel around walls to reduce stringing on visible surfaces." },
 ];
+
+// Extended settings (v2.2), generated from one table (extended.ts).
+FIELDS.push(...EXTENDED.map((x): Field => {
+  const base = { id: x.id, section: x.section, label: x.label, description: x.description, activeWhen: x.activeWhen, inactiveReason: x.inactiveReason };
+  if (x.type === "bool") return { ...base, kind: "bool" } as Field;
+  if (x.type === "enum") return { ...base, kind: "enum", options: x.options! } as Field;
+  return { ...base, kind: "number", unit: x.unit ?? "", min: x.min!, max: x.max!, step: x.step!, integer: x.integer } as Field;
+}));
 
 export const FIELD_BY_ID = new Map<SettingId, Field>(FIELDS.map((f) => [f.id, f]));

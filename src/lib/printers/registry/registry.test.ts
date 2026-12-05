@@ -86,10 +86,11 @@ describe("catalog printer profiles", () => {
   });
   it("sends only corrections and the groups the person changed", () => {
     const base = derived.settings;
-    expect(catalogSettings(base, printer.catalog!)).toEqual({ use_relative_e_distances: "1", curr_bed_type: "Textured PEI Plate" });
+    expect(catalogSettings(base, printer.catalog!)).toEqual({ use_relative_e_distances: "1", curr_bed_type: "Textured PEI Plate", adaptive_layer_height: "0", adaptive_layer_height_quality: "0.5" });
     const changed = catalogSettings({ ...base, infillDensity: 30, retractionLength: 1 }, printer.catalog!);
     expect(changed).toMatchObject({ sparse_infill_density: "30%", retraction_length: "1", filament_retraction_length: "1" });
     expect(Object.keys(changed)).not.toContain("wall_loops");
+    expect(catalogSettings({ ...base, ironingType: "top", fuzzySkin: "external" }, printer.catalog!)).toMatchObject({ ironing_type: "top", fuzzy_skin: "external" });
     // A setting whose profile value isn't representable is applied once the person sets it, even to the shown value.
     const touched = catalogPrinter(inputs({ touched: ["adhesion"] })).printer;
     expect(catalogSettings(base, touched.catalog!)).toMatchObject({ brim_type: "no_brim", skirt_loops: "0" });

@@ -2,6 +2,27 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.2.0 — Extended settings and variable layer height
+
+- **Automatic variable layer height** (Custom › Quality): thinner layers on curved and shallow
+  surfaces, thicker on steep ones, within the printer profile's layer limits, with a detail
+  vs speed slider. Off by default.
+- **About 50 more engine settings** in Custom, in the existing categories with search, changed
+  markers and reset: wall generator, seam gap and scarf seam, ironing, bridge flow and angle,
+  contour, hole and elephant-foot compensation, slicing resolution; top, bottom and internal
+  solid patterns, infill direction, wall order, combined infill, five more infill patterns
+  (adaptive cubic, lightning, 3D honeycomb, concentric, tri-hexagon); bridge, gap fill, small
+  perimeter and internal solid speeds, per-feature accelerations (limited to the printer's
+  maximum); brim type (incl. mouse ears) and gap, skirt height, raft gap and expansion; layer
+  cooling slow-down; deretraction speed, Z-hop type, wipe, retraction on layer change; spiral
+  vase and fuzzy skin. Recommended mode is unchanged.
+- **New G-code check:** warns when a layer would print more than 1 mm above the previous one
+  (a detail in mid-air), which automatic variable layers can cause on very thin features.
+- Verified on the engine: every new key is echoed in the G-code with the value chosen; variable
+  layers give varying layer heights within the limits; ironing, fuzzy skin, spiral vase and
+  brim ears change the toolpaths; the reviewed SV06 output is unchanged at the defaults. Engine
+  unchanged. Arc fitting, sequential printing and pressure advance remain deferred.
+
 ## 2.1.0 — Advanced supports
 
 - **Support enforcer and blocker volumes:** add a box or cylinder to an object from the

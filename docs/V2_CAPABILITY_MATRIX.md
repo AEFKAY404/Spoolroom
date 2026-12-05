@@ -67,15 +67,15 @@ needs our WASM integration (bridge) · **D** needs engine changes beyond the bri
 | Tree / normal support parameters | **A** (v2.1) | `support_type`, `support_style`, `tree_support_branch_*`, `support_base_pattern`, `support_interface_*`, `support_top_z_distance`, `support_bottom_z_distance`, `support_object_xy_distance`, `support_expansion`, `tree_support_brim_width`… | No | Ranges | Echo + support length change |
 | Support painting | **C** | Bridge must apply `faceAttributes` semantic `support` to `ModelVolume::supported_facets` | **Yes** (bridge) | — | Engine milestone |
 | Support preview isolation | A/E | Existing feature mask in Preview | No | — | — |
-| Adaptive layer height (automatic) | **B** | `adaptive_layer_height`, `_quality` | No | Min/max layer from process | Variable Z in G-code |
+| Adaptive layer height (automatic) | **A** (v2.2) | `adaptive_layer_height`, `_quality` | No | Min/max layer from process | Variable Z in G-code |
 | Manual layer-height profile | **C** | Bridge must accept `layer_height_profile` per object | **Yes** | Respect min/max | Engine milestone |
 | Modifier meshes (regional settings) | **C** | Bridge must accept `PARAMETER_MODIFIER` volumes with config | **Yes** | Regional ranges | Engine milestone |
 | Per-object settings | **C** | Bridge must apply per-object `config` | **Yes** | Ranges | Engine milestone |
 | Height-range modifiers | **C** | Bridge must accept `layer_config_ranges` | **Yes** | — | Engine milestone |
 | Seam painting | **C** | `faceAttributes` semantic `seam` → `seam_facets` | **Yes** | — | Engine milestone |
-| Extended quality/strength/speed/adhesion/cooling/travel settings | **B** | Native keys (e.g. `wall_generator`, `seam_gap`, `seam_slope_type`, `ironing_*`, `bridge_flow`, `xy_contour_compensation`, `elefant_foot_compensation`, `resolution`, `sparse_infill_pattern`, `infill_direction`, `wall_sequence`, `top_surface_pattern`, `*_speed`, `*_acceleration`, `brim_type`, `brim_object_gap`, `raft_layers`, `fan_*`, `slow_down_*`, `wipe`, `retract_*`, `z_hop_types`, `reduce_crossing_wall`…) | No | Machine limits; firmware-aware (pressure advance) | Echo + toolpath effect per group |
+| Extended quality/strength/speed/adhesion/cooling/travel settings | **A** (v2.2) | Native keys (e.g. `wall_generator`, `seam_gap`, `seam_slope_type`, `ironing_*`, `bridge_flow`, `xy_contour_compensation`, `elefant_foot_compensation`, `resolution`, `sparse_infill_pattern`, `infill_direction`, `wall_sequence`, `top_surface_pattern`, `*_speed`, `*_acceleration`, `brim_type`, `brim_object_gap`, `raft_layers`, `fan_*`, `slow_down_*`, `wipe`, `retract_*`, `z_hop_types`, `reduce_crossing_wall`…) | No | Machine limits; firmware-aware (pressure advance) | Echo + toolpath effect per group |
 | Arc fitting | **B** | `enable_arc_fitting` | No | Validator must bound arc extents, not only endpoints | Bounds test with arcs |
-| Spiral vase, fuzzy skin | **B** | `spiral_mode`, `fuzzy_skin*` | No | — | Toolpaths |
+| Spiral vase, fuzzy skin | **A** (v2.2) | `spiral_mode`, `fuzzy_skin*` | No | — | Toolpaths |
 | Sequential printing | **B** | `print_sequence=by object`, `extruder_clearance_*` | No | **Needs clearance/collision validation** | Deferred until validated |
 | Calibration models | E | Generated meshes | No | Existing checks | Unit |
 | Per-height parameter changes (temperature tower, etc.) | **B** | `layer_change_gcode` conditionals (`{if layer_z >= …}`) | No | Commands within reviewed set; temperatures within limits | Verified: M104 at the right layer |

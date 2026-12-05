@@ -82,7 +82,7 @@ export const GROUP_FIELDS = {
   supports: ["supportEnabled", "supportType", "supportBuildPlateOnly", "supportThreshold", "supportPattern", "supportSpacing", "supportInterfaceLayers", "supportZDistance", "supportXYDistance",
     "supportPlacement", "normalSupportStyle", "treeSupportStyle", "supportInterfacePattern", "supportInterfaceSpacing", "supportBottomInterfaceLayers", "supportBottomZDistance",
     "supportExpansion", "treeBranchAngle", "treeBranchDistance", "treeBranchDiameter", "treeDiameterGrowth", "treeBrimWidth"],
-  adhesion: ["adhesion", "skirtLoops", "skirtDistance", "brimWidth", "raftLayers"],
+  adhesion: ["adhesion", "skirtLoops", "skirtDistance", "brimWidth", "raftLayers", "brimType", "brimObjectGap", "skirtHeight", "raftContactDistance", "raftExpansion"],
 } as const satisfies Record<string, readonly SettingId[]>;
 
 /** What a quality preset (or a catalog process) replaces when it is chosen. */

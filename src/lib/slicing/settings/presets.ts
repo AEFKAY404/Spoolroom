@@ -9,6 +9,7 @@
  * validated on a physical printer yet (docs/PRINTER_VALIDATION.md).
  */
 import type { PrinterProfile } from "@/lib/printers/profile";
+import { SV06_EXTENDED } from "./extended";
 import { SETTINGS_VERSION, type MaterialType, type PrintSettings, type SettingId } from "./schema";
 
 /** A printer as the slicer needs it: geometry plus firmware and safety limits. */
@@ -131,7 +132,7 @@ export interface MaterialPreset {
   type: MaterialType;
   label: string;
   /** Slicing parameters only — diameter and density come from the physical spool. */
-  values: Pick<PrintSettings, "nozzleTemp" | "nozzleTempFirstLayer" | "bedTemp" | "bedTempFirstLayer" | "flowRatio" | "maxVolumetricSpeed" | "fanMin" | "fanMax" | "noCoolingFirstLayers" | "overhangFan">;
+  values: Pick<PrintSettings, "nozzleTemp" | "nozzleTempFirstLayer" | "bedTemp" | "bedTempFirstLayer" | "flowRatio" | "maxVolumetricSpeed" | "fanMin" | "fanMax" | "noCoolingFirstLayers" | "overhangFan" | "minLayerTime">;
   /** Typical density if the spool doesn't say (g/cm³). */
   density: number;
   /** Manufacturer-typical nozzle range (from the upstream profile). */
@@ -144,44 +145,44 @@ export interface MaterialPreset {
 export const MATERIAL_PRESETS: Record<MaterialType, MaterialPreset> = {
   PLA: {
     type: "PLA", label: "PLA", engineBase: "PLA", density: 1.24, nozzleRange: [190, 240],
-    values: { nozzleTemp: 220, nozzleTempFirstLayer: 220, bedTemp: 55, bedTempFirstLayer: 55, flowRatio: 0.98, maxVolumetricSpeed: 12, fanMin: 100, fanMax: 100, noCoolingFirstLayers: 1, overhangFan: 100 },
+    values: { nozzleTemp: 220, nozzleTempFirstLayer: 220, bedTemp: 55, bedTempFirstLayer: 55, flowRatio: 0.98, maxVolumetricSpeed: 12, fanMin: 100, fanMax: 100, noCoolingFirstLayers: 1, overhangFan: 100, minLayerTime: 4 },
     notes: ["OrcaSlicer “Generic PLA”."],
   },
   "PLA+": {
     type: "PLA+", label: "PLA+", engineBase: "PLA", density: 1.24, nozzleRange: [190, 240],
-    values: { nozzleTemp: 220, nozzleTempFirstLayer: 220, bedTemp: 55, bedTempFirstLayer: 55, flowRatio: 0.98, maxVolumetricSpeed: 12, fanMin: 100, fanMax: 100, noCoolingFirstLayers: 1, overhangFan: 100 },
+    values: { nozzleTemp: 220, nozzleTempFirstLayer: 220, bedTemp: 55, bedTempFirstLayer: 55, flowRatio: 0.98, maxVolumetricSpeed: 12, fanMin: 100, fanMax: 100, noCoolingFirstLayers: 1, overhangFan: 100, minLayerTime: 4 },
     notes: ["OrcaSlicer has no generic PLA+ profile; these are the Generic PLA values. PLA+ blends vary by brand — use the temperatures on your spool's label."],
   },
   PETG: {
     type: "PETG", label: "PETG", engineBase: "PETG", density: 1.27, nozzleRange: [220, 260],
-    values: { nozzleTemp: 255, nozzleTempFirstLayer: 255, bedTemp: 80, bedTempFirstLayer: 80, flowRatio: 1, maxVolumetricSpeed: 10, fanMin: 20, fanMax: 100, noCoolingFirstLayers: 3, overhangFan: 100 },
+    values: { nozzleTemp: 255, nozzleTempFirstLayer: 255, bedTemp: 80, bedTempFirstLayer: 80, flowRatio: 1, maxVolumetricSpeed: 10, fanMin: 20, fanMax: 100, noCoolingFirstLayers: 3, overhangFan: 100, minLayerTime: 8 },
     notes: ["OrcaSlicer “Generic PETG”."],
   },
   TPU: {
     type: "TPU", label: "TPU", engineBase: "TPU", density: 1.24, nozzleRange: [200, 250],
-    values: { nozzleTemp: 240, nozzleTempFirstLayer: 240, bedTemp: 35, bedTempFirstLayer: 35, flowRatio: 1, maxVolumetricSpeed: 3.2, fanMin: 100, fanMax: 100, noCoolingFirstLayers: 1, overhangFan: 100 },
+    values: { nozzleTemp: 240, nozzleTempFirstLayer: 240, bedTemp: 35, bedTempFirstLayer: 35, flowRatio: 1, maxVolumetricSpeed: 3.2, fanMin: 100, fanMax: 100, noCoolingFirstLayers: 1, overhangFan: 100, minLayerTime: 8 },
     notes: ["OrcaSlicer “Generic TPU”. Its 3.2 mm³/s volumetric limit makes the engine slow down a lot; that is intended for flexible filament."],
   },
   ABS: {
     type: "ABS", label: "ABS", engineBase: "ABS", density: 1.04, nozzleRange: [240, 280],
-    values: { nozzleTemp: 260, nozzleTempFirstLayer: 260, bedTemp: 100, bedTempFirstLayer: 100, flowRatio: 0.926, maxVolumetricSpeed: 12, fanMin: 10, fanMax: 80, noCoolingFirstLayers: 3, overhangFan: 80 },
+    values: { nozzleTemp: 260, nozzleTempFirstLayer: 260, bedTemp: 100, bedTempFirstLayer: 100, flowRatio: 0.926, maxVolumetricSpeed: 12, fanMin: 10, fanMax: 80, noCoolingFirstLayers: 3, overhangFan: 80, minLayerTime: 3 },
     notes: ["OrcaSlicer “Generic ABS”, except the first-layer bed: upstream asks 105 °C, above the SV06's 100 °C limit, so it is 100 °C here.", "The SV06 is an open-frame printer; ABS warps and gives off fumes — an enclosure and ventilation are recommended."],
   },
   ASA: {
     type: "ASA", label: "ASA", engineBase: "ASA", density: 1.04, nozzleRange: [240, 280],
-    values: { nozzleTemp: 260, nozzleTempFirstLayer: 260, bedTemp: 100, bedTempFirstLayer: 100, flowRatio: 0.926, maxVolumetricSpeed: 12, fanMin: 10, fanMax: 80, noCoolingFirstLayers: 3, overhangFan: 80 },
+    values: { nozzleTemp: 260, nozzleTempFirstLayer: 260, bedTemp: 100, bedTempFirstLayer: 100, flowRatio: 0.926, maxVolumetricSpeed: 12, fanMin: 10, fanMax: 80, noCoolingFirstLayers: 3, overhangFan: 80, minLayerTime: 3 },
     notes: ["OrcaSlicer “Generic ASA”, except the first-layer bed (upstream 105 °C, capped at the SV06's 100 °C).", "Open-frame printer: an enclosure and ventilation are recommended."],
   },
   // PA and PC exist only for catalog printers whose vendor ships a tuned profile; their values
   // there come from that profile. These entries describe the material for checks and labels.
   PA: {
     type: "PA", label: "PA (nylon)", engineBase: null, density: 1.14, nozzleRange: [260, 300],
-    values: { nozzleTemp: 280, nozzleTempFirstLayer: 280, bedTemp: 90, bedTempFirstLayer: 90, flowRatio: 1, maxVolumetricSpeed: 8, fanMin: 0, fanMax: 30, noCoolingFirstLayers: 3, overhangFan: 30 },
+    values: { nozzleTemp: 280, nozzleTempFirstLayer: 280, bedTemp: 90, bedTempFirstLayer: 90, flowRatio: 1, maxVolumetricSpeed: 8, fanMin: 0, fanMax: 30, noCoolingFirstLayers: 3, overhangFan: 30, minLayerTime: 4 },
     notes: ["Nylon absorbs moisture: dry it before printing. It needs a hot end rated for its temperature and usually an enclosure."],
   },
   PC: {
     type: "PC", label: "PC", engineBase: null, density: 1.2, nozzleRange: [260, 300],
-    values: { nozzleTemp: 270, nozzleTempFirstLayer: 270, bedTemp: 100, bedTempFirstLayer: 100, flowRatio: 1, maxVolumetricSpeed: 8, fanMin: 0, fanMax: 30, noCoolingFirstLayers: 3, overhangFan: 30 },
+    values: { nozzleTemp: 270, nozzleTempFirstLayer: 270, bedTemp: 100, bedTempFirstLayer: 100, flowRatio: 1, maxVolumetricSpeed: 8, fanMin: 0, fanMax: 30, noCoolingFirstLayers: 3, overhangFan: 30, minLayerTime: 4 },
     notes: ["Polycarbonate needs a hot end rated for its temperature, a hot bed and an enclosure."],
   },
 };
@@ -206,6 +207,10 @@ export const QUALITY_PRESETS: Record<QualityPresetId, { label: string; blurb: st
   standard: { label: "Standard", blurb: "0.20 mm layers — the SV06 profile's default.", values: { layerHeight: 0.2, firstLayerHeight: 0.24, topLayers: 5, bottomLayers: 5, wallLoops: 3 } },
   draft: { label: "Draft", blurb: "0.24 mm layers — fastest within the SV06 profile's limit.", values: { layerHeight: 0.24, firstLayerHeight: 0.24, topLayers: 4, bottomLayers: 4, wallLoops: 2 } },
 };
+
+// The minimum layer time comes from the material preset.
+const { minLayerTime: _minLayerTime, ...SV06_EXTENDED_BASE } = SV06_EXTENDED;
+void _minLayerTime;
 
 /** Settings that aren't part of a quality or material preset (SV06 Standard process). */
 const BASE: Omit<PrintSettings, keyof QualityValues | keyof MaterialPreset["values"] | "materialType" | "filamentDiameter" | "density" | "version"> = {
@@ -262,6 +267,7 @@ const BASE: Omit<PrintSettings, keyof QualityValues | keyof MaterialPreset["valu
   retractionSpeed: 30,
   zHop: 0,
   avoidCrossingWalls: false,
+  ...SV06_EXTENDED_BASE,
 };
 
 export interface SpoolLike {

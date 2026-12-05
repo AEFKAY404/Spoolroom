@@ -216,10 +216,11 @@ async function run(h: OrcaHost, imp: ImportResult, c: Combo, names: Map<string, 
       for (const g of catalogKeysFor(settings, printer.catalog!)) {
         if (g.fields.some((f) => f in foreign) || g.fields.includes("adhesion")) continue;
         // The setting's own key (a group may also set related keys, e.g. the first-layer infill
-        // speed, once the user changes it). Retraction: the filament's value wins unless "nil".
+        // speed, once the user changes it). Retraction, wipe, Z-hop type: the filament's value wins unless "nil".
         const keys = Object.keys(g.keys);
         const own = `filament_${keys[0]}`;
-        const k = (g.fields[0].startsWith("retraction") || g.fields[0] === "zHop") && numeric(uniform(block.get(own))) !== null ? own : keys[0];
+        const ownRaw = uniform(block.get(own));
+        const k = ((g.fields[0].startsWith("retraction") || g.fields[0] === "zHop") && numeric(ownRaw) !== null) || (keys.includes(own) && ownRaw !== undefined && ownRaw !== "nil") ? own : keys[0];
         if (!block.has(k)) continue;
         const val = g.keys[k];
         const raw = uniform(block.get(k))!;
