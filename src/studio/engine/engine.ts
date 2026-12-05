@@ -190,6 +190,8 @@ export class StudioEngine {
   constructor(private readonly canvas: HTMLCanvasElement, private readonly opts: EngineOptions) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", alpha: false, preserveDrawingBuffer: false });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    // Cut preview (v2.0) clips one object's material; nothing else uses clipping planes.
+    this.renderer.localClippingEnabled = true;
     // The view cube is a second render() per frame; count both, reset once per frame.
     this.renderer.info.autoReset = false;
     this.pixelRatio = Math.min(window.devicePixelRatio || 1, opts.maxPixelRatio);

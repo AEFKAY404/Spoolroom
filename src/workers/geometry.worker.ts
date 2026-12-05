@@ -3,6 +3,7 @@ import { meshHealth } from "@/lib/mesh/health";
 import { autoOrient } from "@/lib/mesh/orient";
 import { linearOf, orientationStats } from "@/lib/mesh/overhang";
 import { repairMesh } from "@/lib/mesh/repair";
+import { cutMesh, mirrorMesh, splitComponents, type Piece } from "@/lib/mesh/edit";
 import type { GeometryIn } from "@/studio/prepare/geometry-protocol";
 
 /**
@@ -11,6 +12,7 @@ import type { GeometryIn } from "@/studio/prepare/geometry-protocol";
  * in this browser; nothing is sent anywhere. Long jobs are cancelled by terminating the worker.
  */
 const post = (m: unknown, transfer: Transferable[] = []) => (self as unknown as Worker).postMessage(m, transfer);
+const buffers = (ps: (Piece | null)[]): Transferable[] => ps.flatMap((p) => (p ? [p.positions.buffer, p.hull.buffer] : []));
 const cache = new Map<string, { positions: Float32Array; hull: Float32Array }>();
 
 self.onmessage = (e: MessageEvent<GeometryIn>) => {
@@ -27,6 +29,15 @@ self.onmessage = (e: MessageEvent<GeometryIn>) => {
       const g = cache.get(m.assetId);
       if (!g) throw new Error("geometry not loaded");
       post({ type: "done", jobId: m.jobId, result: orientationStats(g.positions, g.hull, linearOf(m.rotationDeg, m.scale), m.thresholdDeg) });
+    } else if (m.op === "cut") {
+      const r = cutMesh(m.positions, m.normal, m.d);
+      post({ type: "done", jobId: m.jobId, result: r }, buffers([r.below, r.above]));
+    } else if (m.op === "split") {
+      const pieces = splitComponents(m.positions);
+      post({ type: "done", jobId: m.jobId, result: pieces }, buffers(pieces));
+    } else if (m.op === "mirror") {
+      const out = mirrorMesh(m.positions, m.lin, m.axis);
+      post({ type: "done", jobId: m.jobId, result: out }, [out.buffer]);
     } else if (m.op === "forget") {
       cache.delete(m.assetId);
       post({ type: "done", jobId: m.jobId, result: null });

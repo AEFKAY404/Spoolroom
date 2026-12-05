@@ -29,6 +29,8 @@ import { ConfigControl, MachinePopover, SettingsBody, SettingsPanel } from "./se
 import type { Choice, MachineInfo, QualityOption, SectionFocus, SettingsCtl, SettingsView } from "./settings-ctl";
 import { SlicingClient, type EngineState } from "./client";
 import { buildSliceRequest, plateSignature } from "./plate";
+import { validatePlate } from "@/lib/mesh/validate";
+import { zipStore } from "@/lib/files/zip-write";
 import { checkSlicingSupport, engineInstalled } from "./support";
 
 /**
@@ -108,6 +110,8 @@ export interface GeneratedSlice {
   names: string[];
   /** Overall size of the sliced objects on the plate, mm (X, Y, Z). */
   plateSizeMm: [number, number, number] | null;
+  /** The plate it was sliced from (v2.0). */
+  plateName: string;
 }
 
 const fmtBytes = (b: number) => `${(b / 1048576).toFixed(1)} MB`;
@@ -385,7 +389,21 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
   const canSlice = ENGINE_AVAILABLE && blockers.length === 0 && !busy;
 
   // ---- results ---------------------------------------------------------------------------
-  const [generated, setGenerated] = useState<GeneratedSlice | null>(null);
+  // One result per plate (v2.0): editing a plate outdates only its own slice.
+  const activePlate = plateSnap.state.activePlate;
+  const [results, setResults] = useState<Map<string, GeneratedSlice>>(new Map());
+  const generated = results.get(activePlate) ?? null;
+  const setGenerated = useCallback((plateId: string, g: GeneratedSlice | null) => setResults((m) => {
+    const n = new Map(m);
+    if (g) n.set(plateId, g); else n.delete(plateId);
+    return n;
+  }), []);
+  // A deleted plate's result goes with it.
+  useEffect(() => {
+    const ids = new Set(plateSnap.state.plates.map((p) => p.id));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- prune results of removed plates
+    if ([...results.keys()].some((k) => !ids.has(k))) setResults((m) => new Map([...m].filter(([k]) => ids.has(k))));
+  }, [plateSnap.state.plates, results]);
   const [summaries, setSummaries] = useState<SliceSummary[]>([]);
   const [sliceError, setSliceError] = useState<string | null>(null);
   const seq = useRef(0);
@@ -408,12 +426,13 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
     } : x)));
   }, [generated, previewFile, previewAnalysis, previewSummary, spool]);
 
-  const slice = async () => {
-    if (!ENGINE_AVAILABLE || !canSlice || !request || !match.profile) return;
-    setSliceError(null);
+  /** Slices one plate's objects; returns its result (stored under the plate). */
+  const slicePlate = async (plateId: string, meshes: typeof plateSnap.meshes, sig: string, req: NonNullable<typeof request>["request"], open: boolean) => {
+    if (!match.profile || !store) return null;
+    const visible = meshes.filter((m) => m.visible);
     const c = getClient();
-    try {
-      const r = await c.slice(request.request);
+    {
+      const r = await c.slice(req);
       const text = new TextDecoder().decode(r.gcode);
       const validation = validateGeneratedGcode(text, match.profile, settings);
       const name = sliceFileName(visible.map((m) => m.name), settings);
@@ -439,12 +458,83 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
         }
         plateSizeMm = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]];
       }
-      setGenerated({ file, signature, result: meta, validation, summaryId: id, settings, quality: prefs.quality, stage, names: visible.map((m) => m.name), plateSizeMm });
-      onGenerated(file);
+      const g: GeneratedSlice = { file, signature: sig, result: meta, validation, summaryId: id, settings, quality: prefs.quality, stage, names: visible.map((m) => m.name), plateSizeMm, plateName: plateSnap.state.plates.find((p) => p.id === plateId)?.name ?? "" };
+      setGenerated(plateId, g);
+      if (open) onGenerated(file);
+      return g;
+    }
+  };
+
+  const slice = async () => {
+    if (!ENGINE_AVAILABLE || !canSlice || !request || !match.profile) return;
+    setSliceError(null);
+    try {
+      await slicePlate(activePlate, plateSnap.meshes, signature, request.request, true);
     } catch (e) {
       const err = e as Error;
       if (err.name !== "AbortError") setSliceError(err.message || "Slicing failed.");
     }
+  };
+
+  // ---- every plate (v2.0) ----------------------------------------------------------------
+  const platesWithObjects = plateSnap.state.plates.filter((p) => plateSnap.allMeshes.some((m) => m.visible && (m.plateId ?? plateSnap.state.plates[0].id) === p.id));
+  const plateSig = (plateId: string) => {
+    const meshes = plateSnap.allMeshes.filter((m) => (m.plateId ?? plateSnap.state.plates[0].id) === plateId);
+    return { meshes, sig: store ? plateSignature(meshes, store.assets, settings, `${match.profile?.id ?? printer.id ?? printer.name}#${touched.join(",")}`) : "" };
+  };
+  /** Plates whose slice is current (sliced, unchanged since). */
+  const currentPlates = platesWithObjects.filter((p) => results.get(p.id)?.signature === plateSig(p.id).sig);
+  const [batch, setBatch] = useState<{ done: number; total: number } | null>(null);
+  const sliceAll = async () => {
+    if (!ENGINE_AVAILABLE || !store || !match.profile || busy || batch) return;
+    setSliceError(null);
+    const todo = platesWithObjects.filter((p) => results.get(p.id)?.signature !== plateSig(p.id).sig);
+    setBatch({ done: 0, total: todo.length });
+    try {
+      for (let i = 0; i < todo.length; i++) {
+        const p = todo[i];
+        const { meshes, sig } = plateSig(p.id);
+        // Each plate is checked as Prepare checks it: nothing outside the printable area.
+        const issues = validatePlate(meshes.filter((m) => m.visible).map((m) => ({ id: m.id, name: m.name, bounds: store.boundsOf(m), visible: m.visible })), printer);
+        if (issues.some((x) => x.severity === "error")) throw new Error(`${p.name} has a problem to fix first: ${issues.find((x) => x.severity === "error")!.message}`);
+        const req = buildSliceRequest(meshes, store.assets, settings, match.profile);
+        // The same pre-slice checks as a single plate (skirt/brim room, engine limits).
+        const bad = validateSliceRequest(req.request, CAPS, { crossOriginIsolated: isolated }).find((x) => x.severity === "error" && x.code !== "cross_origin_isolation");
+        if (bad) throw new Error(`${p.name}: ${bad.message}`);
+        await slicePlate(p.id, meshes, sig, req.request, p.id === activePlate || i === todo.length - 1 && !todo.some((x) => x.id === activePlate));
+        setBatch({ done: i + 1, total: todo.length });
+      }
+    } catch (e) {
+      const err = e as Error;
+      if (err.name !== "AbortError") setSliceError(err.message || "Slicing failed.");
+    } finally {
+      setBatch(null);
+    }
+  };
+  const decisionOf = (g: GeneratedSlice) => exportDecision(validationStatus(match.profile?.id, g.settings.materialType), g.validation, { outdated: false, engineWarnings: g.result.warnings });
+  const packaged = currentPlates.map((p) => ({ plate: p, g: results.get(p.id)! }));
+  const canDownloadAll = platesWithObjects.length > 1 && packaged.length === platesWithObjects.length && packaged.every(({ g }) => decisionOf(g).kind !== "blocked");
+  const [allOpen, setAllOpen] = useState(false);
+  const zipName = () => `${(platesWithObjects[0] ? exportFileName(results.get(platesWithObjects[0].id)?.names ?? ["plates"]) : "plates").replace(/\.gcode$/i, "")} plates.zip`;
+  const downloadAll = async () => {
+    const files = await Promise.all(packaged.map(async ({ plate, g }, i) => ({ name: `${String(i + 1).padStart(2, "0")} ${plate.name} - ${exportFileName(g.names)}`, data: new Uint8Array(await g.file.arrayBuffer()) })));
+    const blob = new Blob([zipStore(files).buffer as ArrayBuffer], { type: "application/zip" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = zipName();
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+  const requestDownloadAll = () => {
+    if (!canDownloadAll) return;
+    if (packaged.every(({ g }) => decisionOf(g).kind === "validated")) void downloadAll();
+    else setAllOpen(true);
+  };
+  const plateStatus = (plateId: string): "empty" | "none" | "current" | "outdated" => {
+    if (!platesWithObjects.some((p) => p.id === plateId)) return "empty";
+    const r = results.get(plateId);
+    if (!r) return "none";
+    return r.signature === plateSig(plateId).sig ? "current" : "outdated";
   };
 
   // Export (src/lib/slicing/export.ts): blocked by any failed safety check or an outdated
@@ -825,11 +915,17 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
     setSaved((n) => n + 1);
   };
   const printerName = match.profile?.name ?? printer.name;
-  const exportDialog: ReactNode = confirmOpen && generated && decision ? (
+  const allDialog: ReactNode = allOpen && packaged[0] ? (
+    <ExperimentalExportDialog g={packaged[0].g} analysis={null} estMg={null} spool={spool} printerName={printerName} fileName={zipName()}
+      warnings={[...new Set(packaged.flatMap(({ g }) => decisionOf(g).warnings))]}
+      packageNote={`${packaged.length} plates, each its own validated G-code file, unchanged: ${packaged.map(({ plate }) => plate.name).join(", ")}. The figures below are for ${packaged[0].plate.name}.`}
+      onCancel={() => setAllOpen(false)} onConfirm={() => { void downloadAll(); setAllOpen(false); }} />
+  ) : null;
+  const exportDialog: ReactNode = allDialog ?? (confirmOpen && generated && decision ? (
     <ExperimentalExportDialog g={generated} analysis={previewAnalysis} estMg={resultMg} spool={spool} printerName={printerName} fileName={exportFileName(generated.names)} warnings={decision.warnings}
       onCancel={() => setConfirmOpen(false)}
       onConfirm={() => { download(); setSaved((n) => n + 1); setConfirmOpen(false); }} />
-  ) : null;
+  ) : null);
 
   // The result strip: what the slice produced, where the settings summary sits in Prepare.
   const resultStrip: ReactNode = showingGenerated && generated && decision ? (() => {
@@ -894,7 +990,7 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
     />
   ) : null;
 
-  return { sliceButton, overlay, configControl, floating, toast: toastNode, mobileSettings, plateSection, choosePrinter, openPanel, resultPanel, resultStrip, resultActions, exportDialog, generated, outdated, showingGenerated, engine, settings, summaries };
+  return { plates: { status: plateStatus, sliceAll, batch, canSliceAll: ENGINE_AVAILABLE && !busy && !batch && platesWithObjects.length > 1, canDownloadAll, requestDownloadAll, resultFor: (id: string) => results.get(id) ?? null, count: platesWithObjects.length }, sliceButton, overlay, configControl, floating, toast: toastNode, mobileSettings, plateSection, choosePrinter, openPanel, resultPanel, resultStrip, resultActions, exportDialog, generated, outdated, showingGenerated, engine, settings, summaries };
 }
 
 const noopSubscribe = () => () => {};
@@ -1084,9 +1180,11 @@ function ResultPanel({ g, outdated, current, previous, spool, downloadValidation
  * Confirmation before an experimental (not physically validated) download: the print's key
  * facts, every warning, and an explicit acknowledgement that isn't a certification.
  */
-function ExperimentalExportDialog({ g, analysis, estMg, spool, printerName, fileName, warnings, onCancel, onConfirm }: {
+function ExperimentalExportDialog({ g, analysis, estMg, spool, printerName, fileName, warnings, onCancel, onConfirm, packageNote }: {
   g: GeneratedSlice; analysis: GcodeAnalysis | null; estMg: number | null; spool: StudioSpool | null; printerName: string; fileName: string; warnings: string[];
   onCancel: () => void; onConfirm: () => void;
+  /** Several plates in one package (v2.0): what it holds. */
+  packageNote?: string;
 }) {
   const [ack, setAck] = useState(false);
   const st = g.validation.stats;
@@ -1117,6 +1215,7 @@ function ExperimentalExportDialog({ g, analysis, estMg, spool, printerName, file
         <p className="mt-1.5 text-warn" data-testid="export-warning-text">
           This G-code hasn&apos;t been physically validated on the {printerName}. Spoolroom&apos;s automatic checks passed, but they can&apos;t see your printer, its firmware or its condition.
         </p>
+        {packageNote && <p className="mt-2 rounded-lg bg-surface-2 px-3 py-2" data-testid="export-package">{packageNote}</p>}
         <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
           {main.map(([k, val, id]) => (
             <div key={k} className="contents"><dt className="text-muted">{k}</dt><dd className="text-right" data-testid={id}>{val}</dd></div>

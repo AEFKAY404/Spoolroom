@@ -2,6 +2,24 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.0.0 — Model editing and multiple plates
+
+- **Cut** (tool palette, C): place and turn a cutting plane in the viewport (or pick a direction
+  and position), preview one side, keep both parts or one, and lay parts on their cut faces. Cut
+  surfaces are closed, so every part is a printable solid; an open model's cut is reported before
+  it's applied. One undo step.
+- **Split into objects** for models with separate pieces, keeping them exactly in place.
+- **Mirror** across X, Y or Z, and **primitive shapes** (cube, cylinder, sphere, cone).
+- **Arrange by real footprints:** round and concave parts nest closer; optional rotation;
+  configurable gap; locked objects stay put; excluded bed regions respected; "Arrange onto more
+  plates" moves what doesn't fit onto new plates. Nothing is placed off the printable area.
+- **Multiple plates:** add, rename, duplicate, delete, switch, move objects between plates.
+  Each plate keeps its own slice and G-code; editing one never outdates another. "Slice all
+  plates" and "Download all plates" (a .zip of each validated G-code, unchanged, after the
+  experimental confirmation).
+- Phase 0 engine audit: docs/V2_CAPABILITY_MATRIX.md (what the engine supports today and what
+  needs a bridge change). The engine is unchanged.
+
 ## 1.9.0 — Printer directory and discoverability
 
 - **Printer compatibility directory** (/printers): every catalog model by manufacturer, with

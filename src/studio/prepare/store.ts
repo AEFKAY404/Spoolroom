@@ -6,8 +6,15 @@ import type { Bounds, MeshAnalysis, MeshAsset, Vec3 } from "@/lib/mesh/types";
 import { type PlateIssue, validatePlate } from "@/lib/mesh/validate";
 import { printableArea, type PrinterProfile } from "@/lib/printers/profile";
 import {
-  type Command, History, type MeshEntity, type WorkspaceState, addEntities, emptyWorkspace, patchEntity, removeEntities, select, selectAll, setTransforms,
+  type Command, History, type MeshEntity, type Plate, type WorkspaceState, addEntities, addPlate, compound, emptyWorkspace, moveToPlate, patchEntity, plateOf, removeEntities,
+  removePlate, renamePlate, replaceGeometry, select, selectAll, setTransforms,
 } from "../scene/workspace";
+import { Euler, Quaternion } from "three";
+import { analyzeMesh } from "@/lib/mesh/analysis";
+import type { Piece } from "@/lib/mesh/edit";
+import { apply3, linearOf } from "@/lib/mesh/overhang";
+import { packFootprints } from "@/lib/mesh/pack";
+import { shape, type ShapeKind } from "@/lib/mesh/primitives";
 import type { MeshWorkerOut } from "./protocol";
 
 /**
@@ -29,7 +36,10 @@ export interface ImportJob {
 export interface PrepareSnapshot {
   version: number;
   state: WorkspaceState;
+  /** Objects on the active plate (what is shown, checked and sliced). */
   meshes: MeshEntity[];
+  /** Objects on every plate. */
+  allMeshes: MeshEntity[];
   selected: MeshEntity[];
   bounds: Map<string, Bounds>;
   issues: PlateIssue[];
@@ -66,6 +76,11 @@ export class PrepareStore {
   private gesture: Map<string, Transform> | null = null;
   private boundsCache = new Map<string, { t: Transform; a: string; b: Bounds }>();
   private disposed = false;
+  /** Room kept free along the bed edges when arranging: the skirt/brim footprint (print settings). */
+  private edgeMargin = 0;
+  setEdgeMargin(mm: number) {
+    this.edgeMargin = Number.isFinite(mm) && mm > 0 ? Math.min(mm, 30) : 0;
+  }
 
   constructor(
     private printer: PrinterProfile,
@@ -81,12 +96,13 @@ export class PrepareStore {
   };
   getSnapshot = (): PrepareSnapshot => {
     if (this.snap) return this.snap;
-    const meshes = this.state.entities.filter((e): e is MeshEntity => e.kind === "mesh");
+    const allMeshes = this.state.entities.filter((e): e is MeshEntity => e.kind === "mesh");
+    const meshes = allMeshes.filter((m) => plateOf(this.state, m) === this.state.activePlate);
     const bounds = new Map<string, Bounds>();
     for (const m of meshes) bounds.set(m.id, this.boundsOf(m));
     const issues = validatePlate(meshes.map((m) => ({ id: m.id, name: m.name, bounds: bounds.get(m.id)!, visible: m.visible })), this.printer);
     this.snap = {
-      version: this.version, state: this.state, meshes,
+      version: this.version, state: this.state, meshes, allMeshes,
       selected: meshes.filter((m) => this.state.selection.includes(m.id)),
       bounds, issues, jobs: this.jobs,
       canUndo: this.history.canUndo, canRedo: this.history.canRedo,
@@ -257,7 +273,7 @@ export class PrepareStore {
       t = { ...t, position: [spot ? spot[0] : cx, spot ? spot[1] : cy, t.position[2]] };
       if (!spot) unplaced.push(asset.name);
       occupied.push({ x0: t.position[0] - size[0] / 2, y0: t.position[1] - size[1] / 2, x1: t.position[0] + size[0] / 2, y1: t.position[1] + size[1] / 2 });
-      entities.push({ id: uid("obj"), kind: "mesh", name: this.uniqueName(part.name, entities), format: part.format, assetId: asset.id, visible: true, locked: false, transform: t, sizeMm: size });
+      entities.push({ id: uid("obj"), kind: "mesh", name: this.uniqueName(part.name, entities), format: part.format, assetId: asset.id, visible: true, locked: false, transform: t, sizeMm: size, plateId: this.state.activePlate });
     }
     this.notice = unplaced.length
       ? { tone: "warn", text: `${unplaced.join(", ")} didn't fit next to the other objects and was placed in the middle of the plate. Move or arrange it.` }
@@ -473,29 +489,213 @@ export class PrepareStore {
     this.run(addEntities(out, out.length === 1 ? `Duplicate ${sel[0].name}` : `Duplicate ×${out.length}`));
   };
 
-  /** Arranges visible objects (or the selection) with the configured provider. */
-  arrange = (spacing = 6, onlySelection = false) => {
+  /**
+   * Arranges the active plate by real footprints (src/lib/mesh/pack.ts): visible objects, or the
+   * selection; locked objects stay put. With `overflow`, what doesn't fit moves to new plates
+   * (one undo step); otherwise it stays where it was and is named.
+   */
+  arrange = (spacing = 6, onlySelection = false, opts: { allowRotation?: boolean; overflow?: boolean } = {}) => {
     const snap = this.getSnapshot();
-    const targets = (onlySelection && snap.selected.length ? snap.selected : snap.meshes).filter((m) => m.visible);
-    const items = targets.map((m) => {
-      const b = this.boundsOf(m);
-      return { id: m.id, w: b.max[0] - b.min[0], d: b.max[1] - b.min[1] };
-    });
-    const res = this.arranger.arrange(items, this.plateRect(), spacing);
+    const vis = snap.meshes.filter((m) => m.visible);
+    const targets = new Set((onlySelection && snap.selected.length ? snap.selected : vis).map((m) => m.id));
+    const area = printableArea(this.printer);
+    const run = (list: MeshEntity[]) => packFootprints(list.map((m) => {
+      const a = this.assets.get(m.assetId)!;
+      return { id: m.id, positions: a.preview ?? a.positions, lin: linearOf(m.transform.rotationDeg, m.transform.scale), locked: m.locked || !targets.has(m.id), at: [m.transform.position[0], m.transform.position[1]] as [number, number] };
+    }), { area: { x0: area.minX + this.edgeMargin, y0: area.minY + this.edgeMargin, x1: area.maxX - this.edgeMargin, y1: area.maxY - this.edgeMargin }, excluded: this.printer.excluded ?? [], spacing, allowRotation: !!opts.allowRotation });
+    const placedTransform = (m: MeshEntity, pl: { x: number; y: number; rotZ: number }) => {
+      let t = m.transform;
+      if (pl.rotZ) {
+        const q = new Quaternion().setFromEuler(new Euler(...(t.rotationDeg.map((d) => (d * Math.PI) / 180) as Vec3), "XYZ"));
+        q.premultiply(new Quaternion().setFromAxisAngle({ x: 0, y: 0, z: 1 } as never, (pl.rotZ * Math.PI) / 180));
+        const e = new Euler().setFromQuaternion(q, "XYZ");
+        t = { ...t, rotationDeg: [e.x, e.y, e.z].map((v) => Math.round(((v * 180) / Math.PI) * 1e4) / 1e4) as Vec3 };
+      }
+      return { ...t, position: [pl.x, pl.y, t.position[2]] as Vec3 };
+    };
+    const res = run(vis);
     const next = new Map<string, Transform>();
-    for (const m of targets) {
-      const p = res.placed.get(m.id);
-      if (!p) continue;
-      const b = this.boundsOf(m);
-      const cx = (b.min[0] + b.max[0]) / 2, cy = (b.min[1] + b.max[1]) / 2;
-      next.set(m.id, { ...m.transform, position: [m.transform.position[0] + p[0] - cx, m.transform.position[1] + p[1] - cy, m.transform.position[2]] });
+    for (const m of vis) {
+      const pl = res.placed.get(m.id);
+      if (pl) next.set(m.id, placedTransform(m, pl));
     }
-    this.notice = res.unplaced.length
-      ? { tone: "warn", text: `${res.unplaced.length} object(s) couldn't be placed and were left where they were: ${res.unplaced.map((u) => `${this.entity(u.id)?.name} — ${u.reason}`).join(" ")}` }
-      : { tone: "info", text: `Arranged ${res.placed.size} object(s) (${this.arranger.name}, ${spacing} mm apart).` };
-    if (next.size) this.run(setTransforms(this.state, next, "Arrange"));
-    else this.emit();
+    const cmds: Command[] = [];
+    if (next.size) cmds.push(setTransforms(this.state, next, "Arrange"));
+    let leftover = vis.filter((m) => res.unplaced.includes(m.id));
+    let newPlates = 0;
+    if (opts.overflow && leftover.length) {
+      // Fill new plates in turn with what didn't fit.
+      let state = cmds.reduce((st, c) => c.apply(st), this.state);
+      for (let guard = 0; leftover.length && guard < 50; guard++) {
+        const r = run(leftover.map((m) => ({ ...m, locked: false })));
+        if (!r.placed.size) break;
+        const plate = this.newPlate(state);
+        const add = addPlate(plate);
+        state = add.apply(state);
+        const moved = leftover.filter((m) => r.placed.has(m.id));
+        const mv = moveToPlate(state, moved.map((m) => m.id), plate.id, new Map(moved.map((m) => [m.id, placedTransform(m, r.placed.get(m.id)!)])));
+        state = mv.apply(state);
+        cmds.push(add, mv);
+        newPlates++;
+        leftover = leftover.filter((m) => !r.placed.has(m.id));
+      }
+    }
+    const names = leftover.map((m) => m.name);
+    this.notice = names.length
+      ? { tone: "warn", text: `${names.length} object(s) don't fit on the plate${opts.overflow ? " even on their own" : ""} and were left where they were: ${names.join(", ")}.${opts.overflow ? "" : " Use “Arrange onto more plates”, cut them, or scale them down."}` }
+      : { tone: "info", text: `Arranged ${vis.length - names.length} object(s) by footprint, ${spacing} mm apart${opts.allowRotation ? ", rotating where it helps" : ""}${newPlates ? `, onto ${newPlates} new plate${newPlates === 1 ? "" : "s"}` : ""}.` };
+    if (cmds.length) {
+      const keep = this.state.activePlate;
+      this.run(compound(newPlates ? "Arrange onto plates" : "Arrange", cmds));
+      // Stay on the plate being arranged.
+      this.state = { ...this.state, activePlate: keep };
+      this.emit();
+    } else this.emit();
   };
+
+  // ---- v2.0: plates ---------------------------------------------------------------------------
+  private newPlate(st = this.state): Plate {
+    let n = st.plates.length + 1;
+    while (st.plates.some((p) => p.name === `Plate ${n}`)) n++;
+    return { id: uid("plate"), name: `Plate ${n}` };
+  }
+  setActivePlate = (id: string) => {
+    if (this.gesture || !this.state.plates.some((p) => p.id === id) || id === this.state.activePlate) return;
+    this.state = { ...this.state, activePlate: id, selection: [] };
+    this.emit();
+  };
+  addPlate = () => this.run(addPlate(this.newPlate()));
+  renamePlate = (id: string, name: string) => {
+    const n = name.trim().slice(0, 40);
+    if (n && this.state.plates.find((p) => p.id === id)?.name !== n) this.run(renamePlate(this.state, id, n));
+  };
+  deletePlate = (id: string) => {
+    if (this.state.plates.length > 1) this.run(removePlate(this.state, id));
+  };
+  /** Copies a plate and its objects (sharing their geometry). */
+  duplicatePlate = (id: string) => {
+    const src = this.state.plates.find((p) => p.id === id);
+    if (!src) return;
+    const plate: Plate = { id: uid("plate"), name: this.uniquePlateName(`${src.name} copy`) };
+    const copies: MeshEntity[] = this.getSnapshot().allMeshes.filter((m) => plateOf(this.state, m) === id).map((m) => ({ ...m, id: uid("obj"), plateId: plate.id }));
+    const idx = this.state.plates.findIndex((p) => p.id === id) + 1;
+    this.run(compound(`Duplicate ${src.name}`, [addPlate(plate, idx), addEntities(copies, "copies")]));
+  };
+  private uniquePlateName(base: string) {
+    const names = new Set(this.state.plates.map((p) => p.name));
+    if (!names.has(base)) return base;
+    for (let i = 2; ; i++) if (!names.has(`${base} ${i}`)) return `${base} ${i}`;
+  }
+  /** Moves objects to another plate, into free space there where possible. */
+  moveToPlate = (ids: string[], plateId: string) => {
+    if (!ids.length || !this.state.plates.some((p) => p.id === plateId)) return;
+    const plate = this.plateRect();
+    const occupied: Rect[] = this.getSnapshot().allMeshes.filter((m) => plateOf(this.state, m) === plateId && m.visible).map((m) => {
+      const b = this.boundsOf(m);
+      return { x0: b.min[0], y0: b.min[1], x1: b.max[0], y1: b.max[1] };
+    });
+    const ts = new Map<string, Transform>();
+    for (const id of ids) {
+      const e = this.entity(id);
+      if (!e) continue;
+      const b = this.boundsOf(e);
+      const w = b.max[0] - b.min[0], d = b.max[1] - b.min[1];
+      const spot = findFreeSpot({ w, d }, plate, occupied, 5);
+      if (!spot) continue;
+      const cx = (b.min[0] + b.max[0]) / 2, cy = (b.min[1] + b.max[1]) / 2;
+      ts.set(id, { ...e.transform, position: [e.transform.position[0] + spot[0] - cx, e.transform.position[1] + spot[1] - cy, e.transform.position[2]] });
+      occupied.push({ x0: spot[0] - w / 2, y0: spot[1] - d / 2, x1: spot[0] + w / 2, y1: spot[1] + d / 2 });
+    }
+    this.run(moveToPlate(this.state, ids, plateId, ts));
+  };
+
+  // ---- v2.0: geometry edits ------------------------------------------------------------------
+  /** A new asset from edited geometry, carrying the source's provenance. */
+  private derivedAsset(src: MeshAsset, positions: Float32Array, hull: Float32Array, analysis: MeshAnalysis, name: string, edit: string): MeshAsset {
+    const asset: MeshAsset = {
+      id: uid("asset"), name, format: src.format, fileName: src.fileName, sha256: `${src.sha256}+${edit}`, unit: src.unit,
+      positions, preview: null, hull, sourceOffset: src.sourceOffset, analysis,
+      warnings: src.warnings.filter((w) => !/^Repaired/.test(w)),
+    };
+    this.assets.set(asset.id, asset);
+    this.events.added(asset);
+    return asset;
+  }
+
+  /**
+   * Replaces an object with pieces of it (cut, split): each piece keeps the object's rotation
+   * and scale, sits where it was in the object, and is dropped to the plate; `layFlat` turns a
+   * piece so the given face (mesh coordinates) rests on the plate. Pieces that would overlap are
+   * moved into free space. One undo step.
+   */
+  replaceWithPieces = (entityId: string, pieces: { piece: Piece; name: string; layFlat?: Vec3 }[], label: string, edit: string, opts: { keepPlacement?: boolean } = {}) => {
+    const e = this.entity(entityId);
+    const src = e && this.assets.get(e.assetId);
+    if (!e || !src || !pieces.length) return [];
+    const lin = linearOf(e.transform.rotationDeg, e.transform.scale);
+    const plate = this.plateRect();
+    const occupied: Rect[] = this.getSnapshot().meshes.filter((m) => m.visible && m.id !== entityId).map((m) => {
+      const b = this.boundsOf(m);
+      return { x0: b.min[0], y0: b.min[1], x1: b.max[0], y1: b.max[1] };
+    });
+    const out: MeshEntity[] = [];
+    pieces.forEach(({ piece, name, layFlat }, i) => {
+      const asset = this.derivedAsset(src, piece.positions, piece.hull, piece.analysis, name, `${edit}${i + 1}`);
+      const off = apply3(lin, ...piece.offset);
+      let t: Transform = { ...e.transform, position: [e.transform.position[0] + off[0], e.transform.position[1] + off[1], e.transform.position[2] + off[2]] };
+      // Split keeps every piece exactly where it was (the model looks the same).
+      if (!opts.keepPlacement) t = layFlat ? placeOnFace(asset.hull, t, layFlat) : dropToPlate(asset.hull, t);
+      let b = transformedBounds(asset.hull, t);
+      const overlaps = !opts.keepPlacement && occupied.some((r) => b.min[0] < r.x1 && b.max[0] > r.x0 && b.min[1] < r.y1 && b.max[1] > r.y0);
+      if (overlaps) {
+        const w = b.max[0] - b.min[0], d = b.max[1] - b.min[1];
+        const spot = findFreeSpot({ w, d }, plate, occupied, 5);
+        if (spot) {
+          const cx = (b.min[0] + b.max[0]) / 2, cy = (b.min[1] + b.max[1]) / 2;
+          t = { ...t, position: [t.position[0] + spot[0] - cx, t.position[1] + spot[1] - cy, t.position[2]] };
+          b = transformedBounds(asset.hull, t);
+        }
+      }
+      occupied.push({ x0: b.min[0], y0: b.min[1], x1: b.max[0], y1: b.max[1] });
+      out.push({ ...e, id: uid("obj"), name: this.uniqueName(name, out), assetId: asset.id, transform: t, sizeMm: piece.analysis.size });
+    });
+    this.run(compound(label, [removeEntities(this.state, [entityId]), addEntities(out, label)]));
+    return out.map((x) => x.id);
+  };
+
+  /** Swaps one object's geometry (mirror) keeping its place; copies keep the original. */
+  replaceGeometry = (entityId: string, positions: Float32Array, label: string, edit: string) => {
+    const e = this.entity(entityId);
+    const src = e && this.assets.get(e.assetId);
+    if (!e || !src) return;
+    const { analysis, hull } = analyzeMesh(positions, src.analysis.invalidTriangles);
+    const asset = this.derivedAsset(src, positions, hull, analysis, src.name, edit);
+    this.run(replaceGeometry(this.state, new Map([[entityId, { assetId: asset.id, transform: dropToPlate(hull, e.transform), sizeMm: analysis.size }]]), label));
+  };
+
+  /** Adds a primitive shape (generated locally) to the active plate. */
+  addShape = (kind: ShapeKind, size = 20) => {
+    const positions = shape(kind, size);
+    const { analysis, hull } = analyzeMesh(positions);
+    const name = kind[0].toUpperCase() + kind.slice(1);
+    const asset: MeshAsset = { id: uid("asset"), name, format: "generated", fileName: `${name} (generated)`, sha256: `shape:${kind}:${size}`, unit: "mm", positions, preview: null, hull, sourceOffset: [0, 0, 0], analysis, warnings: [] };
+    this.assets.set(asset.id, asset);
+    this.events.added(asset);
+    this.adoptAsset(asset);
+  };
+  private adoptAsset(asset: MeshAsset) {
+    const plate = this.plateRect();
+    const occupied: Rect[] = this.getSnapshot().meshes.filter((m) => m.visible).map((m) => {
+      const b = this.boundsOf(m);
+      return { x0: b.min[0], y0: b.min[1], x1: b.max[0], y1: b.max[1] };
+    });
+    const t0 = dropToPlate(asset.hull, { position: [0, 0, 0], rotationDeg: [0, 0, 0], scale: [1, 1, 1] });
+    const size = asset.analysis.size;
+    const spot = findFreeSpot({ w: size[0], d: size[1] }, plate, occupied, 5) ?? [(plate.x0 + plate.x1) / 2, (plate.y0 + plate.y1) / 2];
+    this.run(addEntities([{ id: uid("obj"), kind: "mesh", name: this.uniqueName(asset.name), format: asset.format, assetId: asset.id, visible: true, locked: false, transform: { ...t0, position: [spot[0], spot[1], t0.position[2]] }, sizeMm: size, plateId: this.state.activePlate }], `Add ${asset.name}`));
+  }
+
+  setLocked = (id: string, locked: boolean) => this.run(patchEntity(this.state, id, { locked }, locked ? "Lock" : "Unlock"));
 
   notify = (tone: "info" | "warn", text: string) => {
     this.notice = { tone, text };

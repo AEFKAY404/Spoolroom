@@ -8,7 +8,7 @@
  * demand. Object placement lives in the workspace as a transform — source vertices are
  * never rewritten when an object moves, rotates or scales.
  */
-export type MeshFormat = "stl" | "obj" | "3mf";
+export type MeshFormat = "stl" | "obj" | "3mf" | "generated";
 
 /** Units a file declares (3MF) or that the user chose; STL/OBJ carry none. */
 export type SourceUnit = "mm" | "cm" | "m" | "inch" | "ft" | "micron" | "unknown";

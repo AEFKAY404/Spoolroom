@@ -28,6 +28,8 @@ export interface PrepareHints {
   /** The print settings' overhang threshold (from vertical; 0 = engine default). */
   supportThreshold?: number;
   openSettings?: (section: "supports" | "adhesion") => void;
+  /** Room the skirt/brim needs around objects (mm), kept free along the bed edges by Arrange. */
+  edgeMargin?: number;
 }
 
 type HealthEntry = { status: "running"; progress: number } | { status: "done"; health: MeshHealth } | { status: "skipped" } | { status: "error"; message: string };

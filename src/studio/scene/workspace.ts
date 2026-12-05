@@ -43,12 +43,20 @@ export interface ToolpathEntity extends EntityBase {
 /** A model on the plate: an instance of a shared mesh asset with its own transform. */
 export interface MeshEntity extends EntityBase {
   kind: "mesh";
-  format: "stl" | "3mf" | "obj";
+  format: "stl" | "3mf" | "obj" | "generated";
   /** Shared, immutable geometry (several entities may point at the same asset). */
   assetId: string;
   transform: Transform;
   /** Axis-aligned size before transform (mm), known once the mesh is parsed locally. */
   sizeMm: Vec3 | null;
+  /** The build plate it is on (v2.0); absent means the first plate. */
+  plateId?: string;
+}
+
+/** A build plate of the workspace (v2.0): its objects are sliced together into one G-code. */
+export interface Plate {
+  id: string;
+  name: string;
 }
 
 export type Entity = ToolpathEntity | MeshEntity;
@@ -57,9 +65,18 @@ export interface WorkspaceState {
   mode: WorkspaceMode;
   entities: Entity[];
   selection: string[];
+  /** Build plates, in order (at least one). */
+  plates: Plate[];
+  /** The plate on screen: Prepare shows, checks and slices only its objects. */
+  activePlate: string;
 }
 
-export const emptyWorkspace = (): WorkspaceState => ({ mode: "preview", entities: [], selection: [] });
+export const FIRST_PLATE: Plate = { id: "plate-1", name: "Plate 1" };
+export const emptyWorkspace = (): WorkspaceState => ({ mode: "preview", entities: [], selection: [], plates: [FIRST_PLATE], activePlate: FIRST_PLATE.id });
+
+/** The plate an entity is on. */
+export const plateOf = (s: Pick<WorkspaceState, "plates">, e: Entity) => (e.kind === "mesh" && e.plateId) || s.plates[0]?.id || FIRST_PLATE.id;
+export const onActivePlate = (s: WorkspaceState, e: Entity) => plateOf(s, e) === s.activePlate;
 
 /** Every change is a reversible command, so undo/redo is uniform across tools. */
 export interface Command {
@@ -194,11 +211,84 @@ export const setTransform = (s0: WorkspaceState, id: string, next: Transform): C
 /** Selection is view state, not a document change, so it is not put on the undo history. */
 export function select(s: WorkspaceState, id: string | null, additive = false): WorkspaceState {
   if (id === null) return additive ? s : { ...s, selection: [] };
-  if (!s.entities.some((e) => e.id === id && e.visible && !e.locked)) return s;
+  if (!s.entities.some((e) => e.id === id && e.visible && !e.locked && onActivePlate(s, e))) return s;
   if (!additive) return { ...s, selection: [id] };
   return { ...s, selection: s.selection.includes(id) ? s.selection.filter((x) => x !== id) : [...s.selection, id] };
 }
 
 export function selectAll(s: WorkspaceState): WorkspaceState {
-  return { ...s, selection: s.entities.filter((e) => e.kind === "mesh" && e.visible && !e.locked).map((e) => e.id) };
+  return { ...s, selection: s.entities.filter((e) => e.kind === "mesh" && e.visible && !e.locked && onActivePlate(s, e)).map((e) => e.id) };
 }
+
+// ---- v2.0: compound edits and plates ------------------------------------------------------
+
+/** Several commands as one undo step (applied in order, reverted in reverse). */
+export const compound = (label: string, cmds: Command[]): Command => ({
+  label,
+  assets: cmds.flatMap((c) => c.assets ?? []),
+  apply: (s) => cmds.reduce((st, c) => c.apply(st), s),
+  revert: (s) => [...cmds].reverse().reduce((st, c) => c.revert(st), s),
+});
+
+/** Points entities at different assets with new transforms (cut, mirror): one step, both kept for undo. */
+export const replaceGeometry = (s0: WorkspaceState, next: Map<string, { assetId: string; transform: Transform; sizeMm: Vec3 | null }>, label: string): Command => {
+  const prev = new Map<string, { assetId: string; transform: Transform; sizeMm: Vec3 | null }>();
+  for (const e of s0.entities) if (e.kind === "mesh" && next.has(e.id)) prev.set(e.id, { assetId: e.assetId, transform: e.transform, sizeMm: e.sizeMm });
+  const put = (m: typeof next) => (s: WorkspaceState): WorkspaceState => ({
+    ...s, entities: s.entities.map((x) => (x.kind === "mesh" && m.has(x.id) ? { ...x, ...m.get(x.id)! } : x)),
+  });
+  return { label, assets: [...prev.values(), ...next.values()].map((v) => v.assetId), apply: put(next), revert: put(prev) };
+};
+
+export const addPlate = (plate: Plate, index?: number): Command => ({
+  label: `Add ${plate.name}`,
+  apply: (s) => {
+    const plates = [...s.plates];
+    plates.splice(index ?? plates.length, 0, plate);
+    return { ...s, plates, activePlate: plate.id, selection: [] };
+  },
+  revert: (s) => {
+    const plates = s.plates.filter((p) => p.id !== plate.id);
+    return { ...s, plates, activePlate: s.activePlate === plate.id ? plates[0].id : s.activePlate, selection: [] };
+  },
+});
+
+/** Removes a plate and its objects (undo brings both back). The last plate can't be removed. */
+export const removePlate = (s0: WorkspaceState, plateId: string): Command => {
+  const index = s0.plates.findIndex((p) => p.id === plateId);
+  const plate = s0.plates[index];
+  const objs = s0.entities.filter((e) => plateOf(s0, e) === plateId).map((e) => e.id);
+  const rm = removeEntities(s0, objs);
+  return {
+    label: `Delete ${plate?.name ?? "plate"}`,
+    assets: rm.assets,
+    apply: (s) => {
+      const st = rm.apply(s);
+      const plates = st.plates.filter((p) => p.id !== plateId);
+      return { ...st, plates, activePlate: st.activePlate === plateId ? plates[Math.max(0, index - 1)].id : st.activePlate, selection: [] };
+    },
+    revert: (s) => {
+      const plates = [...s.plates];
+      plates.splice(index, 0, plate);
+      return { ...rm.revert({ ...s, plates }), activePlate: plateId, selection: [] };
+    },
+  };
+};
+
+export const renamePlate = (s0: WorkspaceState, plateId: string, name: string): Command => {
+  const before = s0.plates.find((p) => p.id === plateId)?.name ?? name;
+  const put = (n: string) => (s: WorkspaceState): WorkspaceState => ({ ...s, plates: s.plates.map((p) => (p.id === plateId ? { ...p, name: n } : p)) });
+  return { label: "Rename plate", apply: put(name), revert: put(before) };
+};
+
+/** Moves objects to another plate (keeping their transforms). */
+export const moveToPlate = (s0: WorkspaceState, ids: string[], plateId: string, transforms?: Map<string, Transform>): Command => {
+  const prev = new Map<string, { plateId: string; transform: Transform }>();
+  for (const e of s0.entities) if (e.kind === "mesh" && ids.includes(e.id)) prev.set(e.id, { plateId: plateOf(s0, e), transform: e.transform });
+  const target = s0.plates.find((p) => p.id === plateId)?.name ?? "another plate";
+  return {
+    label: ids.length === 1 ? `Move to ${target}` : `Move ${ids.length} objects to ${target}`,
+    apply: (s) => ({ ...s, entities: s.entities.map((x) => (x.kind === "mesh" && prev.has(x.id) ? { ...x, plateId, transform: transforms?.get(x.id) ?? x.transform } : x)), selection: s.selection.filter((id) => !prev.has(id)) }),
+    revert: (s) => ({ ...s, entities: s.entities.map((x) => (x.kind === "mesh" && prev.has(x.id) ? { ...x, ...prev.get(x.id)! } : x)) }),
+  };
+};

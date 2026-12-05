@@ -4,6 +4,8 @@ import { type MeshBudget, importModel } from "@/lib/mesh/import";
 import { transformedBounds } from "@/lib/mesh/transform";
 import { SOVOL_SV06 } from "@/lib/printers/profile";
 import { PrepareStore } from "./store";
+import { cutMesh } from "@/lib/mesh/edit";
+import { plateOf } from "../scene/workspace";
 
 const BUDGET: MeshBudget = { displayTriangles: 3e6, maxTriangles: 1e7, maxFileBytes: 5e8 };
 const load = (n: string) => importModel(new Uint8Array(readFileSync(`tests/fixtures/models/${n}`)), n, BUDGET);
@@ -139,7 +141,7 @@ describe("Prepare workspace store", () => {
     store.arrange(6);
     const s = store.getSnapshot();
     expect(s.notice?.tone).toBe("warn");
-    expect(s.notice?.text).toMatch(/Larger than the printable area/);
+    expect(s.notice?.text).toMatch(/don't fit on the plate/);
     expect(store.entity(big.id)!.transform).toEqual(before);
     expect(s.meshes).toHaveLength(7);
   });
@@ -167,5 +169,56 @@ describe("Prepare workspace store", () => {
     store.undo();
     expect(store.entity(id)!.name).toBe("cube20-binary");
     expect(store.entity(id)!.visible).toBe(true);
+  });
+
+  it("v2.0 plates: overflow onto new plates, isolation per plate, move between plates, undo as one step", () => {
+    const { store } = setup();
+    store.adopt(load("cube20-binary.stl"));
+    const cube = store.getSnapshot().meshes[0];
+    store.select(cube.id);
+    // Five 100 mm blocks: about four fit on a 220 mm plate.
+    store.setTransforms(new Map([[cube.id, { ...cube.transform, scale: [5, 5, 1] }]]));
+    store.duplicate(4);
+    store.arrange(6, false, { overflow: true });
+    const s = store.getSnapshot();
+    expect(s.state.plates.length).toBeGreaterThan(1);
+    expect(s.allMeshes).toHaveLength(5);
+    expect(s.meshes.length).toBeLessThan(5); // the active plate shows only its own objects
+    expect(s.issues.filter((i) => i.severity === "error" || i.code === "bbox_overlap")).toEqual([]);
+    const second = s.state.plates[1].id;
+    store.setActivePlate(second);
+    const s2 = store.getSnapshot();
+    expect(s2.meshes.every((m) => plateOf(s2.state, m) === second)).toBe(true);
+    expect(s2.issues.filter((i) => i.severity === "error")).toEqual([]);
+    // Selection never reaches another plate's objects.
+    store.selectAll();
+    expect(store.getSnapshot().selected.every((m) => plateOf(s2.state, m) === second)).toBe(true);
+    // Undo removes the new plates in one step.
+    store.undo();
+    expect(store.getSnapshot().state.plates).toHaveLength(1);
+    expect(store.getSnapshot().allMeshes).toHaveLength(5);
+  });
+
+  it("v2.0 cut: one object becomes two closed pieces on the plate; undo restores it", () => {
+    const { store } = setup();
+    store.adopt(load("cube20-binary.stl"));
+    const e = store.getSnapshot().meshes[0];
+    const a = store.assets.get(e.assetId)!;
+    const r = cutMesh(a.positions, [0, 0, 1], 2);
+    const ids = store.replaceWithPieces(e.id, [{ piece: r.below!, name: "Cube A", layFlat: [0, 0, 1] }, { piece: r.above!, name: "Cube B", layFlat: [0, 0, -1] }], "Cut", "cut");
+    const s = store.getSnapshot();
+    expect(s.meshes.map((m) => m.name).sort()).toEqual(["Cube A", "Cube B"]);
+    expect(ids).toHaveLength(2);
+    for (const m of s.meshes) {
+      const b = s.bounds.get(m.id)!;
+      expect(b.min[2]).toBeCloseTo(0, 4);
+      expect(store.assets.get(m.assetId)!.analysis.closed).toBe(true);
+    }
+    // Laid on its cut face, the lower piece (12 mm tall) stands upside down at 12 mm.
+    const lower = s.meshes.find((m) => m.name === "Cube A")!;
+    expect(s.bounds.get(lower.id)!.max[2]).toBeCloseTo(12, 3);
+    expect(s.issues.filter((i) => i.code === "bbox_overlap")).toEqual([]);
+    store.undo();
+    expect(store.getSnapshot().meshes.map((m) => m.id)).toEqual([e.id]);
   });
 });

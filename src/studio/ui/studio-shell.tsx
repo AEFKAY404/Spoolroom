@@ -33,6 +33,8 @@ import { HOUSEHOLD_STUDIO, type StudioCapabilities } from "../capabilities";
 import { useSlicing } from "../slicing/use-slicing";
 import { useCatalogPrinter } from "../slicing/catalog-printer";
 import { PrinterSelector } from "../slicing/printer-selector";
+import { PlateBar } from "../prepare/edit-tools";
+import { adhesionMargin } from "@/lib/slicing/contract";
 import type { QualityPresetId } from "@/lib/slicing/settings/presets";
 import type { PrintSettings } from "@/lib/slicing/settings/schema";
 import { AnalysisStrip, Legend, LayerDetails, MaterialBreakdown, Performance, PickCard, PrintInfo, Section, type StudioSpool, Warnings } from "./inspector";
@@ -580,15 +582,24 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
       register(status, sliceConfig);
     } : undefined,
   });
+  // Preview shows the active plate's own slice (v2.0: each plate keeps its result).
+  const activeResult = slicing.plates.resultFor(prep.snap.state.activePlate);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- opening the plate's file is the purpose
+    if (mode === "preview" && activeResult && file !== activeResult.file && slicing.generated === activeResult) openFile(activeResult.file);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the plate or mode changes
+  }, [mode, prep.snap.state.activePlate]);
+
   // Prepare's printability feedback reads the print settings and links to their sections.
   const openPanelRef = useRef(slicing.openPanel);
   useEffect(() => { openPanelRef.current = slicing.openPanel; });
   const { setHints } = prep;
   const ps = slicing.settings;
+  const margin = adhesionMargin(ps);
   useEffect(() => setHints({
-    supports: ps.supportEnabled, adhesion: ps.adhesion, supportThreshold: ps.supportThreshold,
+    supports: ps.supportEnabled, adhesion: ps.adhesion, supportThreshold: ps.supportThreshold, edgeMargin: margin,
     openSettings: (section) => openPanelRef.current(section),
-  }), [setHints, ps.supportEnabled, ps.adhesion, ps.supportThreshold]);
+  }), [setHints, ps.supportEnabled, ps.adhesion, ps.supportThreshold, margin]);
 
   // Desktop: print settings live in the toolbar capsule and its panel; the inspector holds the
   // plate (objects, transform, display) plus printer and slicing status. The phone/tablet sheet
@@ -865,6 +876,7 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
           )}
 
           {prepare && !glError && prep.overlays}
+          {prepare && !glError && prep.store && (prep.snap.allMeshes.length > 0 || prep.snap.state.plates.length > 1) && <PlateBar store={prep.store} snap={prep.snap} slicing={slicing.plates} />}
           {slicing.overlay}
           {prepare && slicing.toast}
           {slicing.floating}

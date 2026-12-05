@@ -60,6 +60,9 @@ export class ModelRenderer {
    */
   private readonly overhang = { uOhSin: { value: Math.sin(Math.PI / 4) }, uOhColor: { value: new THREE.Color(OVERHANG_COLOR) } };
   private readonly marker: THREE.Mesh;
+  /** Cut tool (v2.0): the plane, and the clipped preview of the object being cut. */
+  private readonly cutPlane: THREE.Mesh;
+  private cutClip: { entityId: string; plane: THREE.Plane; material: THREE.Material | null } | null = null;
   private readonly measure: THREE.Group;
   /** Triangles currently drawn (preview where used). */
   drawnTriangles = 0;
@@ -76,7 +79,11 @@ export class ModelRenderer {
     this.marker.renderOrder = 10;
     this.marker.frustumCulled = false;
     this.measure = new THREE.Group();
-    this.group.add(this.marker, this.measure);
+    this.cutPlane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: "#ff4f12", transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
+    this.cutPlane.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(1, 1)), new THREE.LineBasicMaterial({ color: "#ff4f12" })));
+    this.cutPlane.visible = false;
+    this.cutPlane.renderOrder = 9;
+    this.group.add(this.marker, this.measure, this.cutPlane);
   }
 
   addAsset(asset: MeshAsset) {
@@ -147,6 +154,46 @@ export class ModelRenderer {
     for (const r of this.meshes.values()) r.mesh.material = this.material(r.instance.color, r.instance.selected);
   }
 
+  /**
+   * Shows the cut plane (printer coordinates; the plane is the pose's local XY, normal +Z) and,
+   * when only one side is kept, clips the other side of that object from view.
+   */
+  setCut(cut: { entityId: string; position: Vec3; quaternion: [number, number, number, number]; size: number; keep: "both" | "below" | "above" } | null) {
+    if (this.cutClip) {
+      const r = this.meshes.get(this.cutClip.entityId);
+      if (r) r.mesh.material = this.material(r.instance.color, r.instance.selected);
+      this.cutClip.material?.dispose();
+    }
+    this.cutClip = null;
+    if (!cut) { this.cutPlane.visible = false; return; }
+    this.cutPlane.position.set(...cut.position);
+    this.cutPlane.quaternion.set(...cut.quaternion);
+    this.cutPlane.scale.set(cut.size, cut.size, 1);
+    this.cutPlane.visible = true;
+    this.cutPlane.updateMatrixWorld(true);
+    if (cut.keep !== "both") {
+      // World-space plane (clipping works in world coordinates): keep the chosen side.
+      const n = new THREE.Vector3(0, 0, 1).applyQuaternion(this.cutPlane.quaternion);
+      if (cut.keep === "above") n.multiplyScalar(1); else n.multiplyScalar(-1);
+      const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(n, new THREE.Vector3(...cut.position)).applyMatrix4(PRINTER_TO_WORLD);
+      this.cutClip = { entityId: cut.entityId, plane, material: null };
+      this.applyClip();
+    }
+  }
+  private applyClip() {
+    if (!this.cutClip) return;
+    const r = this.meshes.get(this.cutClip.entityId);
+    if (!r) return;
+    // One private material copy: shared materials must not clip other objects.
+    if (!this.cutClip.material) {
+      const m = this.material(r.instance.color, r.instance.selected).clone();
+      m.clippingPlanes = [this.cutClip.plane];
+      if ("side" in m) (m as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
+      this.cutClip.material = m;
+    }
+    r.mesh.material = this.cutClip.material;
+  }
+
   /** Overhang threshold in degrees from vertical (the print settings' convention). */
   setOverhangThreshold(deg: number) {
     this.overhang.uOhSin.value = Math.sin((Math.max(0, Math.min(89, deg)) * Math.PI) / 180);
@@ -185,6 +232,7 @@ export class ModelRenderer {
     }
     for (const id of [...this.meshes.keys()]) if (!seen.has(id)) this.removeInstance(id);
     this.drawnTriangles = tris;
+    this.applyClip();
   }
 
   private removeInstance(id: string) {

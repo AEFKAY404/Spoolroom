@@ -1,7 +1,7 @@
 "use client";
 
 import { FailureDetails } from "@/studio/ui/failure-details";
-import { ArrowDownToLine, Compass, Copy, Download, Eye, EyeOff, FileUp, LayoutGrid, Lock, MousePointer2, Move3d, PanelBottom, Redo2, Rotate3d, RotateCcw, RotateCw, Ruler, Scaling, Trash2, Undo2, Unlock, X } from "lucide-react";
+import { ArrowDownToLine, Compass, Copy, Scissors, FlipHorizontal2, Shapes, Split, Download, Eye, EyeOff, FileUp, LayoutGrid, Lock, MousePointer2, Move3d, PanelBottom, Redo2, Rotate3d, RotateCcw, RotateCw, Ruler, Scaling, Trash2, Undo2, Unlock, X } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Euler, Quaternion, Vector3 } from "three";
 import { writeBinaryStl } from "@/lib/mesh/stl";
@@ -18,14 +18,18 @@ import type { Appearance } from "../engine/model-renderer";
 import type { DeviceBudget } from "../budget";
 import { meshBudgetFor } from "./budget";
 import { type PrepareSnapshot, PrepareStore } from "./store";
+import { FIRST_PLATE } from "../scene/workspace";
 import type { EmptyCopy } from "../capabilities";
 import { usePrepareInsights, type PrepareHints } from "./insights";
+import { useEditTools } from "./edit-tools";
+import { SHAPES } from "@/lib/mesh/primitives";
+import { plateOf } from "../scene/workspace";
 
-export type PrepareTool = "select" | "move" | "rotate" | "scale" | "face" | "measure";
+export type PrepareTool = "select" | "move" | "rotate" | "scale" | "face" | "measure" | "cut";
 const D2R = Math.PI / 180;
 const fmt = (v: number, d = 2) => (Math.abs(v) < 5e-7 ? 0 : v).toFixed(d);
 const EMPTY: PrepareSnapshot = {
-  version: -1, state: { mode: "prepare", entities: [], selection: [] }, meshes: [], selected: [], bounds: new Map(), issues: [], jobs: [],
+  version: -1, state: { mode: "prepare", entities: [], selection: [], plates: [FIRST_PLATE], activePlate: FIRST_PLATE.id }, meshes: [], allMeshes: [], selected: [], bounds: new Map(), issues: [], jobs: [],
   canUndo: false, canRedo: false, undoLabel: null, redoLabel: null, dirty: false, notice: null,
 };
 const noop = () => () => {};
@@ -110,6 +114,15 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
   // v1.8: health, orientation, repair and printability for the selected object.
   const [hints, setHints] = useState<PrepareHints>({});
   const insights = usePrepareInsights({ store, snap, printer, active, appearance, setAppearance, hints });
+  useEffect(() => store?.setEdgeMargin(hints.edgeMargin ?? 0), [store, hints.edgeMargin]);
+  const edit = useEditTools({ store, snap, engine, active });
+  const movePlane = edit.movePlane;
+  const [allowRotation, setAllowRotation] = useState(false);
+  // The Cut tool lives while its panel is open.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- leave the tool when its session ends
+    if (tool === "cut" && !edit.cut) setTool("move");
+  }, [tool, edit.cut]);
   useEffect(() => {
     engine?.models.setOverhangThreshold(insights.thresholdDeg);
     engine?.requestRender();
@@ -119,6 +132,11 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
   const sel = snap.selected;
   useEffect(() => {
     if (!engine) return;
+    if (tool === "cut") {
+      const p = edit.gizmoPose;
+      engine.setGizmo(active && p ? { position: p.position, quaternion: p.quaternion, scale: [1, 1, 1] } : null, p?.mode ?? "translate", { translate: snapMove, rotateDeg: snapRot, scale: null });
+      return;
+    }
     const g = tool === "move" || tool === "rotate" || tool === "scale" ? tool : null;
     if (!active || !g || !sel.length || (sel.length > 1 && g !== "move")) {
       engine.setGizmo(null, "translate");
@@ -137,13 +155,17 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
       scale = [1, 1, 1];
     }
     engine.setGizmo({ position, quaternion: [q.x, q.y, q.z, q.w], scale }, g === "move" ? "translate" : g, { translate: snapMove, rotateDeg: snapRot, scale: null });
-  }, [engine, active, tool, sel, snap.bounds, snapRot, snapMove]);
+  }, [engine, active, tool, sel, snap.bounds, snapRot, snapMove, edit.gizmoPose]);
 
   // Gizmo motion → transforms (one undo step per drag).
   useEffect(() => {
     if (!engine || !store) return;
     engine.setPrepareHandlers({
       gizmo: (phase, proxy) => {
+        if (tool === "cut") {
+          if (phase !== "start") movePlane(proxy.position.toArray() as Vec3, [proxy.quaternion.x, proxy.quaternion.y, proxy.quaternion.z, proxy.quaternion.w]);
+          return;
+        }
         const selected = store.getSnapshot().selected;
         if (phase === "start") {
           gesture.current = { start: proxy.position.toArray() as Vec3, startQ: proxy.quaternion.clone(), startS: proxy.scale.toArray() as Vec3, transforms: new Map(selected.map((m) => [m.id, m.transform])) };
@@ -206,7 +228,7 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
       },
     });
     engine.setHoverPicking(active && tool === "face");
-  }, [engine, store, tool, lockRatio, ground, active]);
+  }, [engine, store, tool, lockRatio, ground, active, movePlane]);
 
   // Measurement points follow their objects (stored in mesh coordinates).
   const measureWorld = useMemo(() => measure.flatMap((p) => {
@@ -261,7 +283,8 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
   }, [active, store, snap.version, fitView]);
 
   const orientRef = useRef(insights.startOrient);
-  useEffect(() => { orientRef.current = insights.startOrient; });
+  const cutRef = useRef(edit.startCut);
+  useEffect(() => { orientRef.current = insights.startOrient; cutRef.current = edit.startCut; });
   // Keyboard shortcuts (Prepare only; ignored while typing in a field).
   useEffect(() => {
     if (!active || !store) return;
@@ -299,23 +322,25 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
       else if (k === "f") setTool("face");
       else if (k === "u") setTool("measure");
       else if (k === "d") store.dropToPlate();
-      else if (k === "a") store.arrange(spacing);
+      else if (k === "a") store.arrange(spacing, false, { allowRotation });
       else if (k === "o") orientRef.current();
+      else if (k === "c" && store.getSnapshot().selected.length === 1) { cutRef.current(); setTool("cut"); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, store, tool, spacing]);
+  }, [active, store, tool, spacing, allowRotation]);
 
   // ---- UI pieces ---------------------------------------------------------------------------
   const ib = (on = false) => cn("flex size-9 items-center justify-center rounded-lg text-ink-2 hover:bg-surface-2 hover:text-ink disabled:opacity-35", on && "bg-ink text-bg hover:bg-ink hover:text-bg");
   const hasSel = sel.length > 0;
-  const tools: { id: PrepareTool | "drop" | "arrange" | "delete" | "orient"; icon: typeof Move3d; label: string; key: string; run?: () => void; disabled?: boolean }[] = [
+  const tools: { id: PrepareTool | "drop" | "arrange" | "delete" | "orient" | "cut"; icon: typeof Move3d; label: string; key: string; run?: () => void; disabled?: boolean }[] = [
     { id: "select", icon: MousePointer2, label: "Select", key: "V" },
     { id: "move", icon: Move3d, label: "Move", key: "M" },
     { id: "rotate", icon: Rotate3d, label: "Rotate", key: "R" },
     { id: "scale", icon: Scaling, label: "Scale", key: "S" },
     { id: "face", icon: PanelBottom, label: "Lay flat", key: "F" },
     { id: "orient", icon: Compass, label: "Auto orient", key: "O", run: insights.startOrient, disabled: !insights.canOrient || sel.length !== 1 },
+    { id: "cut", icon: Scissors, label: "Cut", key: "C", run: () => { if (tool === "cut") { edit.cancelCut(); setTool("move"); } else { edit.startCut(); setTool("cut"); } }, disabled: sel.length !== 1 && tool !== "cut" },
     { id: "drop", icon: ArrowDownToLine, label: "Drop to plate", key: "D", run: () => store?.dropToPlate(), disabled: !hasSel },
     { id: "arrange", icon: LayoutGrid, label: "Arrange", key: "A", run: () => store?.arrange(spacing), disabled: !snap.meshes.length },
     { id: "measure", icon: Ruler, label: "Measure", key: "U" },
@@ -324,7 +349,7 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
   const toolbar: ReactNode = (
     <div className={cn("z-10 flex gap-1 rounded-xl border border-line bg-surface/92 p-1 shadow-[var(--shadow)] backdrop-blur", wide ? "absolute top-3 left-3 flex-col" : "overflow-x-auto")} role="toolbar" aria-label="Prepare tools" data-testid="prepare-tools">
       {tools.map((t) => {
-        const on = t.id === tool;
+        const on = t.id === tool || (t.id === "cut" && !!edit.cut);
         return (
           <button key={t.id} type="button" className={ib(on)} aria-label={t.label} aria-pressed={t.run ? undefined : on} title={`${t.label} (${t.key})`} disabled={t.disabled}
             onClick={() => (t.run ? t.run() : setTool(t.id as PrepareTool))}>
@@ -422,6 +447,8 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
       )}
       {insights.legend}
       {insights.orientPanel}
+      {edit.cutPanel}
+      {edit.busy && <p className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-xl border border-line bg-surface/95 px-3 py-2 text-[12.5px] shadow-[var(--shadow)]" role="status">{edit.busy}</p>}
       {active && tool === "face" && <p className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-xl border border-line bg-surface/95 px-3 py-2 text-[12.5px] shadow-[var(--shadow)]">Click a face to lay it on the plate · Esc to finish</p>}
     </>
   );
@@ -432,6 +459,7 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
       snapRot={snapRot} setSnapRot={setSnapRot} snapMove={snapMove} setSnapMove={setSnapMove}
       copies={copies} setCopies={setCopies} spacing={spacing} setSpacing={setSpacing} exportStl={exportStl} tool={tool} setTool={setTool}
       readiness={insights.readiness} meshDetails={insights.details}
+      edit={edit} allowRotation={allowRotation} setAllowRotation={setAllowRotation}
     />
   ) : null;
 
@@ -479,6 +507,7 @@ function PrepareInspector(p: {
   copies: number; setCopies: (n: number) => void; spacing: number; setSpacing: (n: number) => void; exportStl: (w: "selected" | "all") => void;
   tool: PrepareTool; setTool: (t: PrepareTool) => void;
   readiness: ReactNode; meshDetails: ReactNode;
+  edit: ReturnType<typeof useEditTools>; allowRotation: boolean; setAllowRotation: (v: boolean) => void;
 }) {
   const { store, snap } = p;
   const sel = snap.selected;
@@ -512,6 +541,7 @@ function PrepareInspector(p: {
                 <button type="button" className={cn("min-w-0 flex-1 truncate text-left", !m.visible && "text-muted line-through")} onClick={(e) => store.select(m.id, e.shiftKey || e.metaKey || e.ctrlKey)} aria-pressed={on}>
                   {bad && <span className="mr-1 inline-block size-1.5 rounded-full bg-danger align-middle" aria-label="Has a problem" />}{m.name}
                 </button>
+                <button type="button" className={cn("hover:text-ink", m.locked ? "text-ink" : "text-faint")} aria-label={m.locked ? `Unlock ${m.name}` : `Lock ${m.name} in place`} title={m.locked ? "Locked: arrange leaves it where it is" : "Lock in place"} aria-pressed={m.locked} onClick={() => store.setLocked(m.id, !m.locked)} data-testid="object-lock">{m.locked ? <Lock size={13} /> : <Unlock size={13} />}</button>
                 <button type="button" className="text-muted hover:text-ink" aria-label={m.visible ? `Hide ${m.name}` : `Show ${m.name}`} onClick={() => store.setVisible(m.id, !m.visible)}>{m.visible ? <Eye size={14} /> : <EyeOff size={14} />}</button>
               </li>
             );
@@ -520,7 +550,7 @@ function PrepareInspector(p: {
         {snap.meshes.length > 0 && (
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <button type="button" className={link} onClick={() => store.selectAll()}>Select all</button>
-            <button type="button" className={cn(link, "inline-flex items-center gap-1")} onClick={() => store.arrange(p.spacing)} title={`Pack all objects on the plate, ${p.spacing} mm apart`}><LayoutGrid size={13} /> Arrange</button>
+            <button type="button" className={cn(link, "inline-flex items-center gap-1")} onClick={() => store.arrange(p.spacing, false, { allowRotation: p.allowRotation })} title={`Pack the plate by footprint, ${p.spacing} mm apart`} data-testid="arrange"><LayoutGrid size={13} /> Arrange</button>
             <button type="button" className={cn(link, "inline-flex items-center gap-1")} onClick={() => p.exportStl(sel.length ? "selected" : "all")} title="Download the prepared geometry as STL (not printer-ready G-code)" data-testid="export-stl">
               <Download size={13} /> {sel.length && sel.length < snap.meshes.length ? "Export selected" : "Export STL"}
             </button>
@@ -529,6 +559,29 @@ function PrepareInspector(p: {
             }}>Clear plate</button>
           </div>
         )}
+        {snap.meshes.length > 0 && (
+          <details className="mt-2 text-[12px]" data-testid="arrange-options">
+            <summary className="cursor-pointer text-muted">Arrange options</summary>
+            <div className="mt-1.5 flex flex-col gap-1.5">
+              <label className="flex items-center gap-2 text-muted">Gap
+                <input type="number" min={0} max={50} value={p.spacing} onChange={(e) => p.setSpacing(Math.max(0, Math.min(50, Number(e.target.value) || 0)))} className="num h-7 w-14 rounded-md border border-line bg-surface px-1 text-right text-ink" aria-label="Arrange spacing (mm)" /> mm</label>
+              <label className="flex items-center gap-2 text-ink-2"><input type="checkbox" checked={p.allowRotation} onChange={(e) => p.setAllowRotation(e.target.checked)} data-testid="arrange-rotate" /> Rotate objects to fit better</label>
+              <div className="flex flex-wrap gap-1.5">
+                <button type="button" className={btn} disabled={!sel.length} onClick={() => store.arrange(p.spacing, true, { allowRotation: p.allowRotation })}>Arrange selected</button>
+                <button type="button" className={btn} onClick={() => store.arrange(p.spacing, false, { allowRotation: p.allowRotation, overflow: true })} data-testid="arrange-overflow">Arrange onto more plates</button>
+              </div>
+              <p className="text-[11px] text-muted">Packs by each object&apos;s real footprint inside the printable area, around excluded regions and locked objects. What can&apos;t fit is named, never overlapped.</p>
+            </div>
+          </details>
+        )}
+        <div className="mt-2 flex items-center gap-1.5 text-[12px]">
+          <Shapes size={13} className="text-muted" aria-hidden />
+          <select className="h-7 rounded-md border border-line bg-surface px-1.5 text-[12px]" value="" aria-label="Add a shape" data-testid="add-shape"
+            onChange={(e) => { const k = e.target.value as (typeof SHAPES)[number]["id"]; if (k) store.addShape(k); }}>
+            <option value="">Add a shape…</option>
+            {SHAPES.map((x) => <option key={x.id} value={x.id}>{x.label} (20 mm)</option>)}
+          </select>
+        </div>
         {snap.meshes.length > 0 && sel.length === 0 && <p className="mt-2 text-[12px] text-muted" title="Shortcuts: V M R S F D A U, Del, ⌘A, ⌘D, ⌘Z, ⇧⌘Z">Click a model to select it; Shift-click to add more.</p>}
       </Section>
 
@@ -542,6 +595,7 @@ function PrepareInspector(p: {
             <button type="button" className={btn} onClick={() => store.duplicate(1)}><Copy size={14} /> Duplicate</button>
             <button type="button" className={btn} onClick={() => store.deleteSelected()}><Trash2 size={14} /> Delete</button>
           </div>
+          <MoveToPlate store={store} snap={snap} ids={sel.map((m) => m.id)} />
         </Section>
       )}
 
@@ -640,6 +694,15 @@ function PrepareInspector(p: {
               <button type="button" className={btn} onClick={() => store.duplicate(p.copies)} data-testid="duplicate"><Copy size={14} /> Duplicate</button>
               <button type="button" className={btn} onClick={() => store.deleteSelected()}><Trash2 size={14} /> Delete</button>
             </div>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5" data-testid="edit-tools">
+              <button type="button" className={btn} onClick={() => { p.edit.startCut(); p.setTool("cut"); }} data-testid="cut-start"><Scissors size={14} /> Cut</button>
+              <span className="flex items-center gap-0.5 rounded-lg border border-line p-0.5" role="group" aria-label="Mirror">
+                <FlipHorizontal2 size={14} className="mx-1 text-muted" aria-hidden />
+                {(["X", "Y", "Z"] as const).map((ax, k) => <button key={ax} type="button" className="h-7 rounded-md px-2 text-[12px] font-medium hover:bg-surface-2" onClick={() => p.edit.mirror(k as 0 | 1 | 2)} aria-label={`Mirror across ${ax}`} data-testid={`mirror-${ax.toLowerCase()}`}>{ax}</button>)}
+              </span>
+              {a.components > 1 && <button type="button" className={btn} onClick={p.edit.split} data-testid="split"><Split size={14} /> Split into {a.components} objects</button>}
+            </div>
+            <MoveToPlate store={store} snap={snap} ids={[one.id]} />
           </section>
 
           {p.readiness}
@@ -683,5 +746,24 @@ function PrepareInspector(p: {
         </Section>
       )}
     </div>
+  );
+}
+
+/** Moves objects to another plate (or a new one). */
+function MoveToPlate({ store, snap, ids }: { store: PrepareStore; snap: PrepareSnapshot; ids: string[] }) {
+  const others = snap.state.plates.filter((pl) => pl.id !== snap.state.activePlate);
+  return (
+    <label className="mt-2 flex items-center gap-2 text-[12px] text-muted">Move to
+      <select className="h-7 rounded-md border border-line bg-surface px-1.5 text-[12px] text-ink" value="" aria-label="Move to plate" data-testid="move-to-plate"
+        onChange={(e) => {
+          const v = e.target.value;
+          if (v === "new") { const before = new Set(store.getSnapshot().state.plates.map((x) => x.id)); store.addPlate(); const created = store.getSnapshot().state.plates.find((x) => !before.has(x.id)); store.setActivePlate(snap.state.activePlate); if (created) store.moveToPlate(ids, created.id); }
+          else if (v) store.moveToPlate(ids, v);
+        }}>
+        <option value="">a plate…</option>
+        {others.map((pl) => <option key={pl.id} value={pl.id}>{pl.name} ({snap.allMeshes.filter((m) => plateOf(snap.state, m) === pl.id).length})</option>)}
+        <option value="new">New plate</option>
+      </select>
+    </label>
   );
 }

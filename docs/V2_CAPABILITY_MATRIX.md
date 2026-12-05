@@ -1,0 +1,113 @@
+# v2.x capability matrix and roadmap
+
+Phase 0 audit of the pinned engine (OrcaWasm `wasm-v2.4.2-patch29-multithreaded`, one-slicer-api
+0.7.0, OrcaSlicer v2.4.2) against the v2.x roadmap. Evidence: the engine's bridge source
+(`bridge/slicer.cpp` in the corresponding-source archive), its capability document, and slices
+on the real engine (Node, `tests/engine`), checking the generated G-code — not only that a key is
+accepted.
+
+## How Spoolroom drives the engine today
+
+- `oneslicer_init` → `applyProfile("orca.profile-json" | "orca.native-json")` fragments: machine,
+  process and filament presets, then Spoolroom's corrections and changed settings
+  (`src/lib/slicing/engines/orcawasm/host.ts`, `mapping.ts`).
+- `setObjects(blob, manifest)`: binary STL meshes, objects, instances (row-major matrices), one
+  plate, `modifierVolumes: []`. One fresh session per slice.
+- `slice({plateSelection: "all"})` → G-code asset + statistics; Spoolroom then parses, validates
+  (`gcode-validate.ts`) and previews it.
+
+**Key facts found:**
+
+- `orca.native-json` accepts **every native OrcaSlicer config key**
+  (`set_deserialize_strict`), so the whole print config is reachable. Unknown keys are
+  silently skipped, so each new key must be proven by its echo in the G-code config block and by
+  a change in the toolpaths.
+- The manifest supports **several plates** and **support-enforcer / support-blocker volumes**.
+- The bridge has session options for **adaptive layer height** (`adaptive_layer_height`,
+  `adaptive_layer_height_quality`), which compute Orca's automatic profile.
+- The bridge **rejects** face attributes (painting) and cannot represent negative volumes,
+  parameter modifiers, per-object settings, height ranges or a manual layer-height profile.
+  A native Orca `.3mf` loads, but is converted to the neutral manifest, which keeps only
+  support enforcers and blockers; anything else fails explicitly.
+
+## Experiments (tee overhang model unless noted; real engine, G-code inspected)
+
+| Experiment | Result |
+|---|---|
+| Support blocker volume over the object | Support toolpaths 76 → 0; filament 1 900 → 1 089 mm. **Works.** |
+| Enforcer volume, supports off | No support. Enforcers need supports on; manual-only mode to be verified with a partial enforcer (v2.1). |
+| `adaptive_layer_height=1`, quality 0.2 (Suzanne) | Variable Z steps (0.03–0.17 mm). **Works** (automatic profile only). |
+| `layer_change_gcode = {if layer_num == 20}M104 S205{endif}` | Exactly one `M104 S205` at layer 20. **Works**: an engine-supported way to change parameters by height (calibration). |
+| `ironing_type=top`, `enable_arc_fitting=1`, `fuzzy_skin=external` | Ironing toolpaths appear; 148 G2/G3 arcs; config echoed. **Work.** |
+| `spiral_mode=1` (cylinder) | One continuous outer wall. **Works.** |
+| `brim_type=brim_ears`, `wall_generator=arachne` | Brim present; echoed. **Work.** |
+| `print_sequence=by object` (two cubes) | Objects printed one after another. **Works**, but needs toolhead-clearance validation before exposure. |
+| `faceAttributes` (seam) on a mesh | Rejected: "OrcaSlicer does not implement project face attributes". **Needs a bridge change.** |
+| Two plates in one manifest | Two G-code assets, one per plate. **Works.** |
+
+## Capability matrix
+
+Categories: **A** in Spoolroom · **B** in the engine, not exposed · **C** in upstream Orca,
+needs our WASM integration (bridge) · **D** needs engine changes beyond the bridge ·
+**E** frontend geometry · **F** infeasible, unsafe or disproportionate now.
+
+| Capability | Cat. | Interface / keys | Engine rebuild | Safety | Verify by |
+|---|---|---|---|---|---|
+| Cut with capped faces, keep sides | E | Plane clip + loop triangulation (three `ShapeUtils`) | No | Validate closed result | Unit: volumes add up, closed caps |
+| Split into objects | E | Connected components (existing union-find) | No | — | Unit + E2E |
+| Split into parts of one object | E→C | Parts as separate objects sliced together today; true multi-part objects need bridge | No (approx.) | — | — |
+| Mirror X/Y/Z | E | Negative scale already handled in export (winding flip) | No | Winding | Unit |
+| Primitives (cube, cylinder, sphere…) | E | Generated meshes | No | — | Unit |
+| Mesh simplification | E | Quadric edge collapse | No | Never silently; explicit action | Unit: error bound |
+| Arrange by footprint, rotation, exclusions, locks | E | 2D hull/raster packing | No | Never outside printable area | Unit |
+| Multiple plates | E + B | One slice per plate (or engine multi-plate) | No | Per-plate validation | E2E |
+| Boolean union / subtraction, negative volumes | E (lib) / C | Needs robust CSG (e.g. manifold-3d, Apache-2.0 WASM); engine can't take negative volumes | No | Validate result | Deferred: dependency review |
+| Embossed / engraved text | E | Font outlines + extrusion (+ boolean for engrave) | No | Font licence | Deferred with booleans |
+| Support enforcer / blocker volumes | **B** | `modifierVolumes` role `support-enforcer` / `support-blocker` | No | Not printed | Done for blocker; enforcer v2.1 |
+| Tree / normal support parameters | **B** | `support_type`, `support_style`, `tree_support_branch_*`, `support_base_pattern`, `support_interface_*`, `support_top_z_distance`, `support_bottom_z_distance`, `support_object_xy_distance`, `support_expansion`, `tree_support_brim_width`… | No | Ranges | Echo + support length change |
+| Support painting | **C** | Bridge must apply `faceAttributes` semantic `support` to `ModelVolume::supported_facets` | **Yes** (bridge) | — | Engine milestone |
+| Support preview isolation | A/E | Existing feature mask in Preview | No | — | — |
+| Adaptive layer height (automatic) | **B** | `adaptive_layer_height`, `_quality` | No | Min/max layer from process | Variable Z in G-code |
+| Manual layer-height profile | **C** | Bridge must accept `layer_height_profile` per object | **Yes** | Respect min/max | Engine milestone |
+| Modifier meshes (regional settings) | **C** | Bridge must accept `PARAMETER_MODIFIER` volumes with config | **Yes** | Regional ranges | Engine milestone |
+| Per-object settings | **C** | Bridge must apply per-object `config` | **Yes** | Ranges | Engine milestone |
+| Height-range modifiers | **C** | Bridge must accept `layer_config_ranges` | **Yes** | — | Engine milestone |
+| Seam painting | **C** | `faceAttributes` semantic `seam` → `seam_facets` | **Yes** | — | Engine milestone |
+| Extended quality/strength/speed/adhesion/cooling/travel settings | **B** | Native keys (e.g. `wall_generator`, `seam_gap`, `seam_slope_type`, `ironing_*`, `bridge_flow`, `xy_contour_compensation`, `elefant_foot_compensation`, `resolution`, `sparse_infill_pattern`, `infill_direction`, `wall_sequence`, `top_surface_pattern`, `*_speed`, `*_acceleration`, `brim_type`, `brim_object_gap`, `raft_layers`, `fan_*`, `slow_down_*`, `wipe`, `retract_*`, `z_hop_types`, `reduce_crossing_wall`…) | No | Machine limits; firmware-aware (pressure advance) | Echo + toolpath effect per group |
+| Arc fitting | **B** | `enable_arc_fitting` | No | Validator must bound arc extents, not only endpoints | Bounds test with arcs |
+| Spiral vase, fuzzy skin | **B** | `spiral_mode`, `fuzzy_skin*` | No | — | Toolpaths |
+| Sequential printing | **B** | `print_sequence=by object`, `extruder_clearance_*` | No | **Needs clearance/collision validation** | Deferred until validated |
+| Calibration models | E | Generated meshes | No | Existing checks | Unit |
+| Per-height parameter changes (temperature tower, etc.) | **B** | `layer_change_gcode` conditionals (`{if layer_z >= …}`) | No | Commands within reviewed set; temperatures within limits | Verified: M104 at the right layer |
+| Pressure advance / max flow calibration | B | Firmware-specific commands (`M900`, `SET_PRESSURE_ADVANCE`) | No | Firmware-aware allow-list | Later |
+| Extra Preview colour modes | A/E | G-code modal state (temperature, fan, width, layer time) | No | Label derived vs recorded | Unit on parser |
+| Slice comparison | E | Keep result + settings snapshot | No | Baseline never exportable as current | E2E |
+| Local projects, autosave | E | Versioned format, IndexedDB/OPFS | No | Untrusted import | Unit + E2E |
+| Orca 3MF project round-trip | C/F | Engine exports projects; settings/annotations beyond manifest not preserved | — | — | Not claimed |
+| Multi-material / multi-extruder | **C/D** | `extruderId` per object exists; tool changes, wipe tower, flush volumes, per-extruder validation | Likely | Tool-change validation | Final milestone |
+| Bambu job packaging, RRF/Repetier, centre-origin beds | C/D | Bridge placement limit (objects must be at ≥ 0); firmware dialects | Yes | Firmware-aware | Final milestone |
+
+## Roadmap (reordered from the audit)
+
+Engine-free work first; every change that needs the bridge is grouped into **one** engine
+milestone instead of several rebuilds.
+
+1. **v2.0 Advanced model manipulation and plates** (E): cut with caps, split into objects,
+   mirror, primitives, arrange by footprint (rotation, exclusions, locks, spacing), multiple
+   plates with per-plate slicing and downloads.
+2. **v2.1 Supports** (B): enforcer and blocker volumes, tree/normal support parameters, support
+   inspection in Preview.
+3. **v2.2 Extended settings** (B): the audited native keys by category with search, ranges,
+   dependencies and reset; adaptive layer height (automatic); ironing, fuzzy skin, spiral vase;
+   arc fitting after the validator bounds arcs.
+4. **v2.3 Calibration** (E + B): generated tests with verified per-height changes through
+   layer-change templates; manual result recording into local profiles.
+5. **v2.4 Preview and comparison** (A/E).
+6. **v2.5 Local projects** (E).
+7. **Engine milestone** (C): one bridge extension and rebuild for face attributes (support and
+   seam painting), parameter modifiers and negative volumes, per-object settings, height ranges
+   and manual layer-height profiles — with a new corresponding-source archive and requalification.
+8. **Multi-material and machine expansion** (C/D).
+
+Booleans, negative volumes and text need a robust CSG library; they follow once one is reviewed
+(licence, size, lazy loading), and negative volumes need the engine milestone or a baked boolean.

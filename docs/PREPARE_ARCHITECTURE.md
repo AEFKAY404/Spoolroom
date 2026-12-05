@@ -106,6 +106,31 @@ own toolbar, header actions, overlays and inspector.
   repair swaps the asset (`replaceAsset`) as one step, keeping the original for Undo. Both change
   the plate signature, so an earlier slice becomes outdated.
 
+## Model editing and plates (v2.0)
+
+- **Cut** (tool palette, C): a plane placed with the gizmo (move/rotate), by direction presets or
+  by position along its normal; one side can be hidden as a preview (clipping). `cutMesh`
+  (`src/lib/mesh/edit.ts`) splits crossing faces with edge points computed in a canonical order
+  (watertight), chains the cut segments into loops and closes them with caps (outer loops with
+  their holes, earcut in the plane), oriented outward on both parts. The plane is moved by
+  ≈ 10⁻⁵ of the model size off any vertex so every crossing face splits cleanly. Parts keep
+  rotation and scale, are re-centred with their placement preserved, and can be laid on their
+  cut faces. A part that isn't closed (an open model) is reported before it is applied.
+- **Split into objects** (connected pieces), **mirror** across a plate axis (geometry baked
+  through the object's own rotation and scale, winding reversed), **primitive shapes**.
+- **Arrange** (`src/lib/mesh/pack.ts`): real projected footprints as row-interval rasters,
+  dilated by the gap, packed front-left around the printable area's edges, excluded regions and
+  locked objects; optional 45° rotation steps; overflow onto new plates. Never places anything
+  outside the printable area.
+- **Plates:** `WorkspaceState.plates` / `activePlate`; each object has a `plateId`. The snapshot's
+  `meshes` are the active plate's (shown, checked, sliced); `allMeshes` are all of them. Every plate
+  keeps its own slice result keyed by its own signature, so editing one plate never outdates
+  another. "Slice all plates" slices each in turn after the plate checks; "Download all plates"
+  packages each validated G-code unchanged in a stored (uncompressed) ZIP after the same
+  experimental confirmation. Undo covers plate add/delete/duplicate/rename/move.
+- Edited geometry is a new asset (`<source sha>+cut1`, …) so slices and validation stages never
+  mistake it for the original file; the original stays for Undo.
+
 ## Guarantees and how they're tested
 
 | Guarantee | Where |
@@ -136,8 +161,8 @@ bundled, and `slicingProviders` is empty.
   plate's.
 - **Overlap checks.** Only bounding boxes are compared: "may overlap" can be a false alarm
   for interlocking shapes.
-- **Arrange.** Shelf packing is deterministic but not optimal, and it uses bounding-box
-  footprints (no rotation, no nesting).
+- **Arrange** is deterministic, not optimal: a greedy front-left placement on a raster
+  (0.5–2 mm cells); excluded regions are taken as their bounding boxes.
 - **Repair is conservative.** Non-manifold edges, self-intersections and large or irregular
   holes are reported, not fixed; there is no remeshing or boolean repair.
 - **Overhang view and metrics are estimates.** They ignore shadowing (one surface over another),
