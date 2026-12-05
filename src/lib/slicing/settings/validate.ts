@@ -104,6 +104,9 @@ export function validateSettings(s: PrintSettings, printer: SlicingPrinterProfil
     if (printer.maxAccelExtruding > 0 && s[id] > printer.maxAccelExtruding && !own(id))
       err(id, "printer_limit", `${FIELD_BY_ID.get(id)!.label}: ${printer.name}'s profile limits printing acceleration to ${printer.maxAccelExtruding} mm/s². Use 0 for the general acceleration.`);
   }
+  // The engine refuses variable layer height with organic tree supports (the tree default style is organic).
+  if (s.adaptiveLayers && s.supportEnabled && s.supportType === "tree" && (s.treeSupportStyle === "organic" || s.treeSupportStyle === "default"))
+    err("adaptiveLayers", "adaptive_organic", "Variable layer height doesn't work with organic tree supports. Turn variable layer height off, or choose the slim, strong or hybrid tree style.");
   if (s.spiralVase && s.wallLoops > 1) warn("spiralVase", "spiral_walls", "Spiral vase prints a single wall: wall loops, top layers and infill are ignored.");
   const speeds = [["outerWallSpeed", "outerWallWidth"], ["innerWallSpeed", "innerWallWidth"], ["infillSpeed", "infillWidth"], ["topSurfaceSpeed", "topSurfaceWidth"], ["supportSpeed", "supportWidth"]] as const;
   for (const [sp, w] of speeds) {

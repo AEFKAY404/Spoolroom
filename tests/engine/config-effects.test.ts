@@ -209,11 +209,15 @@ describe.skipIf(!ENGINE_PRESENT)("OrcaWasm: extended settings change the output 
     const { text } = await slice(ball(), over);
     const v = validateGeneratedGcode(text, SV06_SLICING, { ...defaultSettings(), ...over });
     expect(v.checks.filter((c) => c.status !== "pass")).toEqual([]);
-    // Suzanne's thinnest detail is skipped by the automatic profile: the validator warns about the mid-air layer.
-    const s = await slice(suzanne(), { adaptiveLayers: true, adaptiveQuality: 0.2 });
-    const gaps = validateGeneratedGcode(s.text, SV06_SLICING, { ...defaultSettings(), adaptiveLayers: true, adaptiveQuality: 0.2 });
-    expect(gaps.checks.find((c) => c.id === "layer-gaps")?.status).toBe("warn");
-    expect(gaps.blocking).toBe(false);
+    // The open Suzanne fixture (168 open edges, self-intersections) slices empty between Z 21.4 and
+    // 25.6 with fixed and variable layers alike: the check warns in both; supports fill the gap.
+    const gapOf = async (over: Partial<PrintSettings>) => {
+      const r = await slice(suzanne(), over);
+      return validateGeneratedGcode(r.text, SV06_SLICING, { ...defaultSettings(), ...over }).checks.find((c) => c.id === "layer-gaps")!.status;
+    };
+    expect(await gapOf({})).toBe("warn");
+    expect(await gapOf({ adaptiveLayers: true, adaptiveQuality: 0.2 })).toBe("warn");
+    expect(await gapOf({ adaptiveLayers: true, supportEnabled: true })).toBe("pass");
   });
 
   it("brim ears: much less brim than a full outer brim", async () => {

@@ -16,8 +16,11 @@ All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://
   maximum); brim type (incl. mouse ears) and gap, skirt height, raft gap and expansion; layer
   cooling slow-down; deretraction speed, Z-hop type, wipe, retraction on layer change; spiral
   vase and fuzzy skin. Recommended mode is unchanged.
-- **New G-code check:** warns when a layer would print more than 1 mm above the previous one
-  (a detail in mid-air), which automatic variable layers can cause on very thin features.
+- **New G-code check:** warns when a printed layer starts more than 1 mm above the previous
+  printed layer with nothing below it (seen with open or self-intersecting meshes, with fixed and
+  variable layers alike; supports fill such gaps and clear the warning).
+- Variable layer height with organic tree supports is refused before slicing (the engine rejects
+  the combination), with the fix named: uniform layers or another tree style.
 - Verified on the engine: every new key is echoed in the G-code with the value chosen; variable
   layers give varying layer heights within the limits; ironing, fuzzy skin, spiral vase and
   brim ears change the toolpaths; the reviewed SV06 output is unchanged at the defaults. Engine

@@ -303,9 +303,17 @@ test.describe("print settings: layout", () => {
       // Labels give way to the room the capsule has (container queries; the design's breakpoints
       // were the starting point): full labels on wide windows, icon + value on laptops, the short
       // printer name at 1024 px. Nothing is ever cut off.
-      if (width >= 1366) await expect(page.getByTestId("summary-strength")).toContainText("Infill", { useInnerText: true });
-      if (width <= 1280) await expect(page.getByTestId("summary-strength")).not.toContainText("Infill", { useInnerText: true });
-      await expect(page.getByTestId("machine-name")).toHaveText(width >= 1180 ? "Sovol SV06" : "SV06", { useInnerText: true });
+      // The thresholds are the capsule container's (750 px for labels, 590 px for the full printer
+      // name), not the window's: how much room the capsule gets depends on the rest of the toolbar.
+      const room = await page.getByTestId("config-control").evaluate((e) => {
+        let c: HTMLElement | null = e as HTMLElement;
+        while (c && !getComputedStyle(c).containerType.includes("inline")) c = c.parentElement;
+        return c!.getBoundingClientRect().width;
+      });
+      if (width >= 1366) expect(room).toBeGreaterThanOrEqual(750);
+      if (room >= 750) await expect(page.getByTestId("summary-strength")).toContainText("Infill", { useInnerText: true });
+      else await expect(page.getByTestId("summary-strength")).not.toContainText("Infill", { useInnerText: true });
+      await expect(page.getByTestId("machine-name")).toHaveText(room >= 590 ? "Sovol SV06" : "SV06", { useInnerText: true });
       for (const id of ["machine-name", "machine-button", "config-control"]) {
         expect(await page.getByTestId(id).evaluate((e) => e.scrollWidth <= e.clientWidth + 1), `${id} not cut off`).toBe(true);
       }

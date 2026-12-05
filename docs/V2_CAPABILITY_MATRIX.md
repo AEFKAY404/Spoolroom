@@ -87,27 +87,36 @@ needs our WASM integration (bridge) · **D** needs engine changes beyond the bri
 | Multi-material / multi-extruder | **C/D** | `extruderId` per object exists; tool changes, wipe tower, flush volumes, per-extruder validation | Likely | Tool-change validation | Final milestone |
 | Bambu job packaging, RRF/Repetier, centre-origin beds | C/D | Bridge placement limit (objects must be at ≥ 0); firmware dialects | Yes | Firmware-aware | Final milestone |
 
-## Roadmap (reordered from the audit)
+## Roadmap (reordered from the audit, with market-research additions)
 
 Engine-free work first; every change that needs the bridge is grouped into **one** engine
-milestone instead of several rebuilds.
+milestone instead of several rebuilds. Spoolroom Connect (printer connectivity) and AI features
+stay on hold.
 
-1. **v2.0 Advanced model manipulation and plates** (E): cut with caps, split into objects,
-   mirror, primitives, arrange by footprint (rotation, exclusions, locks, spacing), multiple
-   plates with per-plate slicing and downloads.
-2. **v2.1 Supports** (B): enforcer and blocker volumes, tree/normal support parameters, support
-   inspection in Preview.
-3. **v2.2 Extended settings** (B): the audited native keys by category with search, ranges,
-   dependencies and reset; adaptive layer height (automatic); ironing, fuzzy skin, spiral vase;
-   arc fitting after the validator bounds arcs.
-4. **v2.3 Calibration** (E + B): generated tests with verified per-height changes through
-   layer-change templates; manual result recording into local profiles.
-5. **v2.4 Preview and comparison** (A/E).
-6. **v2.5 Local projects** (E).
-7. **Engine milestone** (C): one bridge extension and rebuild for face attributes (support and
-   seam painting), parameter modifiers and negative volumes, per-object settings, height ranges
-   and manual layer-height profiles — with a new corresponding-source archive and requalification.
-8. **Multi-material and machine expansion** (C/D).
+1. **v2.0 Model manipulation and plates** (E) — released.
+2. **v2.1 Supports** (B) — released.
+3. **v2.2 Extended settings** (B) — the audited native keys in Custom; automatic variable layer
+   height; ironing, fuzzy skin, spiral vase.
+4. **v2.3 Guided calibration** (E + B): guided calibration workflows (generated test models,
+   verified per-height changes through layer-change templates, step-by-step reading of the
+   result) and manual result recording into local profiles.
+5. **v2.4 Preview, preflight and comparison** (A/E): visual preflight inspection with clickable
+   geometry warnings (jump to the problem in the viewport); material budgeting with support
+   waste and cost breakdowns; slice comparison; **Spoolroom Lab** — automated slicing
+   experiments that vary settings and compare the results; universal cross-slicer G-code
+   inspection (Preview and checks for G-code from other slicers, labelled by confidence).
+6. **v2.5 Projects, intent and recipes** (E): local projects with autosave; deterministic
+   Print Intent presets (a stated goal — e.g. strong, fast, visual — mapped to fixed, documented
+   setting changes, never inferred); shareable print recipes (settings + intent as a versioned,
+   validated file); interactive visual explanations of slicing settings in Custom.
+7. **v2.6 Engine milestone** (C): one bridge extension and rebuild for face attributes (support
+   and seam painting), parameter modifiers and negative volumes, per-object settings, height
+   ranges and manual layer-height profiles — with a new corresponding-source archive and
+   requalification.
+8. **v2.7 Multi-material and machine expansion** (C/D).
+9. **v2.8 Reach** (E): offline use (installable app, cached engine and profiles) and broader
+   browser compatibility; touch-friendly tablet workflows; STEP/STP import investigation
+   (licence, WASM size and accuracy of a CAD kernel; import only if all three are acceptable).
 
 Booleans, negative volumes and text need a robust CSG library; they follow once one is reviewed
 (licence, size, lazy loading), and negative volumes need the engine milestone or a baked boolean.

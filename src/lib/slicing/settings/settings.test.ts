@@ -44,6 +44,14 @@ describe("settings schema", () => {
 });
 
 describe("settings validation", () => {
+  it("variable layer height with organic tree supports is refused before slicing (the engine rejects it); other styles pass", () => {
+    const codes = (over: Partial<PrintSettings>) => v({ adaptiveLayers: true, supportEnabled: true, supportType: "tree", ...over }).map((i) => i.code);
+    expect(codes({ treeSupportStyle: "organic" })).toContain("adaptive_organic");
+    expect(codes({ treeSupportStyle: "default" })).toContain("adaptive_organic");
+    expect(codes({ treeSupportStyle: "tree_slim" })).not.toContain("adaptive_organic");
+    expect(v({ adaptiveLayers: true, supportEnabled: true, supportType: "normal" }).map((i) => i.code)).not.toContain("adaptive_organic");
+  });
+
   it("rejects out-of-range, wrong-type and unknown values (untrusted presets)", () => {
     expect(codes({ infillDensity: 120 })).toContain("infillDensity:range");
     expect(codes({ wallLoops: 2.5 })).toContain("wallLoops:integer");
