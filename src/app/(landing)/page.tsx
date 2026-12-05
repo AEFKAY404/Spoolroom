@@ -3,11 +3,15 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import catalog from "../../../profiles/catalog/index.json";
 import { LayerHero } from "@/components/landing/layer-hero";
+import { JsonLd, SiteFooter, SiteHeader } from "@/components/landing/site-chrome";
+import { DIRECTORY } from "@/lib/printers/directory";
 import { CATALOG_PIN } from "@/lib/printers/registry/pinned";
+import { absolute, GITHUB_URL, SITE_DESCRIPTION } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: { absolute: "Spoolroom — from model to print, in your browser" },
-  description: "Prepare 3D models, slice them on your own device, and inspect every layer of the G-code. Free, open source, no installation and no account.",
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: "/" },
 };
 
 // The printer catalog, counted from the pinned index (experimental: passed Spoolroom's automatic
@@ -20,30 +24,34 @@ const COUNTS = {
 };
 
 const STAGES = [
-  { n: "01", title: "Prepare", text: "Drop in an STL, OBJ or 3MF. Move, rotate, scale and lay parts flat on a plate sized to your printer." },
-  { n: "02", title: "Slice", text: "The slicing engine runs on your own device. Choose a printer, nozzle and material, then set quality, infill and supports." },
+  { n: "01", title: "Prepare", text: "Drop in an STL, OBJ or 3MF and place it on a plate sized to your printer. See overhangs, let Auto orient suggest a better way up, and repair common mesh defects." },
+  { n: "02", title: "Slice", text: "The slicing engine runs on your own device. Pick your printer — or add your own, or import your OrcaSlicer presets — then set quality, infill and supports." },
   { n: "03", title: "Inspect", text: "Walk through every layer and play the toolpath back. Colour it by feature, speed or flow." },
   { n: "04", title: "Analyze", text: "Open G-code from any slicer: print time, filament and layers, read from the file itself." },
   { n: "05", title: "Export", text: "Download G-code that has passed Spoolroom's safety checks, with clear notes on what's still experimental." },
 ];
 
-const GITHUB = "https://github.com/AEFKAY404/Spoolroom";
+const GITHUB = GITHUB_URL;
+
+// A few well-known printers that slice here, linking into the directory.
+const POPULAR = DIRECTORY.flatMap((v) => v.models.filter((m) => m.supported && m.popular).map((m) => ({ href: `/printers/${v.slug}/${m.slug}`, name: m.name }))).slice(0, 10);
+
+const FAQ = [
+  { q: "Is Spoolroom really free?", a: "Yes. Studio is free to use and open source. There's no account, no upload limit and no paid tier for slicing." },
+  { q: "Are my models uploaded anywhere?", a: "No. Models are prepared, sliced and analyzed on your own device, in the browser. Nothing is uploaded — not your models and not your G-code." },
+  { q: "Which printers does it support?", a: `${COUNTS.models} printer models from ${COUNTS.manufacturers} manufacturers, from OrcaSlicer's open profiles. Single-extruder Marlin and Klipper printers that aren't listed can be added as custom printers.` },
+  { q: "Is the G-code safe to print?", a: "Every file passes Spoolroom's safety checks for your printer's build volume, firmware and temperatures. The printer profiles haven't been validated on physical printers yet, so downloads are marked experimental and you confirm before you print." },
+  { q: "Can I open G-code from another slicer?", a: "Yes. Drop any G-code file into Studio to see print time, filament use and every layer, colour-coded by feature, speed or flow." },
+];
 
 export default async function Landing() {
   const signedIn = (await cookies()).getAll().some((c) => /^sb-[^-]+-auth-token(\.\d+)?$/.test(c.name) && c.value.length > 0);
   const launch = "inline-flex h-11 items-center rounded-full bg-accent px-6 text-[14.5px] font-semibold text-accent-ink transition-transform hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
   return (
     <div className="landing min-h-dvh" data-testid="landing">
-      <header className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5 sm:px-8">
-        <Link href="/" className="flex items-center gap-2 text-[15px] font-semibold tracking-tight" aria-label="Spoolroom">
-          <span className="size-2.5 rounded-full bg-accent" aria-hidden />Spoolroom
-        </Link>
-        <nav className="ml-auto flex items-center gap-1 text-[13.5px]" aria-label="Site">
-          <a href="/open-source" className="hidden rounded-full px-3 py-1.5 text-muted transition-colors hover:text-ink sm:inline">Open source</a>
-          <a href={signedIn ? "/dashboard" : "/login"} className="rounded-full px-3 py-1.5 text-muted transition-colors hover:text-ink">{signedIn ? "My Spoolroom" : "Sign in"}</a>
-          <Link href="/slice" prefetch={false} className="ml-2 rounded-full bg-ink px-4 py-1.5 font-medium text-bg transition-opacity hover:opacity-90" data-testid="landing-launch-nav">Launch Studio</Link>
-        </nav>
-      </header>
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Spoolroom", url: absolute("/"), applicationCategory: "DesignApplication", operatingSystem: "Web browser", description: SITE_DESCRIPTION, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, license: "https://www.gnu.org/licenses/agpl-3.0.html" }} />
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }} />
+      <SiteHeader signedIn={signedIn} />
 
       <main>
         {/* Hero */}
@@ -97,7 +105,11 @@ export default async function Landing() {
                 </div>
               ))}
             </dl>
-            <p className="mt-12 max-w-2xl text-[14px] leading-relaxed text-muted">
+            <div className="mt-12 flex flex-wrap items-center gap-2" data-testid="landing-popular">
+              {POPULAR.map((p) => <Link key={p.href} href={p.href} className="rounded-full border border-line px-3 py-1.5 text-[13.5px] text-ink-2 transition-colors hover:border-accent hover:text-ink">{p.name}</Link>)}
+              <Link href="/printers" className="ml-1 px-2 py-1.5 text-[13.5px] font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-accent" data-testid="landing-printers">Find your printer →</Link>
+            </div>
+            <p className="mt-8 max-w-2xl text-[14px] leading-relaxed text-muted">
               Built from OrcaSlicer&apos;s open printer profiles. Every listed configuration passes Spoolroom&apos;s automatic test slices and safety checks, but none has been validated on a physical printer yet — so they&apos;re marked experimental, and Studio asks you to confirm before you download.
             </p>
           </div>
@@ -128,6 +140,23 @@ export default async function Landing() {
           </div>
         </section>
 
+        {/* Questions */}
+        <section className="border-t border-line" aria-labelledby="faq">
+          <div className="mx-auto grid max-w-6xl gap-10 px-5 py-24 sm:px-8 md:grid-cols-[0.8fr_1.2fr] md:py-32">
+            <h2 id="faq" className="text-[34px] leading-[1.05] font-semibold tracking-[-0.025em] sm:text-[44px]">Questions</h2>
+            <div className="divide-y divide-line border-y border-line" data-testid="landing-faq">
+              {FAQ.map((f) => (
+                <details key={f.q} className="group py-5">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-medium">
+                    {f.q}<span className="text-muted transition-transform group-open:rotate-45" aria-hidden>+</span>
+                  </summary>
+                  <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted">{f.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* Final call */}
         <section className="border-t border-line">
           <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-5 py-28 sm:px-8 md:flex-row md:items-end md:justify-between md:py-36">
@@ -137,14 +166,7 @@ export default async function Landing() {
         </section>
       </main>
 
-      <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-5 py-8 text-[12.5px] text-muted sm:px-8">
-          <span className="flex items-center gap-2"><span className="size-2 rounded-full bg-accent" aria-hidden />Spoolroom</span>
-          <a href="/open-source" className="hover:text-ink">Open source</a>
-          <a href={GITHUB} className="hover:text-ink" rel="noreferrer">GitHub</a>
-          <span className="ml-auto">Runs on your device.</span>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

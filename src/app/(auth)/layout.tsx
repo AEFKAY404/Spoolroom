@@ -1,4 +1,8 @@
+import type { Metadata } from "next";
 import { Brand } from "@/components/shell/brand";
+
+/** Account and household pages are private: never in search results. */
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (

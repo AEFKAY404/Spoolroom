@@ -96,6 +96,23 @@ OrcaSlicer's own profiles and tested with real slices before any printer is offe
 
 Neither catalog reads the database, so guests see no household printer, name or setting.
 
+## Printer directory and search (v1.9)
+
+- **/printers** lists every catalog model by manufacturer (`src/lib/printers/directory.ts`, built
+  from `profiles/catalog/index.json`); `/printers/<manufacturer>` and
+  `/printers/<manufacturer>/<model>` are static pages with nozzles, build volume, firmware,
+  materials and status, or the reason a model can't slice yet. "Slice for the …" opens
+  `/slice?printer=<catalog id>`; Studio selects it once the index loads (only printers that can
+  slice) and removes the parameter from the address.
+- **Search engines:** `robots.txt` allows the public pages and disallows the household app,
+  account pages and internals, which also carry `noindex`; `sitemap.xml` lists the public pages
+  and every directory page; pages have canonical URLs, Open Graph/Twitter metadata, a generated
+  social card (`opengraph-image`), and JSON-LD (SoftwareApplication and FAQ on `/`, breadcrumbs
+  in the directory).
+- **Site URL:** absolute URLs come from `NEXT_PUBLIC_SITE_URL`, else the production domain Vercel
+  provides at build time (`VERCEL_PROJECT_PRODUCTION_URL`). No hostname is in the source.
+- The directory pages never touch Supabase (the proxy passes them through without a session).
+
 ## Privacy
 
 - Files are read, parsed, sliced, drawn and downloaded on the device.

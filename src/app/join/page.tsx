@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Brand } from "@/components/shell/brand";
 import { JoinFromFragment } from "./join-client";
 
-export const metadata: Metadata = { title: "Join household", referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Join household", referrer: "no-referrer", robots: { index: false, follow: false } };
 
 export default function JoinPage() {
   return (

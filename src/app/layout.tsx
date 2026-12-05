@@ -2,11 +2,15 @@ import type { Metadata, Viewport } from "next";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import "./globals.css";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: { default: "Spoolroom", template: "%s · Spoolroom" },
-  description: "A shared 3D printing workspace: filament quotas, print queue and G-code analysis for households.",
-  applicationName: "Spoolroom",
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_NAME, template: "%s · Spoolroom" },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: { type: "website", siteName: SITE_NAME, locale: "en" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

@@ -2,6 +2,18 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.9.0 — Printer directory and discoverability
+
+- **Printer compatibility directory** (/printers): every catalog model by manufacturer, with
+  instant search; static pages per manufacturer and model with nozzles, build volume, firmware,
+  materials and status — or why a model can't slice yet. "Slice for the …" opens Studio with
+  that printer selected.
+- **Search and sharing:** canonical URLs, sitemap, robots rules (private pages are noindex),
+  Open Graph/Twitter metadata with a generated social card, and structured data.
+- **Landing page:** updated for model preparation and custom printers, popular printers linking
+  into the directory, and a short FAQ.
+- Studio, the engine, catalog, G-code checks and accounts are unchanged.
+
 ## 1.8.0 — Model preparation
 
 - **Overhangs view** (View menu): surfaces leaning past an adjustable threshold are tinted, live

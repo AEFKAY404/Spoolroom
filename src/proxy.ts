@@ -3,6 +3,8 @@ import { type NextRequest, NextResponse } from "next/server";
 import { isPublicTool } from "@/lib/public-routes";
 
 const PUBLIC_PATHS = ["/login", "/signup", "/auth", "/setup", "/open-source"];
+// Static public pages (v1.9): no session, no Supabase call.
+const STATIC_PUBLIC = ["/printers", "/robots.txt", "/sitemap.xml", "/opengraph-image"];
 // "/join" itself is public: the invitation token lives in the URL fragment.
 const PUBLIC_EXACT = ["/join"];
 // The public tools (src/lib/public-routes.ts) never touch Supabase, so the proxy doesn't
@@ -68,6 +70,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(to, 307);
   }
   if (isPublicTool(path)) return withCacheRepair(request, path, NextResponse.next());
+  if (STATIC_PUBLIC.some((p) => path === p || path.startsWith(`${p}/`))) return NextResponse.next();
   // Design prototypes (src/app/lab): development builds only; the pages 404 in production.
   if (process.env.NODE_ENV !== "production" && path.startsWith("/lab/")) return NextResponse.next();
   if (!url || !key) {

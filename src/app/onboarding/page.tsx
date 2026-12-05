@@ -4,7 +4,7 @@ import { Brand } from "@/components/shell/brand";
 import { getContext } from "@/lib/context";
 import { CreateHouseholdForm, JoinWithLink } from "./forms";
 
-export const metadata: Metadata = { title: "Get started" };
+export const metadata: Metadata = { title: "Get started", robots: { index: false, follow: false } };
 
 export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
   const ctx = await getContext();

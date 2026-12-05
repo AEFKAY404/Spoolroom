@@ -7,7 +7,7 @@ import type { QualityPresetId } from "@/lib/slicing/settings/presets";
 import type { PrintSettings } from "@/lib/slicing/settings/schema";
 import { type HistoricalJob, StudioShell } from "@/studio/ui/studio-shell";
 
-export const metadata: Metadata = { title: "Studio" };
+export const metadata: Metadata = { title: "Studio", robots: { index: false, follow: false } };
 export const viewport: Viewport = { viewportFit: "cover" };
 
 /**

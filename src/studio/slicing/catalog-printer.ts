@@ -127,11 +127,23 @@ export function useCatalogPrinter(enabled: boolean) {
   const [profiles, setProfiles] = useState<UserProfile[]>([]);
   const [storageError, setStorageError] = useState(false);
 
+  // A printer named in the link (/slice?printer=<catalog id>, from the printer directory).
+  const [linked, setLinked] = useState<string | null>(null);
   useEffect(() => {
     if (!enabled) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read once after hydration
     setPrefs(load());
     setProfiles(loadProfiles());
+    const url = new URL(window.location.href);
+    const id = url.searchParams.get("printer");
+    if (id && /^[\w.+-]{1,120}$/.test(id) && !id.startsWith(USER_PREFIX)) {
+      setLinked(id);
+      setWantIndex(true);
+    }
+    if (id !== null) {
+      url.searchParams.delete("printer");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    }
   }, [enabled]);
 
   const update = useCallback((f: (p: PrinterPrefs) => PrinterPrefs) => setPrefs((p) => {
@@ -188,6 +200,14 @@ export function useCatalogPrinter(enabled: boolean) {
     choices: material ? { ...p.choices, [id]: { ...p.choices[id], material } } : p.choices,
   })), [update]);
   const clear = useCallback(() => update((p) => ({ ...p, selected: null })), [update]);
+  useEffect(() => {
+    if (!linked || !index) return;
+    const e = index.entries.find((x) => x.id === linked);
+    // Only printers that can slice are selected; anything else leaves the choice as it was.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- apply the link once the index is here
+    if (e && e.status !== "unsupported") choose(e.id);
+    setLinked(null);
+  }, [linked, index, choose]);
 
   // ---- resolve the chosen printer -------------------------------------------------------
   const [detail, setDetail] = useState<{ id: string; detail: CatalogVariantDetail } | null>(null);

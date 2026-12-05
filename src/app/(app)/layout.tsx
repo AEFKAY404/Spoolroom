@@ -1,8 +1,12 @@
+import type { Metadata } from "next";
 import { AccountFooter } from "@/components/shell/account-menu";
 import { BottomNav } from "@/components/shell/bottom-nav";
 import { Brand } from "@/components/shell/brand";
 import { Sidebar } from "@/components/shell/sidebar";
 import { avatarUrl, getHouseholdContext } from "@/lib/context";
+
+/** Account and household pages are private: never in search results. */
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const ctx = await getHouseholdContext();

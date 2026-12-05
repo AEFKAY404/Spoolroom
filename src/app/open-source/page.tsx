@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Brand } from "@/components/shell/brand";
 import { openSourceInfo } from "@/lib/open-source";
 
-export const metadata: Metadata = { title: "Open source" };
+export const metadata: Metadata = { title: "Open source", description: "Spoolroom is open source: its code, the slicing engine's corresponding source and the licences of everything it ships.", alternates: { canonical: "/open-source" } };
 
 /**
  * Public (no sign-in): every user of this deployment can get its source (AGPL-3.0 §13) and the
