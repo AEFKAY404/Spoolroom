@@ -115,7 +115,8 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
 
   // v1.8: health, orientation, repair and printability for the selected object.
   const [hints, setHints] = useState<PrepareHints>({});
-  const insights = usePrepareInsights({ store, snap, printer, active, appearance, setAppearance, hints });
+  const focus = useCallback((f: Parameters<NonNullable<StudioEngine["setFocus"]>>[0]) => engine?.setFocus(f), [engine]);
+  const insights = usePrepareInsights({ store, snap, printer, active, appearance, setAppearance, hints, focus });
   useEffect(() => store?.setEdgeMargin(hints.edgeMargin ?? 0), [store, hints.edgeMargin]);
   const edit = useEditTools({ store, snap, engine, active });
   const movePlane = edit.movePlane;
@@ -468,7 +469,7 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
   ) : null;
 
   return {
-    store, snap, tool, setTool, toolbar, setHints, headerActions, overlays, inspector, importFiles, fitView, appearance, setAppearance,
+    store, snap, tool, setTool, toolbar, setHints, headerActions, overlays, inspector, importFiles, fitView, appearance, setAppearance, preflightChip: insights.preflightChip,
     openImport: () => importInput.current?.click(),
     dirty: snap.dirty && snap.meshes.length > 0,
     stats: engine ? { triangles: engine.models.drawnTriangles, geometryBytes: engine.models.geometryBytes, objects: engine.models.instanceCount } : null,

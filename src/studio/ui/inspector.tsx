@@ -5,7 +5,7 @@ import { cn } from "@/components/ui/cn";
 import { duration, grams } from "@/lib/format";
 import { estimateMassMg, toStoredAnalysis, type GcodeAnalysis } from "@/lib/gcode";
 import { type BoundsIssue, type PrinterProfile } from "@/lib/printers/profile";
-import { ALL_FEATURES_MASK, FEATURES, GROUP_LABEL, type FeatureGroup } from "@/lib/toolpath/features";
+import { ALL_FEATURES_MASK, FEATURES } from "@/lib/toolpath/features";
 import type { LayerInfo, ToolpathSummary } from "@/lib/toolpath/types";
 import type { ColorMode } from "../engine/toolpath-renderer";
 import type { EngineStats, PickInfo } from "../engine/engine";
@@ -21,8 +21,6 @@ export interface StudioSpool {
   eligible: boolean;
 }
 
-const GROUP_ORDER: FeatureGroup[] = ["walls", "infill", "support", "adhesion", "purge", "other"];
-const GROUP_COLOR: Record<FeatureGroup, string> = { walls: "#ff8a1f", infill: "#9b5de5", support: "#4ade80", adhesion: "#0ea5e9", purge: "#f43f5e", other: "#9c9a93" };
 
 export function Section({ title, children, aside }: { title: string; children: React.ReactNode; aside?: React.ReactNode }) {
   return (
@@ -84,50 +82,12 @@ export function PrintInfo({ analysis, summary, spool, printer }: { analysis: Gco
 }
 
 /** Geometry-derived split of extruded filament by feature group, reconciled with the net total. */
-export function MaterialBreakdown({ summary, spool }: { summary: ToolpathSummary; spool: StudioSpool | null }) {
-  const area = Math.PI * ((spool?.diameterMm ?? 1.75) / 2) ** 2;
-  const density = spool?.density ?? 1.24;
-  const toMg = (mmLen: number) => mmLen * area * density;
-  const groups = GROUP_ORDER.map((g) => ({
-    g,
-    mm: summary.featureMm.reduce((s, v, i) => (FEATURES[i]?.group === g ? s + v : s), 0),
-  })).filter((x) => x.mm > 0);
-  const deposited = groups.reduce((s, x) => s + x.mm, 0);
-  if (deposited <= 0) return <p className="text-[13px] text-muted">No extrusion to break down.</p>;
-  const diff = summary.netMm - deposited;
-  return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex h-2.5 overflow-hidden rounded-full bg-sunken" aria-hidden>
-        {groups.map((x) => <span key={x.g} style={{ width: `${(x.mm / deposited) * 100}%`, background: GROUP_COLOR[x.g] }} />)}
-      </div>
-      <dl>
-        {groups.map((x) => (
-          <div key={x.g}>
-            <div className="flex items-baseline justify-between gap-3 py-[3px] text-[13px]">
-              <dt className="flex items-center gap-2 text-muted"><span className="size-2 rounded-full" style={{ background: GROUP_COLOR[x.g] }} />{GROUP_LABEL[x.g]}</dt>
-              <dd className="num">{grams(toMg(x.mm))} <span className="text-faint">{((x.mm / deposited) * 100).toFixed(0)}%</span></dd>
-            </div>
-            {x.g === "support" && FEATURES.filter((f) => f.group === "support" && summary.featureMm[f.id] > 0).length > 1 && FEATURES.filter((f) => f.group === "support" && summary.featureMm[f.id] > 0).map((f) => (
-              <div key={f.id} className="flex items-baseline justify-between gap-3 py-[1px] pl-4 text-[12px]" data-testid={`breakdown-${f.key}`}>
-                <dt className="text-muted">{f.label}</dt>
-                <dd className="num text-muted">{grams(toMg(summary.featureMm[f.id]))}</dd>
-              </div>
-            ))}
-          </div>
-        ))}
-      </dl>
-      <p className="text-[11.5px] leading-snug text-muted">
-        From the toolpath on {spool ? spool.name : "PLA 1.75 mm"}: {grams(toMg(deposited))} laid down along moves. The toolpath&apos;s net filament is {grams(toMg(summary.netMm))}
-        {Math.abs(diff) > 0.5 ? <> ({diff > 0 ? "+" : "−"}{grams(toMg(Math.abs(diff)))} retracted/primed without moving)</> : null}. This breakdown is for understanding the print; the filament charged uses the estimate above.
-      </p>
-    </div>
-  );
-}
-
-export function Legend({ mode, summary, mask, onToggle, analysis, onSetMask }: {
+export function Legend({ mode, summary, mask, onToggle, analysis, onSetMask, heights }: {
   mode: ColorMode; summary: ToolpathSummary | null; mask: number; onToggle: (id: number) => void; analysis: GcodeAnalysis | null;
   /** v2.1: replace the whole visibility mask (supports only / everything). */
   onSetMask?: (mask: number) => void;
+  /** v2.4: the thinnest and thickest layer, for the layer-height view. */
+  heights?: { min: number; max: number } | null;
 }) {
   if (!summary) return null;
   if (mode === "feature" || mode === "material") {
@@ -155,6 +115,17 @@ export function Legend({ mode, summary, mask, onToggle, analysis, onSetMask }: {
         })}
         {present.length === 0 && <p className="text-[12px] text-muted">No feature labels in this file.</p>}
         {summary.featureMm[0] > 0 && <p className="mt-1 text-[11.5px] text-muted">“Unlabelled” is extrusion the slicer didn&apos;t tag; it isn&apos;t guessed.</p>}
+      </div>
+    );
+  }
+  if (mode === "height") {
+    if (!heights) return <p className="text-[12px] text-muted">No layer heights in this file.</p>;
+    const same = heights.max - heights.min < 0.001;
+    return (
+      <div data-testid="legend-height">
+        <div className="h-2.5 rounded-full" style={{ background: same ? "rgb(77,189,89)" : "linear-gradient(90deg, rgb(41,48,140), rgb(26,140,179), rgb(77,189,89), rgb(250,184,36), rgb(227,46,38))" }} />
+        <div className="num mt-1.5 flex justify-between text-[12px] text-muted"><span>{heights.min.toFixed(3)} mm</span>{!same && <span>{heights.max.toFixed(3)} mm</span>}</div>
+        <p className="mt-2 text-[11.5px] leading-snug text-muted">{same ? "Every layer is the same height." : "Each layer's height, from the file's layer markers (thinner layers are blue)."}</p>
       </div>
     );
   }

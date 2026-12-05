@@ -102,6 +102,14 @@ test("overhangs, Auto orient, mesh health, repair and printability feedback — 
   await importModel(page, "tests/fixtures/models/defects/open-cube.stl", 1);
   await expect(ready.locator('[data-testid="observation"][data-id="open"]')).toHaveAttribute("data-kind", "geometry");
   await expect(ready.locator('[data-testid="observation"][data-id="normals"]')).toBeVisible();
+  // Preflight (v2.4): the plate's list classifies the hole as a geometry defect and shows where it is.
+  await expect(page.getByTestId("preflight-summary")).toContainText("geometry defect");
+  await page.getByTestId("preflight-chip").click();
+  const hole = page.getByTestId("preflight-panel").locator('[data-testid="preflight-item"][data-key$=":open"]');
+  await expect(hole).toHaveAttribute("data-class", "defect");
+  await hole.getByTestId("preflight-show").click();
+  await expect(hole).toHaveAttribute("data-focused", "true");
+  await page.getByTestId("preflight-chip").click();
   const asset0 = (await snap(page))[0].asset;
   await ready.getByTestId("fix-repair").first().click();
   const rp = ready.getByTestId("repair-panel");

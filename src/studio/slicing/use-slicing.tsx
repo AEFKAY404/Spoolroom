@@ -7,7 +7,7 @@ import { cn } from "@/components/ui/cn";
 import { estimateMassMg, toStoredAnalysis, type GcodeAnalysis } from "@/lib/gcode";
 import type { PrinterProfile } from "@/lib/printers/profile";
 import { compareSummaries, groupsFromToolpath, type SliceSummary } from "@/lib/slicing/compare";
-import { validateSliceRequest, type SliceProgress, type SliceResult } from "@/lib/slicing/contract";
+import { validateSliceRequest, type SliceProgress, type SliceRequest, type SliceResult } from "@/lib/slicing/contract";
 import { orcaCapabilities } from "@/lib/slicing/engines/orcawasm/host";
 import { ORCAWASM } from "@/lib/slicing/engines/orcawasm/manifest";
 import { validateGeneratedGcode, type GcodeValidation } from "@/lib/slicing/gcode-validate";
@@ -30,6 +30,13 @@ import type { Choice, MachineInfo, QualityOption, SectionFocus, SettingsCtl, Set
 import { SlicingClient, type EngineState } from "./client";
 import { buildSliceRequest, plateSignature } from "./plate";
 import { resolveCalibration } from "./calibration-plate";
+import { itemsFromChecks } from "@/lib/preflight/preflight";
+import { gramsOf } from "@/lib/budget/budget";
+import { compareWithBaseline, freezeBaseline, geometryKey, type Baseline, type BaselineStats } from "@/lib/slicing/baseline";
+import { BaselineSection, type BaselineUI } from "./baseline-ui";
+import { useLab } from "./use-lab";
+import { LabDialog, type LabController } from "./lab-ui";
+import { PreflightList } from "../prepare/preflight-ui";
 import { CalibrationCard, CalibrationDialog, recordResult } from "./calibration-ui";
 import { buildCalibration, type CalibrationKind, type CalibrationParams } from "@/lib/calibration/calibration";
 import { validatePlate } from "@/lib/mesh/validate";
@@ -157,7 +164,7 @@ export interface MachineChoices {
 const VIEW_KEY = "spoolroom.settings-view.v1";
 const INITIAL_PREFS: Prefs = { v: 1, quality: "standard", overrides: {}, presets: [] };
 
-export function useSlicing({ store, snap: plateSnap, printer, catalog = null, machine, spool, spools, setSpoolId, budget, active, initialSlice = null, previewFile, previewAnalysis, previewSummary, onGenerated, onBackToPrepare, onRegister, wide = true, onAddModel }: {
+export function useSlicing({ store, snap: plateSnap, printer, catalog = null, machine, spool, spools, setSpoolId, budget, active, initialSlice = null, previewFile, previewAnalysis, previewSummary, onGenerated, onBackToPrepare, onRegister, wide = true, onAddModel, onFocusGcode, onCompareOpen }: {
   store: PrepareStore | null;
   snap: PrepareSnapshot;
   printer: PrinterProfile;
@@ -169,6 +176,10 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
   wide?: boolean;
   /** Opens the model import (the first fix when the plate is empty). */
   onAddModel?: () => void;
+  /** Preflight (v2.4): show a G-code check's location in Preview (layer height, point). */
+  onFocusGcode?: (z: number | null, point: [number, number, number] | null) => void;
+  /** Comparison (v2.4): open a file in Preview keeping the camera and the height on screen. */
+  onCompareOpen?: (file: File) => void;
   spool: StudioSpool | null;
   spools: StudioSpool[];
   setSpoolId: (id: string | null) => void;
@@ -364,6 +375,9 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
     say(`Restored the ${quality?.name ?? "preset"} settings.`, before);
   };
 
+  // Lab (v2.4) uses the same engine: while it runs, nothing else slices.
+  const labBuildRef = useRef<(plateId: string, s: PrintSettings) => SliceRequest | null>(() => null);
+  const lab = useLab({ getClient, profile: match.profile, caps: CAPS, isolated: mounted && window.crossOriginIsolated === true, buildRequest: (id, st) => labBuildRef.current(id, st) });
   // ---- plate readiness ------------------------------------------------------------------
   const visible = plateSnap.meshes.filter((m) => m.visible);
   const plateErrors = plateSnap.issues.filter((i) => i.severity === "error" && i.code !== "hidden");
@@ -397,7 +411,7 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
   // Support volumes need supports on (the engine ignores enforcers otherwise).
   const enforcers = plateSnap.volumes.filter((v) => v.visible && v.role === "support-enforcer").length;
   const volumeNote = enforcers && !settings.supportEnabled ? `${enforcers} support enforcer${enforcers === 1 ? "" : "s"} on this plate, but supports are off: turn supports on for them to have an effect.` : null;
-  const busy = engine.status === "loading" || engine.status === "slicing";
+  const busy = engine.status === "loading" || engine.status === "slicing" || lab.running;
   // Without the engine in this build, nothing else matters: one short, honest message.
   if (!ENGINE_AVAILABLE) blockers.splice(0, blockers.length, COMING_SOON);
   const canSlice = ENGINE_AVAILABLE && blockers.length === 0 && !busy;
@@ -1001,13 +1015,102 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
     </div>
   ) : null;
 
+  // ---- comparison baseline (v2.4) ------------------------------------------------------------
+  const [baseline, setBaselineState] = useState<Baseline | null>(null);
+  const geoKey = (meshes: typeof plateSnap.meshes) => geometryKey(meshes.map((m) => ({ assetSha: store?.assets.get(m.assetId)?.sha256 ?? "", assetId: m.assetId, transform: m.transform, visible: m.visible })));
+  const statsOf = (g: GeneratedSlice, sum: SliceSummary | null): BaselineStats => {
+    const dg = (mm: number | null | undefined) => (mm === null || mm === undefined ? null : gramsOf(mm, g.settings.filamentDiameter, g.settings.density));
+    return {
+      durationS: sum?.durationS ?? null, filamentMm: sum?.filamentMm ?? null, grams: sum?.massG ?? dg(sum?.filamentMm), layers: sum?.layers ?? null,
+      supportG: sum && Object.keys(sum.byGroup).length ? dg(sum.byGroup.support ?? 0) : null,
+    };
+  };
+  const curStats = generated ? statsOf(generated, current) : null;
+  const canSetBaseline = !!generated && showingGenerated && !outdated && curStats?.durationS !== null && curStats?.durationS !== undefined;
+  const setAsBaseline = () => {
+    if (!generated || !canSetBaseline || !match.profile) return;
+    const v = generated.validation;
+    setBaselineState(freezeBaseline({
+      id: `b${generated.summaryId}`, at: new Date().toISOString(), plateId: activePlate, plateName: generated.plateName,
+      geometryKey: geoKey(plateSnap.meshes), printer: { id: match.profile.id, name: printerName, nozzleMm: match.profile.nozzleMm },
+      material: generated.settings.materialType, settings: { ...generated.settings }, engine: { ...generated.result.engine },
+      calibration: activeCal?.calibration ? JSON.stringify(activeCal.calibration) : null, stats: curStats!,
+      checks: { failed: v.checks.filter((c) => c.status === "fail").length, warned: v.checks.filter((c) => c.status === "warn").length, total: v.checks.length },
+      file: generated.file,
+    }));
+  };
+  const comparison = baseline && generated && curStats && baseline.file !== generated.file ? compareWithBaseline(baseline, {
+    plateId: activePlate, geometryKey: geoKey(plateSnap.meshes), printerId: match.profile?.id ?? "", material: generated.settings.materialType,
+    engineVersion: generated.result.engine.version, settings: generated.settings, stats: curStats, calibration: activeCal?.calibration ? JSON.stringify(activeCal.calibration) : null,
+  }) : null;
+  const viewingBaseline = !!baseline && previewFile === baseline.file;
+  const baselineUI = {
+    baseline, comparison, canSet: canSetBaseline, set: setAsBaseline, clear: () => {
+      if (viewingBaseline && generated) (onCompareOpen ?? onGenerated)(generated.file);
+      setBaselineState(null);
+    },
+    show: () => { if (baseline) (onCompareOpen ?? onGenerated)(baseline.file); },
+    showCurrent: () => { if (generated) (onCompareOpen ?? onGenerated)(generated.file); },
+    viewing: viewingBaseline,
+  };
+
+  // ---- Spoolroom Lab (v2.4) -----------------------------------------------------------------
+  useEffect(() => {
+    labBuildRef.current = (plateId, st) => {
+      if (!store || !match.profile) return null;
+      const { meshes, volumes } = plateSig(plateId);
+      if (!meshes.some((m) => m.visible)) return null;
+      return buildSliceRequest(meshes, store.assets, st, match.profile, volumes).request;
+    };
+  });
+  const [labOpen, setLabOpen] = useState(false);
+  const [labView, setLabView] = useState<{ file: File; label: string } | null>(null);
+  const viewingLab = !!labView && previewFile === labView.file;
+  const labController: LabController | null = match.profile ? {
+    exp: lab.exp, running: lab.running, activePlate, settings, profile: match.profile, support: CAPS.settings,
+    plates: platesWithObjects.map((p) => ({ id: p.id, name: p.name, disabled: p.calibration ? "Calibration plates use their own settings: Lab can't vary them." : null })),
+    start: lab.start, cancel: lab.cancel, retry: lab.retry, clear: lab.clear,
+    inspect: (i) => {
+      const row = lab.exp?.rows[i];
+      if (!row) return;
+      void lab.regenerate(i).then((f) => {
+        if (!f) return;
+        setLabView({ file: f, label: `${lab.exp!.param.label}: ${row.candidate.label}` });
+        setLabOpen(false);
+        (onCompareOpen ?? onGenerated)(f);
+      }, (e: Error) => setSliceError(e.message));
+    },
+    apply: (i) => {
+      const c = lab.exp?.rows[i]?.candidate;
+      if (!c) return;
+      const before = snap();
+      const changed = (Object.keys(c.settings) as SettingId[]).filter((k) => (c.settings as PrintSettings)[k] !== settings[k]);
+      for (const k of changed) setField(k, (c.settings as PrintSettings)[k] as never);
+      say(`Applied ${c.label} from Lab. Slice again to use it.`, before);
+    },
+  } : null;
+  const labUI = {
+    available: !!labController && ENGINE_AVAILABLE && platesWithObjects.length > 0,
+    open: () => setLabOpen(true),
+    running: lab.running,
+    dialog: labOpen && labController ? <LabDialog c={labController} onClose={() => setLabOpen(false)} /> : null,
+    banner: viewingLab && labView ? (
+      <div className="pointer-events-auto flex items-center gap-3 rounded-xl border border-accent/50 bg-surface/95 px-3 py-1.5 text-[12.5px] shadow-[var(--shadow)] backdrop-blur" role="status" data-testid="lab-banner">
+        <span className="rounded bg-accent-soft px-1.5 py-px text-[10.5px] font-semibold tracking-wide text-accent uppercase">Lab</span>
+        <span className="text-muted">{labView.label}. Not the current slice; it can&apos;t be downloaded.</span>
+        <button type="button" className="font-medium underline underline-offset-4" onClick={() => setLabOpen(true)} data-testid="lab-reopen">Back to Lab</button>
+        {generated && <button type="button" className="font-medium underline underline-offset-4" onClick={() => (onCompareOpen ?? onGenerated)(generated.file)} data-testid="lab-back">Current slice</button>}
+      </div>
+    ) : null,
+  };
+
   const resultPanel: ReactNode = showingGenerated && generated ? (
     <ResultPanel
       g={generated} outdated={outdated} current={current} previous={previous} spool={spool}
       downloadValidation={downloadValidation} decision={decision!} printerName={printerName}
       register={onRegister ? (status) => onRegister(status, buildSliceConfig(generated.settings, generated.quality, generated.result.engine, match.profile?.id ?? printer.name)) : undefined}
       unlocked={exportUnlocked(match.profile?.id, generated.settings.materialType)} estMg={resultMg} saved={saved}
-      download={wide ? null : requestDownload}
+      download={wide ? null : requestDownload} onFocus={onFocusGcode} baseline={baselineUI} openLab={labUI.available ? labUI.open : undefined}
     />
   ) : null;
 
@@ -1039,7 +1142,16 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
     card: activeCal?.test && activePlateObj ? <CalibrationCard key={activePlateObj.id} name={activePlateObj.name} resolved={activeCal} settings={settings} onApply={applyCalibration} /> : null,
   };
   
-  return { calibration, plates: { status: plateStatus, sliceAll, batch, canSliceAll: ENGINE_AVAILABLE && !busy && !batch && platesWithObjects.length > 1, canDownloadAll, requestDownloadAll, resultFor: (id: string) => results.get(id) ?? null, count: platesWithObjects.length }, sliceButton, overlay, configControl, floating, toast: toastNode, mobileSettings, plateSection, choosePrinter, openPanel, resultPanel, resultStrip, resultActions, exportDialog, generated, outdated, showingGenerated, engine, settings, summaries };
+  // Budget (v2.4): each plate's estimated filament (its last slice; out of date when the plate changed since).
+  const plateTotals = platesWithObjects.map((p) => {
+    const g = results.get(p.id);
+    if (!g) return { name: p.name, grams: null, current: false, active: p.id === activePlate };
+    const sum = summaries.find((x) => x.id === g.summaryId);
+    const mm = sum?.filamentMm ?? g.result.engineReported.filamentLengthMm ?? null;
+    return { name: p.name, grams: mm === null ? null : gramsOf(mm, g.settings.filamentDiameter, g.settings.density), current: g.signature === plateSig(p.id).sig, active: p.id === activePlate };
+  });
+
+  return { calibration, plateTotals, baseline: baselineUI, lab: labUI, inspectProfile: match.profile, plates: { status: plateStatus, sliceAll, batch, canSliceAll: ENGINE_AVAILABLE && !busy && !batch && platesWithObjects.length > 1, canDownloadAll, requestDownloadAll, resultFor: (id: string) => results.get(id) ?? null, count: platesWithObjects.length }, sliceButton, overlay, configControl, floating, toast: toastNode, mobileSettings, plateSection, choosePrinter, openPanel, resultPanel, resultStrip, resultActions, exportDialog, generated, outdated, showingGenerated, engine, settings, summaries };
 }
 
 const noopSubscribe = () => () => {};
@@ -1098,14 +1210,18 @@ const firmwareLabel = (f: string) => ({ marlin: "Marlin", marlin2: "Marlin 2", k
 
 // ---- Result panel -------------------------------------------------------------------------
 
-function ResultPanel({ g, outdated, current, previous, spool, downloadValidation, decision, printerName, register, unlocked, estMg, saved, download }: {
+function ResultPanel({ g, outdated, current, previous, spool, downloadValidation, decision, printerName, register, unlocked, estMg, saved, download, onFocus, baseline, openLab }: {
   g: GeneratedSlice; outdated: boolean; current: SliceSummary | null; previous: SliceSummary | null; spool: StudioSpool | null;
   downloadValidation: () => void; decision: ExportDecision; printerName: string;
   register?: (s: "queued" | "completed") => void; unlocked: boolean; estMg: number | null; saved: number;
   /** Phones and tablets: the download sits here (the toolbar has no room for the result strip). */
   download: (() => void) | null;
+  onFocus?: (z: number | null, point: [number, number, number] | null) => void;
+  baseline: BaselineUI;
+  openLab?: () => void;
 }) {
   const [checksOpen, setChecksOpen] = useState(false);
+  const [focused, setFocused] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [ack, setAck] = useState(false);
   const v = g.validation;
@@ -1152,6 +1268,14 @@ function ResultPanel({ g, outdated, current, previous, spool, downloadValidation
           </span>
           <ChevronDown size={14} className={cn("transition-transform", checksOpen && "rotate-180")} />
         </button>
+        {(failed.length > 0 || warned.length > 0) && (
+          <div className="mt-2" data-testid="result-preflight">
+            <PreflightList showObject={false} focused={focused} rows={itemsFromChecks(v.checks).map((it) => ({
+              ...it,
+              ...(it.where?.kind === "gcode" && onFocus ? { show: () => { setFocused(it.key); onFocus((it.where as { z: number | null }).z, (it.where as { point: [number, number, number] | null }).point); } } : {}),
+            }))} />
+          </div>
+        )}
         {checksOpen && (
           <ul className="mt-2 flex flex-col gap-1.5" data-testid="result-checks">
             {v.checks.map((c) => (
@@ -1166,7 +1290,8 @@ function ResultPanel({ g, outdated, current, previous, spool, downloadValidation
         {g.result.warnings.length > 0 && <ul className="mt-2">{g.result.warnings.map((w) => <li key={w} className="text-[12px] text-warn">Engine: {w}</li>)}</ul>}
       </div>
 
-      {cmp && (
+      <BaselineSection b={baseline} openLab={openLab} />
+      {cmp && !baseline.baseline && (
         <div className="border-t border-line px-4 py-3" data-testid="slice-compare">
           <h4 className="mb-1.5 text-[12px] font-medium text-ink-2">Compared with the previous slice</h4>
           <ul className="flex flex-col gap-1 text-[12.5px]">

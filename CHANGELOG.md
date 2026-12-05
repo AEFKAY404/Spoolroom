@@ -2,6 +2,36 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.4.0 — Inspect, compare and optimize
+
+- **Preflight:** one list per plate of what may go wrong, from Prepare's geometry and placement
+  checks and, after slicing, the G-code checks. Each item is classed — must fix, geometry
+  defect, risk, can't tell, note — explained in plain words with a suggested fix. **Show** selects
+  the object, frames the region and highlights it (open edges, self-intersections, thin walls,
+  overhangs); in Preview it jumps to the layer and marks the point. Nothing is scored, and
+  passing checks isn't a promise that a print succeeds.
+- **Budget:** Preview's material breakdown now covers walls, infill, top and bottom surfaces,
+  supports and interfaces, brim/skirt/raft, purge and unlabelled extrusion in grams, shares and
+  cost. Price, stock, reserve and a material budget are kept in this browser (a household spool's
+  stock is used as is); remaining filament, shortfall, budget use and every plate's total.
+  Estimates only: nothing is deducted or recorded.
+- **Comparison baseline:** keep a slice as an immutable baseline, change settings, slice again:
+  time, filament, cost, layers and supports side by side with absolute and percentage changes,
+  the settings that changed, and caveats when geometry, plate, printer, material or engine
+  differ. Switch the viewport between baseline and current at the same height and camera; the
+  baseline is never downloadable. New Preview colour mode: layer height.
+- **Spoolroom Lab:** vary one setting (infill density or pattern, walls, layer height,
+  supports, support density, print speed) over a range or list; each candidate is a frozen
+  settings snapshot, validated and sliced in turn by the real engine. Compare time, filament,
+  supports, layers, cost and check status; a time-vs-filament scatter marks the candidates no
+  other beats on both. Cancel, retry failures, inspect a candidate (sliced again, never
+  downloadable) and apply one after confirming — the plate and the current slice are untouched.
+- **G-code inspector:** imported files from OrcaSlicer, Bambu Studio, PrusaSlicer, SuperSlicer,
+  Cura and others are described with each value labelled as in the file, read from the moves,
+  an estimate, or not in the file; generic structure checks always, printer checks when you pick
+  the printer. Imported files stay inspection-only.
+- Engine unchanged.
+
 ## 2.3.0 — Guided calibration
 
 - **Calibration tests** (empty Studio, the shape menu or the plate menu → “Add calibration

@@ -34,10 +34,13 @@ import { useSlicing } from "../slicing/use-slicing";
 import { useCatalogPrinter } from "../slicing/catalog-printer";
 import { PrinterSelector } from "../slicing/printer-selector";
 import { PlateBar } from "../prepare/edit-tools";
+import { BudgetPanel } from "./budget-panel";
+import { GcodeInspector } from "./gcode-inspector";
+import { BaselineBanner } from "../slicing/baseline-ui";
 import { adhesionMargin } from "@/lib/slicing/contract";
 import type { QualityPresetId } from "@/lib/slicing/settings/presets";
 import type { PrintSettings } from "@/lib/slicing/settings/schema";
-import { AnalysisStrip, Legend, LayerDetails, MaterialBreakdown, Performance, PickCard, PrintInfo, Section, type StudioSpool, Warnings } from "./inspector";
+import { AnalysisStrip, Legend, LayerDetails, Performance, PickCard, PrintInfo, Section, type StudioSpool, Warnings } from "./inspector";
 import { ViewControls } from "./view-controls";
 import { type DetailChoice, HighDetailDialog, detailDecision } from "./high-detail";
 import { LayerControls, type LayerMode, LayerRail, PlaybackBar, PlaybackControls, type PlaybackProps, type PlayMode, modeFor } from "./timeline";
@@ -60,6 +63,7 @@ const COLOR_MODES: { v: ColorMode; label: string }[] = [
   { v: "speed", label: "Speed" },
   { v: "layer", label: "Layers" },
   { v: "flow", label: "Extrusion" },
+  { v: "height", label: "Layer height" },
 ];
 const SEQ_SPEEDS = [30, 150, 600, 3000, 15000];
 const TIME_SPEEDS = [10, 60, 300, 1800];
@@ -176,6 +180,11 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   // Every way of opening files (pickers, drops) goes through routeFiles: models to Prepare, G-code to Preview.
   const routeRef = useRef<(files: File[]) => void>(() => {});
   const onFiles = useCallback((files: File[]) => routeRef.current(files), []);
+  // Comparison (v2.4): switching between baseline and current keeps the camera and the height on screen.
+  const keepViewRef = useRef<{ z: number | null } | null>(null);
+  const compareOpenRef = useRef<(f: File) => void>(() => {});
+  // Preflight (v2.4): a G-code check's location — its layer, and the point when known.
+  const focusGcodeRef = useRef<(z: number | null, point: [number, number, number] | null) => void>(() => {});
   // Guided calibration (v2.3) is opened from Prepare and created by slicing (which knows the printer).
   const calRef = useRef<(() => void) | null>(null);
   const [calReady, setCalReady] = useState(false);
@@ -332,6 +341,13 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
     if (layersTimer.current) clearTimeout(layersTimer.current);
     layersTimer.current = null;
     setLayers(layersRef.current);
+    // Comparison switch: the same physical height, not the same layer number.
+    const keep = keepViewRef.current;
+    keepViewRef.current = null;
+    if (keep?.z !== null && keep?.z !== undefined) {
+      const i = layersRef.current.findIndex((l) => l.kind === "layer" && l.z >= keep.z! - 1e-3);
+      if (i >= 0) { setLayerMode("upto"); setSel(i); }
+    }
   }, [tp.phase]);
   useEffect(() => () => {
     if (layersTimer.current) clearTimeout(layersTimer.current);
@@ -413,6 +429,27 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   }, [spool]);
 
   const last = Math.max(0, layers.length - 1);
+  // Layer-height view (v2.4): the thinnest and thickest printed layer.
+  const layerHeights = useMemo(() => {
+    const hs = layers.filter((l) => l.kind === "layer" && l.height > 0).map((l) => l.height);
+    return hs.length ? { min: Math.min(...hs), max: Math.max(...hs) } : null;
+  }, [layers]);
+  // Preflight in Preview: show the layer (and everything below it) and mark the point.
+  useEffect(() => {
+    focusGcodeRef.current = (z, point) => {
+      const e = engineRef.current;
+      if (z !== null && layers.length) {
+        const i = layers.findIndex((l) => l.kind === "layer" && l.z >= z - 1e-3);
+        if (i >= 0) { setLayerMode("upto"); setSel(i); }
+      }
+      if (point) {
+        const r = 6;
+        e?.setFocus({ points: [point], box: { min: [point[0] - r, point[1] - r, point[2] - 0.5], max: [point[0] + r, point[1] + r, point[2] + 0.5] } });
+      } else e?.setFocus(null);
+    };
+  }, [layers]);
+  // Leaving Preview or loading another file clears the marker.
+  useEffect(() => { engineRef.current?.setFocus(null); }, [mode, file]);
   const [layerMin, layerMax] = layerMode === "all" ? [0, 1e9] : layerMode === "upto" ? [0, sel] : layerMode === "single" ? [sel, sel] : range;
   const view: Partial<ViewState> = useMemo(() => ({
     // Guests have no spool: a neutral filament colour, never the interface's accent.
@@ -431,7 +468,7 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
     e.setModelBounds(s.bounds.model ?? s.bounds.startup);
     const lh = tp.result.analysis.layerHeightMm ?? medianHeight(layers);
     e.setRanges({ min: s.speed.p05, max: s.speed.p95 }, { min: s.flow.p05, max: s.flow.p95 }, lh);
-    e.frame("iso");
+    if (!keepViewRef.current) e.frame("iso");
     setExtent({ total: index.current.total, duration: index.current.duration });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per finished file
   }, [tp.result]);
@@ -511,6 +548,14 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   };
   const activeLayer = layers[layerMode === "range" ? range[1] : layerMode === "all" ? last : sel] ?? null;
 
+  useEffect(() => {
+    compareOpenRef.current = (f) => {
+      keepViewRef.current = { z: layerMode === "all" ? null : activeLayer?.z ?? null };
+      openFile(f);
+      setMode("preview");
+    };
+  }, [layerMode, activeLayer, openFile]);
+
   // ---- actions -------------------------------------------------------------------------
   const camera = (p: ViewPreset | "fit" | "reset") => {
     if (prepare && p === "fit") return prep.fitView();
@@ -569,7 +614,8 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   // Print configuration + local slicing (Prepare). Generated G-code opens in Preview, from memory.
   const slicing = useSlicing({
     store: prep.store, snap: prep.snap, printer, spool, spools, setSpoolId, budget, active: prepare && active, initialSlice,
-    catalog: catalog.selection, wide, onAddModel: prep.openImport,
+    catalog: catalog.selection, wide, onAddModel: prep.openImport, onFocusGcode: (z, point) => focusGcodeRef.current(z, point),
+    onCompareOpen: (f) => compareOpenRef.current(f),
     machine: caps.printerCatalog
       ? { catalog: { index: catalog.index, recent: catalog.prefs.recent, siblings: catalog.siblings, currentId: catalog.currentId, choose: catalog.choose, snapshot: catalog.snapshot, restore: catalog.restore, openIndex: catalog.openIndex, openSelector } }
       : { household: { printers, id: printerId, choose: setPrinterId } },
@@ -676,14 +722,22 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
           <LayerDetails layer={activeLayer} total={summary?.layers ?? layers.filter((l) => l.kind === "layer").length} />
         </Section>
       )}
+      {file && analysis && !slicing.showingGenerated && !slicing.baseline.viewing && !slicing.lab.banner && (
+        <Section title="G-code inspector">
+          <GcodeInspector file={file} analysis={analysis} summary={summary} printer={slicing.inspectProfile} />
+        </Section>
+      )}
       {summary && (
-        <Section title="Material by feature">
-          <MaterialBreakdown summary={summary} spool={spool} />
+        <Section title="Material and cost">
+          <BudgetPanel summary={summary} totalMm={analysis?.filamentLengthMm ?? null}
+            diameterMm={slicing.showingGenerated && slicing.generated ? slicing.generated.settings.filamentDiameter : spool?.diameterMm ?? 1.75}
+            density={slicing.showingGenerated && slicing.generated ? slicing.generated.settings.density : spool?.density ?? 1.24}
+            spool={spool} plates={slicing.showingGenerated ? slicing.plateTotals : []} />
         </Section>
       )}
       {summary && !wide && (
         <Section title={colorMode === "feature" ? "Features" : colorMode === "material" ? "Visible features" : "Legend"}>
-          <Legend mode={colorMode} summary={summary} mask={mask} analysis={analysis} onToggle={(id) => setMask((m) => maskWith(m, id, ((m >> id) & 1) === 0))} onSetMask={setMask} />
+          <Legend mode={colorMode} summary={summary} mask={mask} analysis={analysis} heights={layerHeights} onToggle={(id) => setMask((m) => maskWith(m, id, ((m >> id) & 1) === 0))} onSetMask={setMask} />
           {colorMode === "material" && spool && ensureContrast(spool.colorHex, THEMES[dark ? "dark" : "light"].background).adjusted && (
             <p className="mt-2 text-[11.5px] text-muted">{spool.name} is drawn slightly {dark ? "lighter" : "darker"} than its real colour so it stands out against the canvas.</p>
           )}
@@ -886,13 +940,18 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
           )}
 
           {prepare && !glError && prep.overlays}
-          {prepare && !glError && prep.store && (prep.snap.allMeshes.length > 0 || prep.snap.state.plates.length > 1) && <PlateBar store={prep.store} snap={prep.snap} slicing={{ ...slicing.plates, openCalibration: slicing.calibration.available ? slicing.calibration.open : undefined }} />}
-          {prepare && !glError && slicing.calibration.card && <div className="pointer-events-none absolute top-14 right-3 z-10">{slicing.calibration.card}</div>}
+          {prepare && !glError && prep.store && (prep.snap.allMeshes.length > 0 || prep.snap.state.plates.length > 1) && <PlateBar store={prep.store} snap={prep.snap} slicing={{ ...slicing.plates, openCalibration: slicing.calibration.available ? slicing.calibration.open : undefined, openLab: slicing.lab.available ? slicing.lab.open : undefined }} />}
+          {prepare && !glError && (prep.preflightChip || slicing.calibration.card) && (
+            <div className="pointer-events-none absolute top-14 right-3 z-10 flex max-h-[calc(100%-12.5rem)] flex-col items-end gap-2 overflow-y-auto overscroll-contain [&>*]:pointer-events-auto" data-testid="viewport-cards">{prep.preflightChip}{slicing.calibration.card}</div>
+          )}
           {slicing.calibration.dialog}
+          {slicing.lab.dialog}
           {slicing.overlay}
           {prepare && slicing.toast}
           {slicing.floating}
           {slicing.exportDialog}
+          {!prepare && slicing.baseline.viewing && <div className="pointer-events-none absolute top-3 left-1/2 z-20 -translate-x-1/2"><BaselineBanner b={slicing.baseline} /></div>}
+          {!prepare && slicing.lab.banner && <div className="pointer-events-none absolute top-3 left-1/2 z-20 -translate-x-1/2">{slicing.lab.banner}</div>}
           {!prepare && wide && summary && (
             <div className="absolute top-3 left-3 z-10 flex max-h-[calc(100%-6rem)] w-60 flex-col gap-2 overflow-y-auto rounded-xl border border-line bg-surface/95 p-2.5 backdrop-blur" data-testid="legend-card">
               <div className="flex flex-wrap rounded-lg border border-line bg-sunken p-0.5" role="radiogroup" aria-label="Colour by">
@@ -901,7 +960,7 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
                     className={cn("rounded-md px-2 py-1 text-[11.5px] font-medium", colorMode === m.v ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink")}>{m.label}</button>
                 ))}
               </div>
-              <Legend mode={colorMode} summary={summary} mask={mask} analysis={analysis} onToggle={(id) => setMask((m) => maskWith(m, id, ((m >> id) & 1) === 0))} onSetMask={setMask} />
+              <Legend mode={colorMode} summary={summary} mask={mask} analysis={analysis} heights={layerHeights} onToggle={(id) => setMask((m) => maskWith(m, id, ((m >> id) & 1) === 0))} onSetMask={setMask} />
             </div>
           )}
           {prepare && !glError && wide && prep.toolbar}

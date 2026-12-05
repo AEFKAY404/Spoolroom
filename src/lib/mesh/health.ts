@@ -12,9 +12,16 @@ export interface MeshHealth {
   selfIntersections: number | null;
   selfIntersectionsCapped: boolean;
   zeroVolume: boolean;
-  /** Sampled inward ray distances (mm, mesh units) with the surface area each sample stands for. Null when the mesh isn't closed. */
-  thickness: { t: Float32Array; w: Float32Array } | null;
+  /** Sampled inward ray distances (mm, mesh units) with the surface area each sample stands for, and where each sample starts (x, y, z). Null when the mesh isn't closed. */
+  thickness: { t: Float32Array; w: Float32Array; p: Float32Array } | null;
+  /** v2.4 Preflight: where the problems are (mesh coordinates, capped). Open edges as segment pairs (6 floats each). */
+  openEdgeSegments: Float32Array;
+  /** One point per intersecting triangle pair found (3 floats each). */
+  intersectionPoints: Float32Array;
 }
+
+/** Most open-edge segments kept for display. */
+export const MAX_LOCATED_EDGES = 4000;
 
 /** Above this, the self-intersection check is skipped (said so in the UI). */
 export const SELF_INTERSECTION_LIMIT = 400_000;
@@ -134,12 +141,38 @@ export function meshHealth(p: Float32Array, a: MeshAnalysis, onProgress?: (f: nu
       h = (h + 1) & (cap - 1);
     }
   }
+  // Open edges (used by one face): located for Preflight, with the same welded vertices as the count.
+  const openEdgeSegments = (() => {
+    let ecap = 1;
+    while (ecap < tris * 4) ecap <<= 1;
+    const ka = new Int32Array(ecap).fill(-1), kb = new Int32Array(ecap), uses = new Uint8Array(ecap), at = new Int32Array(ecap);
+    for (let t = 0; t < tris; t++) {
+      const i = [index[t * 3], index[t * 3 + 1], index[t * 3 + 2]];
+      if (i[0] === i[1] || i[1] === i[2] || i[0] === i[2]) continue;
+      for (let k = 0; k < 3; k++) {
+        const u = i[k], v = i[(k + 1) % 3];
+        const a = u < v ? u : v, b = u < v ? v : u;
+        let h = ((Math.imul(a, 0x9e3779b1) ^ Math.imul(b, 0x85ebca77)) >>> 0) & (ecap - 1);
+        while (ka[h] >= 0 && (ka[h] !== a || kb[h] !== b)) h = (h + 1) & (ecap - 1);
+        if (ka[h] < 0) { ka[h] = a; kb[h] = b; at[h] = t * 3 + k; }
+        if (uses[h] < 255) uses[h]++;
+      }
+    }
+    const out: number[] = [];
+    for (let h = 0; h < ecap && out.length < MAX_LOCATED_EDGES * 6; h++) {
+      if (ka[h] < 0 || uses[h] !== 1) continue;
+      const t = Math.floor(at[h] / 3), k = at[h] % 3;
+      out.push(...corner(p, t, k), ...corner(p, t, (k + 1) % 3));
+    }
+    return new Float32Array(out);
+  })();
   onProgress?.(0.1);
   const minExtent = Math.min(...a.size);
   const zeroVolume = tris > 0 && (minExtent < 1e-4 || (a.closed && a.volumeMm3 < 1e-3));
 
   let selfIntersections: number | null = null;
   let capped = false;
+  const hits: number[] = [];
   let grid: Grid | null = null;
   if (tris <= SELF_INTERSECTION_LIMIT && tris > 1) {
     grid = new Grid(p);
@@ -175,6 +208,7 @@ export function meshHealth(p: Float32Array, a: MeshAnalysis, onProgress?: (f: nu
           if (!ok || (corner3[0] * g.n[1] + corner3[1]) * g.n[2] + corner3[2] !== c) continue;
           if (shares(s, t)) continue;
           if (triTri(corner(p, s, 0), corner(p, s, 1), corner(p, s, 2), corner(p, t, 0), corner(p, t, 1), corner(p, t, 2))) {
+            for (let k = 0; k < 3; k++) hits.push((p[s * 9 + k] + p[s * 9 + 3 + k] + p[s * 9 + 6 + k]) / 3);
             if (++found >= MAX_REPORTED) { capped = true; break outer; }
           }
         }
@@ -191,7 +225,7 @@ export function meshHealth(p: Float32Array, a: MeshAnalysis, onProgress?: (f: nu
     grid ??= new Grid(p);
     const samples = Math.min(tris, 4000);
     const step = tris / samples;
-    const tv = new Float32Array(samples), wv = new Float32Array(samples);
+    const tv = new Float32Array(samples), wv = new Float32Array(samples), pv = new Float32Array(samples * 3);
     let n = 0;
     for (let s = 0; s < samples; s++) {
       const t = Math.floor(s * step);
@@ -204,16 +238,17 @@ export function meshHealth(p: Float32Array, a: MeshAnalysis, onProgress?: (f: nu
       const hit = castRay(grid, p, o, d, t);
       if (hit > 0) {
         tv[n] = hit;
+        pv.set(o, n * 3);
         // Each sample stands for the faces between samples: weight by its own area × stride.
         wv[n] = (len / 2) * step;
         n++;
       }
       if ((s & 255) === 0) onProgress?.(0.7 + 0.3 * (s / samples));
     }
-    thickness = { t: tv.slice(0, n), w: wv.slice(0, n) };
+    thickness = { t: tv.slice(0, n), w: wv.slice(0, n), p: pv.slice(0, n * 3) };
   }
   onProgress?.(1);
-  return { duplicateFaces, selfIntersections, selfIntersectionsCapped: capped, zeroVolume, thickness };
+  return { duplicateFaces, selfIntersections, selfIntersectionsCapped: capped, zeroVolume, thickness, openEdgeSegments, intersectionPoints: new Float32Array(hits) };
 }
 
 /** First hit along a ray through the grid (3D DDA), skipping the source triangle. */

@@ -3,9 +3,9 @@ import { ALL_FEATURES_MASK, FEATURES } from "@/lib/toolpath/features";
 import type { SegmentChunk } from "@/lib/toolpath/types";
 import { FEATURE_SLOTS, LINE_FRAGMENT, LINE_VERTEX, PRISM_FRAGMENT, PRISM_VERTEX } from "./shaders";
 
-export type ColorMode = "material" | "feature" | "speed" | "layer" | "flow";
+export type ColorMode = "material" | "feature" | "speed" | "layer" | "flow" | "height";
 export type Quality = "fast" | "detailed";
-const MODE: Record<ColorMode, number> = { material: 0, feature: 1, speed: 2, layer: 3, flow: 4 };
+const MODE: Record<ColorMode, number> = { material: 0, feature: 1, speed: 2, layer: 3, flow: 4, height: 5 };
 
 const srgb = (hex: string) => {
   const c = new THREE.Color(hex);
@@ -68,6 +68,9 @@ export class ToolpathRenderer {
     uLayerMin: { value: 0 },
     uLayerMax: { value: 1e9 },
     uLayerCount: { value: 1 },
+    /** v2.4 layer-height view: each layer's height as a 0–1 value in a texture (index → texel). */
+    uHeightTex: { value: null as THREE.DataTexture | null },
+    uHeightTexSize: { value: new THREE.Vector2(1, 1) },
     uSpeedRange: { value: new THREE.Vector2(0, 100) },
     uFlowRange: { value: new THREE.Vector2(0, 0.1) },
     uPlayMode: { value: 0 },
@@ -235,6 +238,29 @@ export class ToolpathRenderer {
     this.lineMat.dispose();
     this.prismMat.dispose();
     this.travelMat.dispose();
+  }
+  /**
+   * Layer heights (v2.4): from the layer table (slicer comments or Z steps), normalised between
+   * the thinnest and thickest printed layer. Returns that range for the legend.
+   */
+  setLayerHeights(heights: number[]): { min: number; max: number } | null {
+    this.uniforms.uHeightTex.value?.dispose();
+    this.uniforms.uHeightTex.value = null;
+    const valid = heights.filter((h) => h > 0 && Number.isFinite(h));
+    if (!valid.length) return null;
+    const min = Math.min(...valid), max = Math.max(...valid);
+    const W = Math.min(4096, heights.length), H = Math.ceil(heights.length / W);
+    const data = new Uint8Array(W * H * 4);
+    heights.forEach((h, i) => {
+      const t = max - min > 1e-6 ? (h - min) / (max - min) : 0.5;
+      data[i * 4] = Math.round(Math.max(0, Math.min(1, t)) * 255);
+      data[i * 4 + 3] = 255;
+    });
+    const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
+    tex.needsUpdate = true;
+    this.uniforms.uHeightTex.value = tex;
+    this.uniforms.uHeightTexSize.value.set(W, H);
+    return { min, max };
   }
 }
 

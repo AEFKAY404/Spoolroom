@@ -19,7 +19,11 @@ import { dropToPlate } from "@/lib/mesh/transform";
 import { printableArea, type PrinterProfile } from "@/lib/printers/profile";
 import { OVERHANG_COLOR, type Appearance } from "../engine/model-renderer";
 import { Cancelled, GeometryClient, type Job } from "./geometry-client";
+import { classOfObservation, CLASS_LABEL, locateObservation, OBSERVATION_SUGGEST, sortItems, type PreflightWhere } from "@/lib/preflight/preflight";
+import { matrixOf } from "@/lib/mesh/transform";
+import { PreflightChip, type PreflightRow } from "./preflight-ui";
 import type { PrepareSnapshot, PrepareStore } from "./store";
+import type { MeshEntity } from "../scene/workspace";
 
 /** What the print settings say (from the slicing panel, when there is one). */
 export interface PrepareHints {
@@ -54,7 +58,7 @@ const cm2 = (mm2: number) => `${(mm2 / 100).toFixed(1)} cm²`;
 const cm3 = (mm3: number) => `${(mm3 / 1000).toFixed(1)} cm³`;
 const mm = (v: number) => `${v.toFixed(1)} mm`;
 
-export function usePrepareInsights({ store, snap, printer, active, appearance, setAppearance, hints }: {
+export function usePrepareInsights({ store, snap, printer, active, appearance, setAppearance, hints, focus }: {
   store: PrepareStore | null;
   snap: PrepareSnapshot;
   printer: PrinterProfile;
@@ -62,6 +66,8 @@ export function usePrepareInsights({ store, snap, printer, active, appearance, s
   appearance: Appearance;
   setAppearance: (a: Appearance) => void;
   hints: PrepareHints;
+  /** Preflight (v2.4): highlight and frame a region in the viewport (printer coordinates); null clears. */
+  focus?: (f: { segments?: Float32Array; points?: [number, number, number][]; box?: { min: [number, number, number]; max: [number, number, number] } } | null) => void;
 }) {
   const client = useMemo(() => (store ? new GeometryClient() : null), [store]);
   useEffect(() => () => client?.dispose(), [client]);
@@ -81,7 +87,20 @@ export function usePrepareInsights({ store, snap, printer, active, appearance, s
     if (e) n.set(id, e); else n.delete(id);
     return n;
   });
+  // Preflight (v2.4) needs every object on the plate checked: the selected one first, then the rest, one job at a time.
+  const nextHealth = useMemo(() => {
+    if (!store) return null;
+    if ([...health.values()].some((e) => e.status === "running")) return null;
+    if (asset && !health.has(asset.id)) return asset;
+    for (const m of snap.meshes) {
+      if (!m.visible) continue;
+      const a = store.assets.get(m.assetId);
+      if (a && !health.has(a.id)) return a;
+    }
+    return null;
+  }, [store, asset, health, snap.meshes]);
   useEffect(() => {
+    const asset = nextHealth;
     if (!client || !asset || health.has(asset.id)) return;
     const id = asset.id;
     // Self-intersections are checked up to SELF_INTERSECTION_LIMIT triangles; larger models get the rest.
@@ -91,7 +110,7 @@ export function usePrepareInsights({ store, snap, printer, active, appearance, s
     healthJobs.current.set(id, job);
     job.promise.then((h) => setEntry(id, { status: "done", health: h }), (e: Error) => setEntry(id, e instanceof Cancelled ? { status: "skipped" } : { status: "error", message: e.message }))
       .finally(() => healthJobs.current.delete(id));
-  }, [client, asset, health]);
+  }, [client, nextHealth, health]);
   // Forget results of assets that are gone (repaired, deleted and out of undo).
   useEffect(() => {
     if (!store) return;
@@ -117,6 +136,20 @@ export function usePrepareInsights({ store, snap, printer, active, appearance, s
     return () => clearTimeout(t);
   }, [client, one, asset, statsKey, stats, store, thresholdDeg]);
   const curStats = stats?.key === statsKey ? stats.stats : null;
+  const [plateStats, setPlateStats] = useState<Map<string, { key: string; stats: OrientationStats }>>(new Map());
+  const keyOf = useCallback((m: MeshEntity) => `${m.assetId}|${m.transform.rotationDeg.join()}|${m.transform.scale.join()}|${thresholdDeg}`, [thresholdDeg]);
+  const pendingStats = snap.meshes.find((m) => m.visible && m.id !== one?.id && plateStats.get(m.id)?.key !== keyOf(m)) ?? null;
+  useEffect(() => {
+    if (!client || !store || !pendingStats || store.inGesture) return;
+    const m = pendingStats, a = store.assets.get(m.assetId);
+    if (!a) return;
+    const key = keyOf(m);
+    const t = setTimeout(() => {
+      client.orientationStats(a.id, () => ({ positions: a.positions, hull: a.hull }), m.transform.rotationDeg, m.transform.scale, thresholdDeg)
+        .then((st) => setPlateStats((map) => new Map(map).set(m.id, { key, stats: st })), () => setPlateStats((map) => new Map(map).set(m.id, { key, stats: null as unknown as OrientationStats })));
+    }, 300);
+    return () => clearTimeout(t);
+  }, [client, store, pendingStats, keyOf, thresholdDeg]);
 
   // ---- Auto orient ---------------------------------------------------------------------------
   const [orient, setOrient] = useState<OrientSession | null>(null);
@@ -233,6 +266,62 @@ export function usePrepareInsights({ store, snap, printer, active, appearance, s
     else if (a === "fit") store.fitToVolume();
   };
 
+  // ---- Preflight (v2.4): every object on the plate, classified and located ----------------------
+  const [focused, setFocused] = useState<string | null>(null);
+  const clearFocus = useCallback(() => { setFocused(null); focus?.(null); }, [focus]);
+  const focusOn = useCallback((key: string, m: MeshEntity, where: PreflightWhere | null, observationId?: string) => {
+    if (!store) return;
+    if (snap.selected.length !== 1 || snap.selected[0].id !== m.id) store.select(m.id);
+    setFocused(key);
+    const b = store.boundsOf(m);
+    const box = { min: b.min as [number, number, number], max: b.max as [number, number, number] };
+    if (observationId === "overhang") setAppearance("overhangs");
+    if (!where || where.kind === "object" || where.kind === "gcode") focus?.({ box });
+    else if (where.kind === "segments") focus?.({ segments: where.segments, box: where.box });
+    else if (where.kind === "points") focus?.({ points: where.points, box: where.box });
+    else focus?.({ box: where.box });
+  }, [store, snap.selected, focus, setAppearance]);
+  // Clear the highlight when what it pointed at goes away.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the focused object was removed or Prepare closed
+    if (focused && (!active || !snap.meshes.some((m) => focused.startsWith(`${m.id}:`)))) clearFocus();
+  }, [focused, active, snap.meshes, clearFocus]);
+
+  const preflightRows: PreflightRow[] = useMemo(() => {
+    if (!store) return [];
+    const rows: PreflightRow[] = [];
+    for (const m of snap.meshes) {
+      if (!m.visible) continue;
+      const a = store.assets.get(m.assetId);
+      if (!a) continue;
+      const he = health.get(a.id);
+      const h = he?.status === "done" ? he.health : null;
+      const st = m.id === one?.id ? curStats : plateStats.get(m.id)?.key === keyOf(m) ? plateStats.get(m.id)!.stats : null;
+      const sc = m.transform.scale;
+      const scale = Math.cbrt(Math.abs(sc[0] * sc[1] * sc[2]));
+      const obs = printability({
+        name: m.name, analysis: a.analysis, health: h, stats: st, issues: snap.issues.filter((i) => i.ids.includes(m.id)), nozzleMm: printer.nozzleMm,
+        scale, thresholdDeg, supports: hints.supports, adhesion: hints.adhesion, canRepair: repairApplicable(a.analysis, h?.duplicateFaces ?? 0),
+      });
+      for (const o of obs) {
+        const key = `${m.id}:${o.id}`;
+        const locate = () => locateObservation(o.id, h, matrixOf(m.transform).elements, { thinLimitMm: printer.nozzleMm, scale, positions: a.positions, thresholdDeg });
+        rows.push({
+          key, cls: classOfObservation(o), title: o.text, explain: o.text, suggest: OBSERVATION_SUGGEST[o.id], objectId: m.id, objectName: m.name, where: null,
+          show: () => focusOn(key, m, locate(), o.id),
+          ...(o.action ? { fix: { label: o.action.label, id: o.action.id } } : {}),
+        });
+      }
+      // What couldn't be checked, said plainly.
+      if (he?.status === "skipped" || he?.status === "error") rows.push({ key: `${m.id}:unchecked`, cls: "unknown", title: "", explain: "Its surface couldn't be checked for self-intersections and thin walls on this device.", objectId: m.id, objectName: m.name, where: null });
+      else if (h && h.selfIntersections === null) rows.push({ key: `${m.id}:too-detailed`, cls: "unknown", title: "", explain: `Too detailed to check for self-intersections here (over ${SELF_INTERSECTION_LIMIT.toLocaleString("en")} triangles).`, objectId: m.id, objectName: m.name, where: null });
+      if (h && !h.thickness && a.analysis.openEdges > 0) rows.push({ key: `${m.id}:no-thickness`, cls: "unknown", title: "", explain: "Wall thickness can't be estimated while the surface has holes.", objectId: m.id, objectName: m.name, where: null });
+    }
+    return sortItems(rows) as PreflightRow[];
+  }, [store, snap.meshes, snap.issues, health, plateStats, curStats, one, keyOf, printer.nozzleMm, thresholdDeg, hints.supports, hints.adhesion, focusOn]);
+  const checkingPlate = [...health.values()].some((e) => e.status === "running") || !!pendingStats || snap.meshes.some((m) => m.visible && store?.assets.get(m.assetId) && !health.has(m.assetId));
+  const preflightChip: ReactNode = store && snap.meshes.length > 0 ? <PreflightChip rows={preflightRows} focused={focused} checking={checkingPlate} onClear={clearFocus} onFix={(r) => { if (r.objectId) store.select(r.objectId); if (r.fix) runAction(r.fix.id as FixAction); }} /> : null;
+
   // ---- UI ---------------------------------------------------------------------------------------
   const link = "text-[12px] font-medium text-ink-2 underline-offset-4 hover:text-ink hover:underline";
   const btn = "inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-[12.5px] font-medium hover:bg-surface-2 disabled:opacity-40";
@@ -259,9 +348,11 @@ export function usePrepareInsights({ store, snap, printer, active, appearance, s
               {o.severity === "info" ? <Info size={14} className="mt-0.5 shrink-0 text-muted" /> : <AlertTriangle size={14} className={cn("mt-0.5 shrink-0", o.severity === "error" ? "text-danger" : "text-warn")} />}
               <div className="min-w-0 flex-1">
                 <p className={cn(o.severity === "error" && "text-danger")}>
-                  <span className="mr-1.5 rounded border border-line px-1 py-px align-[1px] text-[10px] font-medium tracking-wide text-muted uppercase">{o.kind === "geometry" ? "Geometry" : "Estimate"}</span>
+                  <span className="mr-1.5 rounded border border-line px-1 py-px align-[1px] text-[10px] font-medium tracking-wide text-muted uppercase">{CLASS_LABEL[classOfObservation(o)]}</span>
                   {o.text}
                 </p>
+                {OBSERVATION_SUGGEST[o.id] && <p className="mt-0.5 text-[11.5px] text-muted">{OBSERVATION_SUGGEST[o.id]}</p>}
+                {(() => { const row = preflightRows.find((r) => r.key === `${one.id}:${o.id}`); return row?.show ? <button type="button" className={cn(link, "mt-0.5 mr-3")} onClick={row.show} data-testid="observation-show">Show</button> : null; })()}
                 {o.action && !(o.action.id === "supports" || o.action.id === "adhesion") && <button type="button" className={cn(link, "mt-0.5")} onClick={() => runAction(o.action!.id)} data-testid={`fix-${o.action.id}`}>{o.action.label}</button>}
                 {o.action && (o.action.id === "supports" || o.action.id === "adhesion") && hints.openSettings && <button type="button" className={cn(link, "mt-0.5")} onClick={() => runAction(o.action!.id)} data-testid={`fix-${o.action.id}`}>{o.action.label}</button>}
               </div>
@@ -391,7 +482,7 @@ export function usePrepareInsights({ store, snap, printer, active, appearance, s
   ) : null;
 
   return {
-    thresholdDeg, readiness, details, orientPanel, legend,
+    thresholdDeg, readiness, details, orientPanel, legend, preflightChip,
     canOrient: !!one && !!asset && active,
     startOrient: () => startOrient(),
     orienting: !!orient,

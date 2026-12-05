@@ -80,8 +80,8 @@ needs our WASM integration (bridge) · **D** needs engine changes beyond the bri
 | Calibration models | **A** (v2.3) | Generated meshes | No | Existing checks | Unit |
 | Per-height parameter changes (temperature tower, etc.) | **A** (v2.3) | `layer_change_gcode` conditionals (`{if layer_z >= …}`) | No | Commands within reviewed set; temperatures within limits | Verified: M104 at the right layer |
 | Pressure advance / max flow calibration | B | Firmware-specific commands (`M900`, `SET_PRESSURE_ADVANCE`) | No | Firmware-aware allow-list | Later |
-| Extra Preview colour modes | A/E | G-code modal state (temperature, fan, width, layer time) | No | Label derived vs recorded | Unit on parser |
-| Slice comparison | E | Keep result + settings snapshot | No | Baseline never exportable as current | E2E |
+| Extra Preview colour modes | **A** (v2.4: layer height) | G-code modal state (temperature, fan, width, layer time) | No | Label derived vs recorded | Unit on parser |
+| Slice comparison | **A** (v2.4) | Keep result + settings snapshot | No | Baseline never exportable as current | E2E |
 | Local projects, autosave | E | Versioned format, IndexedDB/OPFS | No | Untrusted import | Unit + E2E |
 | Orca 3MF project round-trip | C/F | Engine exports projects; settings/annotations beyond manifest not preserved | — | — | Not claimed |
 | Multi-material / multi-extruder | **C/D** | `extruderId` per object exists; tool changes, wipe tower, flush volumes, per-extruder validation | Likely | Tool-change validation | Final milestone |
@@ -100,7 +100,7 @@ stay on hold.
 4. **v2.3 Guided calibration** (E + B) — released: guided calibration workflows (generated test models,
    verified per-height changes through layer-change templates, step-by-step reading of the
    result) and manual result recording into local profiles.
-5. **v2.4 Preview, preflight and comparison** (A/E): visual preflight inspection with clickable
+5. **v2.4 Preview, preflight and comparison** (A/E) — released: visual preflight inspection with clickable
    geometry warnings (jump to the problem in the viewport); material budgeting with support
    waste and cost breakdowns; slice comparison; **Spoolroom Lab** — automated slicing
    experiments that vary settings and compare the results; universal cross-slicer G-code

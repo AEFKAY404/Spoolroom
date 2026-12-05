@@ -21,7 +21,9 @@ const common = /* glsl */ `
   attribute float iT0;
   attribute float iT1;
 
-  uniform int uMode;            // 0 material, 1 feature, 2 speed, 3 layer, 4 flow
+  uniform int uMode;            // 0 material, 1 feature, 2 speed, 3 layer, 4 flow, 5 layer height
+  uniform sampler2D uHeightTex;
+  uniform vec2 uHeightTexSize;
   uniform vec3 uMaterial;
   uniform vec3 uFeatureColors[${FEATURE_SLOTS}];
   uniform int uFeatureMask;
@@ -62,6 +64,11 @@ const common = /* glsl */ `
     if (uMode == 2) return ramp((iSpeed * 0.1 - uSpeedRange.x) / max(uSpeedRange.y - uSpeedRange.x, 1e-3));
     if (uMode == 3) return ramp(iLayer / max(uLayerCount - 1.0, 1.0));
     if (uMode == 4) return ramp((iFlow * 1e-5 - uFlowRange.x) / max(uFlowRange.y - uFlowRange.x, 1e-6));
+    if (uMode == 5) {
+      float i = floor(iLayer + 0.5);
+      vec2 uv = vec2((mod(i, uHeightTexSize.x) + 0.5) / uHeightTexSize.x, (floor(i / uHeightTexSize.x) + 0.5) / uHeightTexSize.y);
+      return ramp(texture2D(uHeightTex, uv).r);
+    }
     return uMaterial;
   }
 

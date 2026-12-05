@@ -8,7 +8,7 @@ import { CameraController, type NavTool, type ViewPreset } from "./camera";
 import { type ColorMode, type Quality, ToolpathRenderer } from "./toolpath-renderer";
 import { ViewCube } from "./view-cube";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
-import { type ModelHit, ModelRenderer } from "./model-renderer";
+import { type ModelHit, ModelRenderer, PRINTER_TO_WORLD } from "./model-renderer";
 
 export interface ViewState {
   colorMode: ColorMode;
@@ -142,6 +142,8 @@ export class StudioEngine {
   readonly toolpath = new ToolpathRenderer();
   /** Prepare-mode models (shared with Preview's scene, camera and plate). */
   readonly models = new ModelRenderer();
+  /** Preflight focus (v2.4): highlighted segments, points and a region box, printer coordinates. */
+  private readonly focus = new THREE.Group();
   private workspaceMode: "prepare" | "preview" = "preview";
   private gizmo: TransformControls | null = null;
   private gizmoProxy = new THREE.Object3D();
@@ -204,7 +206,10 @@ export class StudioEngine {
     this.nozzle = new THREE.Mesh(new THREE.ConeGeometry(1.6, 5, 20).translate(0, 2.5, 0).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: "#ff4f12" }));
     this.nozzle.visible = false;
     this.nozzle.renderOrder = 5;
-    this.scene.add(this.volume.group, this.toolpath.group, this.boundsBox, this.nozzle, this.models.group);
+    this.focus.matrixAutoUpdate = false;
+    this.focus.matrix.copy(PRINTER_TO_WORLD);
+    this.focus.name = "preflight-focus";
+    this.scene.add(this.volume.group, this.toolpath.group, this.boundsBox, this.nozzle, this.models.group, this.focus);
     // Lights for solid models (toolpath shaders do their own lighting and ignore these).
     const hemi = new THREE.HemisphereLight("#ffffff", "#8a8780", 1.4);
     const sun = new THREE.DirectionalLight("#ffffff", 1.6);
@@ -261,9 +266,12 @@ export class StudioEngine {
     this.requestRender();
   }
 
+  /** Thinnest and thickest layer (mm), for the layer-height view's legend. */
+  layerHeightRange: { min: number; max: number } | null = null;
   setLayers(layers: LayerInfo[]) {
     this.layers = layers;
     this.toolpath.uniforms.uLayerCount.value = Math.max(1, layers.length);
+    this.layerHeightRange = this.toolpath.setLayerHeights(layers.map((l) => (l.kind === "layer" ? l.height : 0)));
     this.requestRender();
   }
 
@@ -478,6 +486,52 @@ export class StudioEngine {
   }
   highlightTriangle(tri: Parameters<ModelRenderer["highlight"]>[0]) {
     this.models.highlight(tri);
+    this.requestRender();
+  }
+
+  /**
+   * Preflight (v2.4): draws what a warning is about over everything else — open edges as lines,
+   * located points as dots, and the region as a box — and frames it. Null clears it.
+   */
+  setFocus(f: { segments?: Float32Array; points?: [number, number, number][]; box?: { min: [number, number, number]; max: [number, number, number] }; frame?: boolean } | null) {
+    for (const c of [...this.focus.children]) {
+      c.removeFromParent();
+      const o = c as THREE.Mesh | THREE.LineSegments | THREE.Points;
+      o.geometry.dispose();
+      (o.material as THREE.Material).dispose();
+    }
+    if (f) {
+      const color = "#ff2e88";
+      if (f.segments?.length) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.BufferAttribute(f.segments, 3));
+        const l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color, depthTest: false }));
+        l.renderOrder = 12;
+        this.focus.add(l);
+      }
+      if (f.points?.length) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.Float32BufferAttribute(f.points.flat(), 3));
+        const pts = new THREE.Points(g, new THREE.PointsMaterial({ color, size: 7, sizeAttenuation: false, depthTest: false }));
+        pts.renderOrder = 12;
+        this.focus.add(pts);
+      }
+      if (f.box) {
+        const { min, max } = f.box;
+        const pad = 0.6;
+        const size = [0, 1, 2].map((k) => Math.max(0.5, max[k] - min[k] + pad * 2));
+        const b = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(size[0], size[1], size[2])), new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.8, depthTest: false }));
+        b.position.set((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2);
+        b.renderOrder = 12;
+        this.focus.add(b);
+        if (f.frame !== false) {
+          // Frame the region with some room around it.
+          const grow = Math.max(8, 0.6 * Math.max(...size));
+          this.frameBounds({ min: [min[0] - grow, min[1] - grow, min[2] - grow / 2], max: [max[0] + grow, max[1] + grow, max[2] + grow / 2] });
+        }
+      }
+    }
+    this.focus.updateMatrixWorld(true);
     this.requestRender();
   }
 

@@ -17,6 +17,8 @@ export interface GcodeCheck {
   label: string;
   status: "pass" | "warn" | "fail";
   detail: string;
+  /** v2.4 Preflight: where the problem is, when the check knows (printer mm). */
+  at?: { x?: number; y?: number; z?: number };
 }
 
 export interface GcodeValidation {
@@ -103,6 +105,11 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
   let extrudedBeforeHome = false, extrudedCold = false;
   let printing = false; // after the start G-code (first ;LAYER_CHANGE)
   const pb = { minX: Infinity, minY: Infinity, minZ: Infinity, maxX: -Infinity, maxY: -Infinity, maxZ: -Infinity };
+  // Preflight locations: the first printed point outside the volume or in an excluded area, the first bad layer.
+  const area0 = printableArea(printer);
+  let firstOut: { x: number; y: number; z: number } | null = null;
+  let firstExcludedAt: { x: number; y: number; z: number } | null = null;
+  let firstDownZ: number | null = null;
   const mb = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity, maxZ: -Infinity };
   let layers = 0;
   let lastLayerZ = -Infinity;
@@ -143,7 +150,7 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
       const lz = Number(raw.slice(3));
       if (Number.isFinite(lz)) {
         layers++;
-        if (lz < lastLayerZ - 1e-6) nonMonotonic++;
+        if (lz < lastLayerZ - 1e-6) { nonMonotonic++; firstDownZ ??= lz; }
         else if (layers > 1 && lz - lastLayerZ > 1 + 1e-6) { gaps++; firstGapZ ??= lz; }
         lastLayerZ = lz;
       }
@@ -251,6 +258,7 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
               if (insidePolygon(poly, x, y)) {
                 excludedHits++;
                 firstExcluded ||= `X ${x.toFixed(1)} Y ${y.toFixed(1)}`;
+                firstExcludedAt ??= { x, y, z };
               }
             }
           }
@@ -261,6 +269,7 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
             extrudedCold = !heatedNozzle;
           }
           if (printing) {
+            if (!firstOut && (x < area0.minX - 0.5 || x > area0.maxX + 0.5 || y < area0.minY - 0.5 || y > area0.maxY + 0.5 || z > printer.maxZ + 0.5 || z < 0)) firstOut = { x, y, z };
             pb.minX = Math.min(pb.minX, x); pb.maxX = Math.max(pb.maxX, x);
             pb.minY = Math.min(pb.minY, y); pb.maxY = Math.max(pb.maxY, y);
             pb.minZ = Math.min(pb.minZ, z); pb.maxZ = Math.max(pb.maxZ, z);
@@ -272,7 +281,7 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
   }
 
   const checks: GcodeCheck[] = [];
-  const add = (id: string, label: string, status: GcodeCheck["status"], detail: string) => checks.push({ id, label, status, detail });
+  const add = (id: string, label: string, status: GcodeCheck["status"], detail: string, at?: GcodeCheck["at"]) => checks.push({ id, label, status, detail, ...(at && status !== "pass" ? { at } : {}) });
   const f1 = (v: number) => v.toFixed(1);
   const hasPrint = Number.isFinite(pb.minX);
 
@@ -298,7 +307,7 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
   const area = printableArea(printer);
   const inside = hasPrint && pb.minX >= area.minX - TOL && pb.minY >= area.minY - TOL && pb.maxX <= area.maxX + TOL && pb.maxY <= area.maxY + TOL && pb.maxZ <= printer.maxZ + TOL && pb.minZ >= 0;
   add("print-bounds", "Printed lines inside the build volume", hasPrint ? (inside ? "pass" : "fail") : "fail",
-    hasPrint ? `X ${f1(pb.minX)}–${f1(pb.maxX)}, Y ${f1(pb.minY)}–${f1(pb.maxY)}, Z up to ${pb.maxZ.toFixed(2)} mm (bed ${printer.bedX} × ${printer.bedY} × ${printer.maxZ}).` : "No printed lines found.");
+    hasPrint ? `X ${f1(pb.minX)}–${f1(pb.maxX)}, Y ${f1(pb.minY)}–${f1(pb.maxY)}, Z up to ${pb.maxZ.toFixed(2)} mm (bed ${printer.bedX} × ${printer.bedY} × ${printer.maxZ}).` : "No printed lines found.", firstOut ?? undefined);
   // Registry printers: the printer's own templates may move outside the printable area (purge
   // lines, parking) — exactly as far as the coordinates written in them, and no further.
   const tm = cat?.templateMoves;
@@ -310,14 +319,14 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
   const movesInside = Number.isFinite(mb.minX) && mb.minX >= reach.x0 - TOL && mb.minY >= reach.y0 - TOL && mb.maxX <= reach.x1 + TOL && mb.maxY <= reach.y1 + TOL && mb.maxZ <= printer.maxZ + 10;
   add("move-bounds", "All moves within reach", movesInside ? "pass" : "fail", Number.isFinite(mb.minX) ? `${movesInside ? "Every move, including start-up and parking, stays" : "Moves reach"} X ${f1(mb.minX)}–${f1(mb.maxX)}, Y ${f1(mb.minY)}–${f1(mb.maxY)}${cat ? ` (allowed: X ${f1(reach.x0)}–${f1(reach.x1)}, Y ${f1(reach.y0)}–${f1(reach.y1)})` : ""}.` : "No moves.");
   if (cat && cat.excluded.length)
-    add("excluded-area", "Nothing printed in excluded areas", excludedHits === 0 ? "pass" : "fail", excludedHits === 0 ? "No printed line enters the bed's excluded regions." : `${excludedHits} printed point(s) fall inside an excluded region of the bed (first at ${firstExcluded}). Move the model.`);
-  add("layers", "Layers go upwards", layers > 0 && nonMonotonic === 0 ? "pass" : "fail", layers > 0 ? (nonMonotonic ? `${nonMonotonic} layer(s) lower than the one before.` : `${layers} layers, each above the last.`) : "No layer markers found.");
-  add("layer-gaps", "No layers printed in mid-air", gaps === 0 ? "pass" : "warn", gaps === 0 ? "Each printed layer starts within 1 mm of the one below." : `${gaps} layer(s) start more than 1 mm above the previous printed layer (first at Z ${f1(firstGapZ!)} mm): nothing is printed below it, so it would start in mid-air. Usually the model has holes or overlapping parts the engine can't slice there (check its health in Prepare), or an overhang needs supports.`);
+    add("excluded-area", "Nothing printed in excluded areas", excludedHits === 0 ? "pass" : "fail", excludedHits === 0 ? "No printed line enters the bed's excluded regions." : `${excludedHits} printed point(s) fall inside an excluded region of the bed (first at ${firstExcluded}). Move the model.`, firstExcludedAt ?? undefined);
+  add("layers", "Layers go upwards", layers > 0 && nonMonotonic === 0 ? "pass" : "fail", layers > 0 ? (nonMonotonic ? `${nonMonotonic} layer(s) lower than the one before.` : `${layers} layers, each above the last.`) : "No layer markers found.", firstDownZ !== null ? { z: firstDownZ } : undefined);
+  add("layer-gaps", "No layers printed in mid-air", gaps === 0 ? "pass" : "warn", gaps === 0 ? "Each printed layer starts within 1 mm of the one below." : `${gaps} layer(s) start more than 1 mm above the previous printed layer (first at Z ${f1(firstGapZ!)} mm) with nothing printed below, so it would start in mid-air.`, firstGapZ !== null ? { z: firstGapZ } : undefined);
   if (calibration) {
     const missing = calibration.steps.filter((_, k) => stepHit[k] !== 1);
     add("calibration", "Calibration changes at their heights", missing.length ? "warn" : "pass", missing.length
       ? `${missing.length} of ${calibration.steps.length} change(s) aren't where expected (first: ${missing[0].command} S${missing[0].value} above ${missing[0].z} mm). The test wouldn't show what it should: re-create it.`
-      : `${calibration.steps.length} change(s), each once at its height: ${calibration.steps.map((st) => `${st.command} S${st.value} @ ${st.z} mm`).join(", ")}.`);
+      : `${calibration.steps.length} change(s), each once at its height: ${calibration.steps.map((st) => `${st.command} S${st.value} @ ${st.z} mm`).join(", ")}.`, missing.length ? { z: missing[0].z } : undefined);
   }
   add("tool-changes", "Single extruder", toolChanges.length === 0 && m600 === 0 ? "pass" : toolChanges.length ? "fail" : "warn",
     toolChanges.length ? `Tool changes to ${[...new Set(toolChanges)].join(", ")} on a single-extruder printer.` : m600 ? `${m600} filament-change pause(s) (M600).` : "No tool changes.");
