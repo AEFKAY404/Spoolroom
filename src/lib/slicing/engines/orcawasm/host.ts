@@ -6,6 +6,7 @@
  */
 import { SLICING_CONTRACT_VERSION, settingsHash, type SlicerCapabilities, type SliceProgress, type SliceRequest, type SliceResult } from "../../contract";
 import { mergeChain } from "@/lib/printers/registry/derive";
+import { calibrationTemplate } from "@/lib/calibration/calibration";
 import { ORCAWASM } from "./manifest";
 import { ORCA_SETTINGS_SUPPORT, orcaProfileChain, orcaProject, profileFragment, toOrcaSettings } from "./mapping";
 
@@ -117,6 +118,16 @@ export class OrcaHost {
    * Spoolroom setting.
    */
   async fragments(req: SliceRequest): Promise<{ format: string; data: Record<string, unknown>; source: string }[]> {
+    const out = await this.baseFragments(req);
+    if (!req.calibration) return out;
+    // Calibration: its steps appended to the printer's own layer-change template (which stays first).
+    let existing = "";
+    for (const f of out) if (typeof f.data.layer_change_gcode === "string") existing = f.data.layer_change_gcode;
+    const steps = calibrationTemplate(req.calibration.steps, req.settings.layerHeight);
+    return [...out, { format: "orca.native-json", data: { layer_change_gcode: existing ? `${existing}\n${steps}` : steps }, source: `Calibration (${req.calibration.kind})` }];
+  }
+
+  private async baseFragments(req: SliceRequest): Promise<{ format: string; data: Record<string, unknown>; source: string }[]> {
     const c = req.printer.catalog;
     if (c?.inline) {
       // A custom or imported profile: its own resolved presets, then the same corrections and changes.

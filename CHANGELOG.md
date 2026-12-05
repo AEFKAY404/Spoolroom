@@ -2,6 +2,23 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.3.0 — Guided calibration
+
+- **Calibration tests** (empty Studio, the shape menu or the plate menu → “Add calibration
+  test…”): temperature tower (blocks with pillars and a bridge), flow-rate staircase, and
+  maximum volumetric speed (single-wall vase). Choose the range; the test gets a plate of its own.
+- **Verified per-height changes:** the slice request carries structured steps (height, command,
+  value; only M104, M221, M220), never G-code text. They are validated against the printer's
+  limits (temperature, speed) before slicing, added to the printer's own layer-change template,
+  and a new G-code check confirms each change happens once, at its height.
+- **Reading and recording:** the plate shows how to read the print; choose the best block and
+  apply it (nozzle temperature, flow ratio or maximum volumetric speed). The value is saved with
+  your settings in this browser, and recent results are listed in the calibration dialog.
+- A calibration plate prints with the test's own settings (e.g. uniform layers, vase mode for
+  max flow) without changing yours; tilting the model or adding other objects is refused.
+- Engine unchanged. Pressure advance and retraction tests remain deferred (firmware-specific
+  commands or per-layer engine settings).
+
 ## 2.2.0 — Extended settings and variable layer height
 
 - **Automatic variable layer height** (Custom › Quality): thinner layers on curved and shallow

@@ -77,8 +77,8 @@ needs our WASM integration (bridge) · **D** needs engine changes beyond the bri
 | Arc fitting | **B** | `enable_arc_fitting` | No | Validator must bound arc extents, not only endpoints | Bounds test with arcs |
 | Spiral vase, fuzzy skin | **A** (v2.2) | `spiral_mode`, `fuzzy_skin*` | No | — | Toolpaths |
 | Sequential printing | **B** | `print_sequence=by object`, `extruder_clearance_*` | No | **Needs clearance/collision validation** | Deferred until validated |
-| Calibration models | E | Generated meshes | No | Existing checks | Unit |
-| Per-height parameter changes (temperature tower, etc.) | **B** | `layer_change_gcode` conditionals (`{if layer_z >= …}`) | No | Commands within reviewed set; temperatures within limits | Verified: M104 at the right layer |
+| Calibration models | **A** (v2.3) | Generated meshes | No | Existing checks | Unit |
+| Per-height parameter changes (temperature tower, etc.) | **A** (v2.3) | `layer_change_gcode` conditionals (`{if layer_z >= …}`) | No | Commands within reviewed set; temperatures within limits | Verified: M104 at the right layer |
 | Pressure advance / max flow calibration | B | Firmware-specific commands (`M900`, `SET_PRESSURE_ADVANCE`) | No | Firmware-aware allow-list | Later |
 | Extra Preview colour modes | A/E | G-code modal state (temperature, fan, width, layer time) | No | Label derived vs recorded | Unit on parser |
 | Slice comparison | E | Keep result + settings snapshot | No | Baseline never exportable as current | E2E |
@@ -97,7 +97,7 @@ stay on hold.
 2. **v2.1 Supports** (B) — released.
 3. **v2.2 Extended settings** (B) — the audited native keys in Custom; automatic variable layer
    height; ironing, fuzzy skin, spiral vase.
-4. **v2.3 Guided calibration** (E + B): guided calibration workflows (generated test models,
+4. **v2.3 Guided calibration** (E + B) — released: guided calibration workflows (generated test models,
    verified per-height changes through layer-change templates, step-by-step reading of the
    result) and manual result recording into local profiles.
 5. **v2.4 Preview, preflight and comparison** (A/E): visual preflight inspection with clickable

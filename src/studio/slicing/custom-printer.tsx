@@ -14,7 +14,7 @@ import { importProfile, profileFromCatalog, type ImportReport } from "@/lib/prin
 import { applyFields, checkProfile, fieldsOf, newId, USER_PREFIX, type MachineFields, type UserProfile } from "@/lib/printers/user/profile";
 import { exportProfile } from "@/lib/printers/user/store";
 
-function Modal({ title, onClose, children, footer, testid }: { title: string; onClose: () => void; children: React.ReactNode; footer: React.ReactNode; testid: string }) {
+export function Modal({ title, onClose, children, footer, testid }: { title: string; onClose: () => void; children: React.ReactNode; footer: React.ReactNode; testid: string }) {
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-stretch justify-center bg-black/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={title} data-testid={testid}
       onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}>

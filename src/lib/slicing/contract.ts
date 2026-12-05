@@ -22,7 +22,8 @@ import { Sha256 } from "@/lib/hash/sha256";
 import { matrixOf, transformedBounds, type Transform } from "@/lib/mesh/transform";
 import type { MeshAsset } from "@/lib/mesh/types";
 import { printableArea } from "@/lib/printers/profile";
-import type { SlicingPrinterProfile } from "./settings/presets";
+import type { SliceCalibration } from "@/lib/calibration/calibration";
+import { MATERIAL_PRESETS, type SlicingPrinterProfile } from "./settings/presets";
 import type { PrintSettings } from "./settings/schema";
 import { validateSettings, type SettingIssue, type SettingsSupport } from "./settings/validate";
 
@@ -91,6 +92,8 @@ export interface SliceRequest {
   printer: SlicingPrinterProfile;
   settings: PrintSettings;
   objects: SliceObject[];
+  /** A calibration plate (v2.3): parameter changes by height, as structured steps. */
+  calibration?: SliceCalibration;
 }
 
 /** Real engine stages; `fraction` is null whenever the engine doesn't report one. */
@@ -159,6 +162,7 @@ export function validateSliceRequest(req: SliceRequest, caps: SlicerCapabilities
   if (req.objects.length > 1 && caps.input.multiObject === "unsupported") err("multi_object_unsupported", `${caps.engine.name} slices one object at a time.`);
   if (!caps.output.flavors.includes(req.printer.flavor)) err("flavor_unsupported", `${caps.engine.name} doesn't write ${req.printer.flavor} G-code.`);
   for (const i of validateSettings(req.settings, req.printer, caps.settings)) issues.push({ ...i });
+  if (req.calibration) for (const i of validateCalibration(req)) issues.push(i);
 
   const m = new Matrix4();
   const p = req.printer;
@@ -251,3 +255,41 @@ export function settingsHash(req: Pick<SliceRequest, "printer" | "settings">, en
 export function sliceBounds(asset: MeshAsset, t: Transform) {
   return transformedBounds(asset.hull, t);
 }
+
+/** Calibration steps: known commands only, values within the printer's limits, heights on the model. */
+export function validateCalibration(req: SliceRequest): RequestIssue[] {
+  const out: RequestIssue[] = [];
+  const err = (code: string, message: string) => out.push({ severity: "error", code, message });
+  const c = req.calibration!;
+  const p = req.printer;
+  const s = req.settings;
+  if (!Array.isArray(c.steps) || c.steps.length === 0 || c.steps.length > 13) { err("calibration_steps", "A calibration needs between 1 and 13 steps."); return out; }
+  if (s.adaptiveLayers) err("calibration_layers", "Calibration needs uniform layers: turn variable layer height off.");
+  const printed = req.objects.filter((o) => !o.role);
+  if (printed.length !== 1) err("calibration_objects", "A calibration plate holds only its test model. Move other objects to another plate.");
+  let top = -Infinity;
+  for (const o of printed) {
+    const m = o.matrix, q = o.positions;
+    for (let i = 0; i < q.length; i += 3) top = Math.max(top, m[2] * q[i] + m[6] * q[i + 1] + m[10] * q[i + 2] + m[14]);
+  }
+  const range = p.catalog?.nozzleRange ?? MATERIAL_PRESETS[s.materialType].nozzleRange;
+  let last = -Infinity;
+  for (const st of c.steps) {
+    if (!Number.isFinite(st.z) || !Number.isFinite(st.value)) { err("calibration_value", "A calibration step isn't a number."); continue; }
+    if (st.z <= last) err("calibration_order", "Calibration steps must go upwards.");
+    last = st.z;
+    if (st.z < 0 || st.z >= Math.min(p.maxZ, top)) err("calibration_height", `A calibration step at ${st.z} mm is above the model.`);
+    if (st.command === "M104") {
+      if (st.value > p.maxNozzleTempC) err("calibration_temp", `${st.value} °C is above ${p.name}'s ${p.maxNozzleTempC} °C limit.`);
+      else if (st.value < Math.max(150, range[0] - 10) || st.value > range[1] + 10) err("calibration_temp", `${st.value} °C is far outside the ${s.materialType} range of ${range[0]}–${range[1]} °C.`);
+    } else if (st.command === "M221") {
+      if (st.value < 50 || st.value > 150) err("calibration_flow", `A flow of ${st.value} % is outside 50–150 %.`);
+    } else if (st.command === "M220") {
+      if (st.value < 10 || st.value > 1000) err("calibration_speed", `A speed factor of ${st.value} % is outside 10–1000 %.`);
+      else if (p.maxSpeedXY > 0 && (s.outerWallSpeed * st.value) / 100 > p.maxSpeedXY + 0.5)
+        err("calibration_speed", `The step at ${st.z} mm would print at ${Math.round((s.outerWallSpeed * st.value) / 100)} mm/s; ${p.name} is limited to ${p.maxSpeedXY} mm/s.`);
+    } else err("calibration_command", "Unknown calibration command.");
+  }
+  return out;
+}
+

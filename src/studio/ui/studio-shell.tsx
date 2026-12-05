@@ -176,7 +176,11 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   // Every way of opening files (pickers, drops) goes through routeFiles: models to Prepare, G-code to Preview.
   const routeRef = useRef<(files: File[]) => void>(() => {});
   const onFiles = useCallback((files: File[]) => routeRef.current(files), []);
-  const prep = usePrepare({ engine: eng, active: mode === "prepare" && active, printer, budget, color: spool?.colorHex ?? null, wide, dark, empty: file && caps.empty?.prepareNoModel ? caps.empty.prepareNoModel : caps.empty?.prepare, privacyNote: caps.privacyNote, onFiles });
+  // Guided calibration (v2.3) is opened from Prepare and created by slicing (which knows the printer).
+  const calRef = useRef<(() => void) | null>(null);
+  const [calReady, setCalReady] = useState(false);
+  const onCalibrate = useCallback(() => calRef.current?.(), []);
+  const prep = usePrepare({ engine: eng, active: mode === "prepare" && active, printer, budget, color: spool?.colorHex ?? null, wide, dark, empty: file && caps.empty?.prepareNoModel ? caps.empty.prepareNoModel : caps.empty?.prepare, privacyNote: caps.privacyNote, onFiles, onCalibrate: calReady ? onCalibrate : undefined });
   const busy = !!file || prep.snap.meshes.length > 0;
   useEffect(() => onBusyChange?.(busy), [busy, onBusyChange]);
   useEffect(() => {
@@ -582,6 +586,12 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
       register(status, sliceConfig);
     } : undefined,
   });
+  const calAvailable = slicing.calibration.available, calOpen = slicing.calibration.open;
+  useEffect(() => {
+    calRef.current = calAvailable ? calOpen : null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- mirrors the slicing hook's readiness for Prepare (created before it)
+    setCalReady(calAvailable);
+  }, [calAvailable, calOpen]);
   // Preview shows the active plate's own slice (v2.0: each plate keeps its result).
   const activeResult = slicing.plates.resultFor(prep.snap.state.activePlate);
   useEffect(() => {
@@ -876,7 +886,9 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
           )}
 
           {prepare && !glError && prep.overlays}
-          {prepare && !glError && prep.store && (prep.snap.allMeshes.length > 0 || prep.snap.state.plates.length > 1) && <PlateBar store={prep.store} snap={prep.snap} slicing={slicing.plates} />}
+          {prepare && !glError && prep.store && (prep.snap.allMeshes.length > 0 || prep.snap.state.plates.length > 1) && <PlateBar store={prep.store} snap={prep.snap} slicing={{ ...slicing.plates, openCalibration: slicing.calibration.available ? slicing.calibration.open : undefined }} />}
+          {prepare && !glError && slicing.calibration.card && <div className="pointer-events-none absolute top-14 right-3 z-10">{slicing.calibration.card}</div>}
+          {slicing.calibration.dialog}
           {slicing.overlay}
           {prepare && slicing.toast}
           {slicing.floating}

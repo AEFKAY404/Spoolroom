@@ -29,6 +29,9 @@ import { ConfigControl, MachinePopover, SettingsBody, SettingsPanel } from "./se
 import type { Choice, MachineInfo, QualityOption, SectionFocus, SettingsCtl, SettingsView } from "./settings-ctl";
 import { SlicingClient, type EngineState } from "./client";
 import { buildSliceRequest, plateSignature } from "./plate";
+import { resolveCalibration } from "./calibration-plate";
+import { CalibrationCard, CalibrationDialog, recordResult } from "./calibration-ui";
+import { buildCalibration, type CalibrationKind, type CalibrationParams } from "@/lib/calibration/calibration";
 import { validatePlate } from "@/lib/mesh/validate";
 import { zipStore } from "@/lib/files/zip-write";
 import { checkSlicingSupport, engineInstalled } from "./support";
@@ -366,10 +369,17 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
   const plateErrors = plateSnap.issues.filter((i) => i.severity === "error" && i.code !== "hidden");
   const plateWarnings = plateSnap.issues.filter((i) => i.severity !== "error" && i.code !== "hidden");
   const isolated = mounted && window.crossOriginIsolated === true;
-  const request = useMemo(() => (store && match.profile ? buildSliceRequest(plateSnap.meshes, store.assets, settings, match.profile, plateSnap.volumes) : null), [store, plateSnap.meshes, plateSnap.volumes, settings, match.profile]);
+  // A calibration plate (v2.3) slices with its test's settings and steps.
+  const activeCal = useMemo(() => resolveCalibration(plateSnap.state.plates.find((p) => p.id === plateSnap.state.activePlate), plateSnap.meshes, settings), [plateSnap.state.plates, plateSnap.state.activePlate, plateSnap.meshes, settings]);
+  const request = useMemo(() => {
+    if (!store || !match.profile) return null;
+    const r = buildSliceRequest(plateSnap.meshes, store.assets, activeCal?.settings ?? settings, match.profile, plateSnap.volumes);
+    if (activeCal?.calibration) r.request.calibration = activeCal.calibration;
+    return r;
+  }, [store, plateSnap.meshes, plateSnap.volumes, settings, match.profile, activeCal]);
   const requestIssues = useMemo(() => (request ? validateSliceRequest(request.request, CAPS, { crossOriginIsolated: isolated }) : []), [request, isolated]);
   // The slicing printer's id names printer, process and material: changing any invalidates the G-code.
-  const signature = useMemo(() => (store ? plateSignature(plateSnap.meshes, store.assets, settings, `${match.profile?.id ?? printer.id ?? printer.name}#${touched.join(",")}`, plateSnap.volumes) : ""), [store, plateSnap.meshes, plateSnap.volumes, settings, printer, match.profile, touched]);
+  const signature = useMemo(() => (store ? plateSignature(plateSnap.meshes, store.assets, activeCal?.settings ?? settings, `${match.profile?.id ?? printer.id ?? printer.name}#${touched.join(",")}#${JSON.stringify(activeCal?.calibration ?? null)}`, plateSnap.volumes) : ""), [store, plateSnap.meshes, plateSnap.volumes, settings, printer, match.profile, touched, activeCal]);
 
   const blockers: string[] = [];
   if (!support.ok) blockers.push(support.message);
@@ -379,6 +389,7 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
   blockers.push(...match.conflicts.map((c) => `${c} Fix the printer in Settings before slicing.`));
   if (visible.length === 0) blockers.push(plateSnap.meshes.length ? "Every object is hidden." : "Add a model to the plate.");
   blockers.push(...plateErrors.map((i) => i.message));
+  if (activeCal?.error) blockers.push(activeCal.error);
   blockers.push(...requestIssues.filter((i) => i.severity === "error" && i.code !== "cross_origin_isolation").map((i) => i.message));
   // Households slice for a real spool (its diameter and density). Guests have none: the
   // material preset's 1.75 mm and density are used, and the settings say so.
@@ -434,10 +445,12 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
     if (!match.profile || !store) return null;
     const visible = meshes.filter((m) => m.visible);
     const c = getClient();
+    // The request's own settings: a calibration plate's include its test's.
+    const settings = req.settings;
     {
       const r = await c.slice(req);
       const text = new TextDecoder().decode(r.gcode);
-      const validation = validateGeneratedGcode(text, match.profile, settings);
+      const validation = validateGeneratedGcode(text, match.profile, settings, req.calibration);
       const name = sliceFileName(visible.map((m) => m.name), settings);
       // A Blob can't hold a view of shared memory: copy if the engine ever hands one over.
       const bytes = r.gcode.buffer instanceof ArrayBuffer ? (r.gcode as Uint8Array<ArrayBuffer>) : new Uint8Array(r.gcode);
@@ -485,7 +498,8 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
     const on = (m: { plateId?: string }) => (m.plateId ?? plateSnap.state.plates[0].id) === plateId;
     const meshes = plateSnap.allMeshes.filter(on);
     const volumes = plateSnap.allVolumes.filter(on);
-    return { meshes, volumes, sig: store ? plateSignature(meshes, store.assets, settings, `${match.profile?.id ?? printer.id ?? printer.name}#${touched.join(",")}`, volumes) : "" };
+    const cal = resolveCalibration(plateSnap.state.plates.find((p) => p.id === plateId), meshes, settings);
+    return { meshes, volumes, cal, sig: store ? plateSignature(meshes, store.assets, cal?.settings ?? settings, `${match.profile?.id ?? printer.id ?? printer.name}#${touched.join(",")}#${JSON.stringify(cal?.calibration ?? null)}`, volumes) : "" };
   };
   /** Plates whose slice is current (sliced, unchanged since). */
   const currentPlates = platesWithObjects.filter((p) => results.get(p.id)?.signature === plateSig(p.id).sig);
@@ -498,11 +512,13 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
     try {
       for (let i = 0; i < todo.length; i++) {
         const p = todo[i];
-        const { meshes, volumes, sig } = plateSig(p.id);
+        const { meshes, volumes, sig, cal } = plateSig(p.id);
+        if (cal?.error) throw new Error(`${p.name}: ${cal.error}`);
         // Each plate is checked as Prepare checks it: nothing outside the printable area.
         const issues = validatePlate(meshes.filter((m) => m.visible).map((m) => ({ id: m.id, name: m.name, bounds: store.boundsOf(m), visible: m.visible })), printer);
         if (issues.some((x) => x.severity === "error")) throw new Error(`${p.name} has a problem to fix first: ${issues.find((x) => x.severity === "error")!.message}`);
-        const req = buildSliceRequest(meshes, store.assets, settings, match.profile, volumes);
+        const req = buildSliceRequest(meshes, store.assets, cal?.settings ?? settings, match.profile, volumes);
+        if (cal?.calibration) req.request.calibration = cal.calibration;
         // The same pre-slice checks as a single plate (skirt/brim room, engine limits).
         const bad = validateSliceRequest(req.request, CAPS, { crossOriginIsolated: isolated }).find((x) => x.severity === "error" && x.code !== "cross_origin_isolation");
         if (bad) throw new Error(`${p.name}: ${bad.message}`);
@@ -995,7 +1011,35 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
     />
   ) : null;
 
-  return { plates: { status: plateStatus, sliceAll, batch, canSliceAll: ENGINE_AVAILABLE && !busy && !batch && platesWithObjects.length > 1, canDownloadAll, requestDownloadAll, resultFor: (id: string) => results.get(id) ?? null, count: platesWithObjects.length }, sliceButton, overlay, configControl, floating, toast: toastNode, mobileSettings, plateSection, choosePrinter, openPanel, resultPanel, resultStrip, resultActions, exportDialog, generated, outdated, showingGenerated, engine, settings, summaries };
+  // ---- guided calibration (v2.3) -----------------------------------------------------------
+  const [calOpen, setCalOpen] = useState(false);
+  const openCalibration = useCallback(() => setCalOpen(true), []);
+  const calProf = match.profile;
+  const calPrinter = calProf ? { maxSpeed: calProf.maxSpeedXY, layerMax: calProf.layerHeight.max, nozzle: calProf.nozzleMm } : null;
+  const calRange: [number, number] = calProf?.catalog?.nozzleRange ?? MATERIAL_PRESETS[settings.materialType].nozzleRange;
+  const createCalibration = (kind: CalibrationKind, params: CalibrationParams) => {
+    if (!store || !calPrinter) return;
+    const t = buildCalibration(kind, params, settings, calPrinter);
+    store.addCalibrationPlate(t.name, t.positions, { kind, params, printer: calPrinter, baseFlow: settings.flowRatio });
+    setCalOpen(false);
+  };
+  const applyCalibration = (changes: Partial<PrintSettings>, value: number) => {
+    const before = snap();
+    for (const [k, v] of Object.entries(changes)) setField(k as SettingId, v as never);
+    const kind = activeCal?.test?.kind;
+    const text = Object.entries(changes).map(([k, v]) => `${FIELD_BY_ID.get(k as SettingId)!.label.toLowerCase()} ${String(v)}`).join(", ");
+    if (kind) recordResult({ printer: calProf?.name ?? printer.name, material: settings.materialType, kind, value, applied: text });
+    say(`Applied ${text}. It's saved with your settings in this browser.`, before);
+  };
+  const activePlateObj = plateSnap.state.plates.find((p) => p.id === activePlate);
+  const calibration = {
+    available: !!(store && calPrinter && ENGINE_AVAILABLE),
+    open: openCalibration,
+    dialog: calOpen && calPrinter ? <CalibrationDialog settings={settings} printer={calPrinter} range={calRange} maxTemp={calProf!.maxNozzleTempC} onCreate={createCalibration} onClose={() => setCalOpen(false)} /> : null,
+    card: activeCal?.test && activePlateObj ? <CalibrationCard key={activePlateObj.id} name={activePlateObj.name} resolved={activeCal} settings={settings} onApply={applyCalibration} /> : null,
+  };
+  
+  return { calibration, plates: { status: plateStatus, sliceAll, batch, canSliceAll: ENGINE_AVAILABLE && !busy && !batch && platesWithObjects.length > 1, canDownloadAll, requestDownloadAll, resultFor: (id: string) => results.get(id) ?? null, count: platesWithObjects.length }, sliceButton, overlay, configControl, floating, toast: toastNode, mobileSettings, plateSection, choosePrinter, openPanel, resultPanel, resultStrip, resultActions, exportDialog, generated, outdated, showingGenerated, engine, settings, summaries };
 }
 
 const noopSubscribe = () => () => {};

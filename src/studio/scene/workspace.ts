@@ -59,6 +59,8 @@ export interface MeshEntity extends EntityBase {
   parentId?: string;
 }
 
+import type { CalibrationKind, CalibrationParams, CalibrationPrinter } from "@/lib/calibration/calibration";
+
 export type VolumeRole = "support-enforcer" | "support-blocker";
 export const isVolume = (e: Entity) => e.kind === "mesh" && !!e.role;
 
@@ -66,6 +68,18 @@ export const isVolume = (e: Entity) => e.kind === "mesh" && !!e.role;
 export interface Plate {
   id: string;
   name: string;
+  /** A calibration plate (v2.3): how its test was made, to rebuild steps and read the result. */
+  calibration?: PlateCalibration;
+}
+
+export interface PlateCalibration {
+  kind: CalibrationKind;
+  params: CalibrationParams;
+  printer: CalibrationPrinter;
+  /** The flow ratio when the test was made (a flow result scales it). */
+  baseFlow: number;
+  /** The test model (the plate is a calibration plate while it is on it). */
+  objectId: string;
 }
 
 export type Entity = ToolpathEntity | MeshEntity;

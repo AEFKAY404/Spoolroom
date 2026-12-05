@@ -6,7 +6,7 @@ import type { Bounds, MeshAnalysis, MeshAsset, Vec3 } from "@/lib/mesh/types";
 import { type PlateIssue, validatePlate } from "@/lib/mesh/validate";
 import { printableArea, type PrinterProfile } from "@/lib/printers/profile";
 import {
-  type Command, History, type MeshEntity, type Plate, type WorkspaceState, addEntities, addPlate, compound, emptyWorkspace, moveToPlate, patchEntity, plateOf, removeEntities,
+  type Command, History, type MeshEntity, type Plate, type PlateCalibration, type WorkspaceState, addEntities, addPlate, compound, emptyWorkspace, moveToPlate, patchEntity, plateOf, removeEntities,
   removePlate, renamePlate, replaceGeometry, select, selectAll, setTransforms, type VolumeRole,
 } from "../scene/workspace";
 import { Euler, Quaternion, Vector3 } from "three";
@@ -708,6 +708,24 @@ export class PrepareStore {
     const { analysis, hull } = analyzeMesh(positions, src.analysis.invalidTriangles);
     const asset = this.derivedAsset(src, positions, hull, analysis, src.name, edit);
     this.run(replaceGeometry(this.state, new Map([[entityId, { assetId: asset.id, transform: dropToPlate(hull, e.transform), sizeMm: analysis.size }]]), label));
+  };
+
+  /**
+   * Adds a calibration test (v2.3) on a new plate of its own: the generated model in the middle,
+   * the plate named after the test. One undo step removes both.
+   */
+  addCalibrationPlate = (name: string, positions: Float32Array, cal: Omit<PlateCalibration, "objectId">) => {
+    const { analysis, hull } = analyzeMesh(positions);
+    const asset: MeshAsset = { id: uid("asset"), name, format: "generated", fileName: `${name} (generated)`, sha256: `calibration:${cal.kind}:${JSON.stringify(cal.params)}`, unit: "mm", positions, preview: null, hull, sourceOffset: [0, 0, 0], analysis, warnings: [] };
+    this.assets.set(asset.id, asset);
+    this.events.added(asset);
+    const objectId = uid("obj");
+    const plate: Plate = { id: uid("plate"), name: this.uniquePlateName(name), calibration: { ...cal, objectId } };
+    const r = this.plateRect();
+    const t0 = dropToPlate(hull, { position: [0, 0, 0], rotationDeg: [0, 0, 0], scale: [1, 1, 1] });
+    const obj: MeshEntity = { id: objectId, kind: "mesh", name, format: "generated", assetId: asset.id, visible: true, locked: false, transform: { ...t0, position: [(r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, t0.position[2]] }, sizeMm: analysis.size, plateId: plate.id };
+    this.run(compound(`Add ${name}`, [addPlate(plate), addEntities([obj], name)]));
+    return plate.id;
   };
 
   /** Adds a primitive shape (generated locally) to the active plate. */

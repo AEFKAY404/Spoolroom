@@ -8,6 +8,7 @@
  * experimental until the physical validation protocol has been completed.
  */
 import { printableArea } from "@/lib/printers/profile";
+import type { SliceCalibration } from "@/lib/calibration/calibration";
 import type { SlicingPrinterProfile } from "./settings/presets";
 import type { PrintSettings } from "./settings/schema";
 
@@ -81,7 +82,9 @@ const NUMERIC_PARAMS: Record<string, string[]> = {
 /** NUL and other C0 controls except tab/CR, and U+FFFD (bytes that weren't valid text). */
 const CORRUPT = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFD]/;
 
-export function validateGeneratedGcode(text: string, printer: SlicingPrinterProfile, settings: PrintSettings): GcodeValidation {
+export function validateGeneratedGcode(text: string, printer: SlicingPrinterProfile, settings: PrintSettings, calibration?: SliceCalibration): GcodeValidation {
+  // Calibration steps found at their layer (the first layer above each step's height).
+  const stepHit = calibration ? calibration.steps.map(() => 0) : [];
   const cat = printer.catalog ?? null;
   const known = cat ? new Set([...KNOWN, ...ENGINE_KNOWN[cat.firmware], ...cat.templateCommands.filter((c) => !FORBIDDEN[c])]) : KNOWN;
   const commands: Record<string, number> = {};
@@ -151,6 +154,12 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
     if (!line) continue;
     const parts = line.split(/\s+/);
     const cmd = parts[0].toUpperCase();
+    if (calibration && (cmd === "M104" || cmd === "M221" || cmd === "M220")) {
+      const sv = Number(parts.find((t) => /^S/i.test(t))?.slice(1));
+      calibration.steps.forEach((st, k) => {
+        if (st.command === cmd && Math.abs(st.value - sv) < 1e-6 && lastLayerZ > st.z && lastLayerZ <= st.z + settings.layerHeight + 1e-4) stepHit[k]++;
+      });
+    }
     commands[cmd] = (commands[cmd] ?? 0) + 1;
     if (FORBIDDEN[cmd] && !(cat && cmd === "M302" && m302Ok(line))) forbidden.set(cmd, (forbidden.get(cmd) ?? 0) + 1);
     else if (/^T\d+$/.test(cmd)) {
@@ -304,6 +313,12 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
     add("excluded-area", "Nothing printed in excluded areas", excludedHits === 0 ? "pass" : "fail", excludedHits === 0 ? "No printed line enters the bed's excluded regions." : `${excludedHits} printed point(s) fall inside an excluded region of the bed (first at ${firstExcluded}). Move the model.`);
   add("layers", "Layers go upwards", layers > 0 && nonMonotonic === 0 ? "pass" : "fail", layers > 0 ? (nonMonotonic ? `${nonMonotonic} layer(s) lower than the one before.` : `${layers} layers, each above the last.`) : "No layer markers found.");
   add("layer-gaps", "No layers printed in mid-air", gaps === 0 ? "pass" : "warn", gaps === 0 ? "Each printed layer starts within 1 mm of the one below." : `${gaps} layer(s) start more than 1 mm above the previous printed layer (first at Z ${f1(firstGapZ!)} mm): nothing is printed below it, so it would start in mid-air. Usually the model has holes or overlapping parts the engine can't slice there (check its health in Prepare), or an overhang needs supports.`);
+  if (calibration) {
+    const missing = calibration.steps.filter((_, k) => stepHit[k] !== 1);
+    add("calibration", "Calibration changes at their heights", missing.length ? "warn" : "pass", missing.length
+      ? `${missing.length} of ${calibration.steps.length} change(s) aren't where expected (first: ${missing[0].command} S${missing[0].value} above ${missing[0].z} mm). The test wouldn't show what it should: re-create it.`
+      : `${calibration.steps.length} change(s), each once at its height: ${calibration.steps.map((st) => `${st.command} S${st.value} @ ${st.z} mm`).join(", ")}.`);
+  }
   add("tool-changes", "Single extruder", toolChanges.length === 0 && m600 === 0 ? "pass" : toolChanges.length ? "fail" : "warn",
     toolChanges.length ? `Tool changes to ${[...new Set(toolChanges)].join(", ")} on a single-extruder printer.` : m600 ? `${m600} filament-change pause(s) (M600).` : "No tool changes.");
   add("forbidden", "No firmware-changing commands", forbidden.size === 0 ? "pass" : "fail",

@@ -44,7 +44,7 @@ interface MeasurePoint {
  * active tool, the transform gizmo, measuring, keyboard shortcuts and export, and returns the
  * pieces the Studio shell places in its toolbar, viewport, inspector and mobile sheet.
  */
-export function usePrepare({ engine, active, printer, budget, color, wide, dark, empty, privacyNote, onFiles }: {
+export function usePrepare({ engine, active, printer, budget, color, wide, dark, empty, privacyNote, onFiles, onCalibrate }: {
   engine: StudioEngine | null;
   active: boolean;
   printer: PrinterProfile;
@@ -57,6 +57,8 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
   privacyNote?: string;
   /** Studio's importer (models and G-code); without it the picker takes models only. */
   onFiles?: (files: File[]) => void;
+  /** Opens the calibration dialog (v2.3), when slicing is available. */
+  onCalibrate?: () => void;
 }) {
   const [store, setStore] = useState<PrepareStore | null>(null);
   // One store per engine: geometry assets mirror into that engine's GPU buffers.
@@ -397,6 +399,7 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
               </button>
               <p className="mt-3 hidden text-[12.5px] text-muted sm:block">{empty.drop ?? "or drop STL, OBJ or 3MF files anywhere"}</p>
               {empty.formats && <p className="num mt-1 text-[11.5px] text-muted" data-testid="studio-formats">{empty.formats}</p>}
+              {onCalibrate && <button type="button" onClick={onCalibrate} className="mt-4 text-[12.5px] text-muted underline underline-offset-4 hover:text-ink" data-testid="empty-calibrate">Or print a calibration test for your material</button>}
               {privacyNote && <p className="mt-6 inline-flex items-center gap-1.5 text-[12px] text-muted" data-testid="privacy-note"><Lock size={12} aria-hidden /> {privacyNote}</p>}
             </div>
           ) : (
@@ -460,7 +463,7 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
       snapRot={snapRot} setSnapRot={setSnapRot} snapMove={snapMove} setSnapMove={setSnapMove}
       copies={copies} setCopies={setCopies} spacing={spacing} setSpacing={setSpacing} exportStl={exportStl} tool={tool} setTool={setTool}
       readiness={insights.readiness} meshDetails={insights.details}
-      edit={edit} allowRotation={allowRotation} setAllowRotation={setAllowRotation}
+      edit={edit} allowRotation={allowRotation} setAllowRotation={setAllowRotation} onCalibrate={onCalibrate}
     />
   ) : null;
 
@@ -509,6 +512,7 @@ function PrepareInspector(p: {
   tool: PrepareTool; setTool: (t: PrepareTool) => void;
   readiness: ReactNode; meshDetails: ReactNode;
   edit: ReturnType<typeof useEditTools>; allowRotation: boolean; setAllowRotation: (v: boolean) => void;
+  onCalibrate?: () => void;
 }) {
   const { store, snap } = p;
   const sel = snap.selected;
@@ -587,9 +591,10 @@ function PrepareInspector(p: {
         <div className="mt-2 flex items-center gap-1.5 text-[12px]">
           <Shapes size={13} className="text-muted" aria-hidden />
           <select className="h-7 rounded-md border border-line bg-surface px-1.5 text-[12px]" value="" aria-label="Add a shape" data-testid="add-shape"
-            onChange={(e) => { const k = e.target.value as (typeof SHAPES)[number]["id"]; if (k) store.addShape(k); }}>
+            onChange={(e) => { const k = e.target.value; if (k === "calibration") p.onCalibrate?.(); else if (k) store.addShape(k as (typeof SHAPES)[number]["id"]); }}>
             <option value="">Add a shape…</option>
             {SHAPES.map((x) => <option key={x.id} value={x.id}>{x.label} (20 mm)</option>)}
+            {p.onCalibrate && <option value="calibration">Calibration test…</option>}
           </select>
         </div>
         {snap.meshes.length > 0 && sel.length === 0 && <p className="mt-2 text-[12px] text-muted" title="Shortcuts: V M R S F D A U, Del, ⌘A, ⌘D, ⌘Z, ⇧⌘Z">Click a model to select it; Shift-click to add more.</p>}

@@ -6,7 +6,7 @@
  * plate switcher. Geometry is computed on copies off the main thread; the store applies the
  * results as single undo steps.
  */
-import { ChevronDown, ChevronLeft, ChevronRight, Copy, Layers, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Copy, FlaskConical, Layers, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Euler, Quaternion, Vector3 } from "three";
 import { cn } from "@/components/ui/cn";
@@ -230,6 +230,8 @@ export interface PlateSlicing {
   canDownloadAll: boolean;
   requestDownloadAll: () => void;
   count: number;
+  /** Opens the calibration dialog (v2.3), when slicing is available. */
+  openCalibration?: () => void;
 }
 
 /** Compact plate switcher (top right of the viewport in Prepare). */
@@ -286,6 +288,7 @@ export function PlateBar({ store, snap, slicing }: { store: PrepareStore; snap: 
           </ul>
           <div className="mt-1 border-t border-line pt-1">
             <button type="button" className={item} onClick={() => { store.addPlate(); setOpen(false); }} data-testid="plate-add"><Plus size={13} /> Add plate</button>
+            {slicing?.openCalibration && <button type="button" className={item} onClick={() => { slicing.openCalibration!(); setOpen(false); }} data-testid="plate-calibration"><FlaskConical size={13} /> Add calibration test…</button>}
             {slicing && slicing.count > 1 && <>
               <button type="button" className={item} disabled={!slicing.canSliceAll} onClick={() => { slicing.sliceAll(); setOpen(false); }} data-testid="plate-slice-all">Slice all plates ({slicing.count})</button>
               <button type="button" className={item} disabled={!slicing.canDownloadAll} onClick={() => { slicing.requestDownloadAll(); setOpen(false); }} title={slicing.canDownloadAll ? "One .zip with each plate's G-code, unchanged" : "Slice every plate first (and fix any blocked plate)"} data-testid="plate-download-all">Download all plates (.zip)</button>
