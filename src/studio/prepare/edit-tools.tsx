@@ -42,7 +42,7 @@ const normalOf = (q: [number, number, number, number]): Vec3 => new Vector3(0, 0
 export function useEditTools({ store, snap, engine, active }: { store: PrepareStore | null; snap: PrepareSnapshot; engine: StudioEngine | null; active: boolean }) {
   const client = useMemo(() => (store ? new GeometryClient() : null), [store]);
   useEffect(() => () => client?.dispose(), [client]);
-  const one = snap.selected.length === 1 ? snap.selected[0] : null;
+  const one = snap.selected.length === 1 && !snap.selected[0].role ? snap.selected[0] : null;
   const [cut, setCut] = useState<CutState | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const job = useRef<{ cancel: () => void } | null>(null);

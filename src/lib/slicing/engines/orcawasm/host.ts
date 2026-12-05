@@ -64,7 +64,7 @@ export function orcaCapabilities(environment: "browser-worker" | "node"): Slicer
       // -sINITIAL_MEMORY=268435456 in OrcaWasm's wasm/CMakeLists.txt (grows up to 4 GiB).
       initialMemoryBytes: 268_435_456,
     },
-    input: { multiObject: "supported", objectTransforms: "supported", modifierVolumes: "unsupported" },
+    input: { multiObject: "supported", objectTransforms: "supported", modifierVolumes: "supported" },
     settings: ORCA_SETTINGS_SUPPORT,
     output: { flavors: ["marlin", "klipper"], featureComments: true, layerComments: true, header: "full" },
     cancellation: "supported",

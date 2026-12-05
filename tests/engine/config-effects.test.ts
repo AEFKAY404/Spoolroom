@@ -39,6 +39,8 @@ describe.skipIf(!ENGINE_PRESENT)("OrcaWasm: every mapped setting is applied", ()
       outerWallSpeed: 30, innerWallSpeed: 45, infillSpeed: 55, topSurfaceSpeed: 28, firstLayerSpeed: 18, travelSpeed: 120, supportSpeed: 35, acceleration: 800,
       supportEnabled: true, supportType: "tree", supportBuildPlateOnly: true, supportThreshold: 35, supportPattern: "honeycomb", supportSpacing: 2.5, supportInterfaceLayers: 2, supportZDistance: 0.2, supportXYDistance: 0.5,
       adhesion: "brim", brimWidth: 6, fanMin: 30, fanMax: 90, noCoolingFirstLayers: 2, overhangFan: 70, retractionLength: 0.8, retractionSpeed: 35, zHop: 0.3, avoidCrossingWalls: true,
+      supportPlacement: "enforcers", treeSupportStyle: "organic", supportInterfacePattern: "concentric", supportInterfaceSpacing: 0.3, supportBottomInterfaceLayers: 2,
+      supportBottomZDistance: 0.25, supportExpansion: 1, treeBranchAngle: 30, treeBranchDistance: 3, treeBranchDiameter: 4, treeDiameterGrowth: 3, treeBrimWidth: 4,
     }],
   ])("%s", async (_name, over) => {
     const settings = { ...defaultSettings(), ...over };

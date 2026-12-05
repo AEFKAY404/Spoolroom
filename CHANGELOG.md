@@ -2,6 +2,23 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.1.0 — Advanced supports
+
+- **Support enforcer and blocker volumes:** add a box or cylinder to an object from the
+  inspector; move, turn and scale it like any object. Volumes are drawn translucent (green
+  enforcer, red blocker), follow their object, are listed under it, and are never printed or
+  exported. They reach the engine as modifier volumes in the object's own frame.
+- **Where supports go:** "Wherever needed" or "Only in enforcer volumes".
+- **More support controls** (Custom settings, shown only for the chosen support type): normal
+  support shape (grid, snug) and expansion; tree style (organic, slim, strong, hybrid), branch
+  angle, spacing, diameter, diameter growth and tree brim; interface pattern and spacing, bottom
+  interface layers and bottom Z distance. Recommended mode is unchanged.
+- **Preview:** "Supports only" isolates supports; the material breakdown splits support and
+  support interface (from the toolpath).
+- Verified on the engine: an enforcer over one arm of a test model produces supports only there
+  (about half), a blocker removes them there, a volume never changes the printed object, and
+  each new setting is echoed by the engine and changes the support toolpaths. Engine unchanged.
+
 ## 2.0.0 — Model editing and multiple plates
 
 - **Cut** (tool palette, C): place and turn a cutting plane in the viewport (or pick a direction

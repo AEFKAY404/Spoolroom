@@ -366,10 +366,10 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
   const plateErrors = plateSnap.issues.filter((i) => i.severity === "error" && i.code !== "hidden");
   const plateWarnings = plateSnap.issues.filter((i) => i.severity !== "error" && i.code !== "hidden");
   const isolated = mounted && window.crossOriginIsolated === true;
-  const request = useMemo(() => (store && match.profile ? buildSliceRequest(plateSnap.meshes, store.assets, settings, match.profile) : null), [store, plateSnap.meshes, settings, match.profile]);
+  const request = useMemo(() => (store && match.profile ? buildSliceRequest(plateSnap.meshes, store.assets, settings, match.profile, plateSnap.volumes) : null), [store, plateSnap.meshes, plateSnap.volumes, settings, match.profile]);
   const requestIssues = useMemo(() => (request ? validateSliceRequest(request.request, CAPS, { crossOriginIsolated: isolated }) : []), [request, isolated]);
   // The slicing printer's id names printer, process and material: changing any invalidates the G-code.
-  const signature = useMemo(() => (store ? plateSignature(plateSnap.meshes, store.assets, settings, `${match.profile?.id ?? printer.id ?? printer.name}#${touched.join(",")}`) : ""), [store, plateSnap.meshes, settings, printer, match.profile, touched]);
+  const signature = useMemo(() => (store ? plateSignature(plateSnap.meshes, store.assets, settings, `${match.profile?.id ?? printer.id ?? printer.name}#${touched.join(",")}`, plateSnap.volumes) : ""), [store, plateSnap.meshes, plateSnap.volumes, settings, printer, match.profile, touched]);
 
   const blockers: string[] = [];
   if (!support.ok) blockers.push(support.message);
@@ -383,6 +383,9 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
   // Households slice for a real spool (its diameter and density). Guests have none: the
   // material preset's 1.75 mm and density are used, and the settings say so.
   if (!spool && onRegister) blockers.push("Choose a spool: its filament diameter and density are needed.");
+  // Support volumes need supports on (the engine ignores enforcers otherwise).
+  const enforcers = plateSnap.volumes.filter((v) => v.visible && v.role === "support-enforcer").length;
+  const volumeNote = enforcers && !settings.supportEnabled ? `${enforcers} support enforcer${enforcers === 1 ? "" : "s"} on this plate, but supports are off: turn supports on for them to have an effect.` : null;
   const busy = engine.status === "loading" || engine.status === "slicing";
   // Without the engine in this build, nothing else matters: one short, honest message.
   if (!ENGINE_AVAILABLE) blockers.splice(0, blockers.length, COMING_SOON);
@@ -479,8 +482,10 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
   // ---- every plate (v2.0) ----------------------------------------------------------------
   const platesWithObjects = plateSnap.state.plates.filter((p) => plateSnap.allMeshes.some((m) => m.visible && (m.plateId ?? plateSnap.state.plates[0].id) === p.id));
   const plateSig = (plateId: string) => {
-    const meshes = plateSnap.allMeshes.filter((m) => (m.plateId ?? plateSnap.state.plates[0].id) === plateId);
-    return { meshes, sig: store ? plateSignature(meshes, store.assets, settings, `${match.profile?.id ?? printer.id ?? printer.name}#${touched.join(",")}`) : "" };
+    const on = (m: { plateId?: string }) => (m.plateId ?? plateSnap.state.plates[0].id) === plateId;
+    const meshes = plateSnap.allMeshes.filter(on);
+    const volumes = plateSnap.allVolumes.filter(on);
+    return { meshes, volumes, sig: store ? plateSignature(meshes, store.assets, settings, `${match.profile?.id ?? printer.id ?? printer.name}#${touched.join(",")}`, volumes) : "" };
   };
   /** Plates whose slice is current (sliced, unchanged since). */
   const currentPlates = platesWithObjects.filter((p) => results.get(p.id)?.signature === plateSig(p.id).sig);
@@ -493,11 +498,11 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
     try {
       for (let i = 0; i < todo.length; i++) {
         const p = todo[i];
-        const { meshes, sig } = plateSig(p.id);
+        const { meshes, volumes, sig } = plateSig(p.id);
         // Each plate is checked as Prepare checks it: nothing outside the printable area.
         const issues = validatePlate(meshes.filter((m) => m.visible).map((m) => ({ id: m.id, name: m.name, bounds: store.boundsOf(m), visible: m.visible })), printer);
         if (issues.some((x) => x.severity === "error")) throw new Error(`${p.name} has a problem to fix first: ${issues.find((x) => x.severity === "error")!.message}`);
-        const req = buildSliceRequest(meshes, store.assets, settings, match.profile);
+        const req = buildSliceRequest(meshes, store.assets, settings, match.profile, volumes);
         // The same pre-slice checks as a single plate (skirt/brim room, engine limits).
         const bad = validateSliceRequest(req.request, CAPS, { crossOriginIsolated: isolated }).find((x) => x.severity === "error" && x.code !== "cross_origin_isolation");
         if (bad) throw new Error(`${p.name}: ${bad.message}`);
@@ -879,7 +884,7 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
               {blockers.map((b) => <li key={b} className="flex gap-1.5 text-[12px] text-ink-2"><CircleSlash size={13} className="mt-0.5 shrink-0 text-muted" aria-hidden />{b}</li>)}
             </ul>
           ) : <p className="mb-2 flex items-center gap-1.5 text-[12px] text-ok"><CheckCircle2 size={13} aria-hidden /> Ready to slice{settingIssues.some((i) => i.severity === "warning") ? " — see the notes in Print settings" : ""}.</p>}
-          {[...plateWarnings.map((w) => w.message), ...requestIssues.filter((i) => i.severity === "warning" && !settingIssues.some((x) => x.message === i.message)).map((i) => i.message)].slice(0, 6).map((w) => <p key={w} className="mb-1 flex gap-1.5 text-[12px] text-warn"><AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden />{w}</p>)}
+          {[...(volumeNote ? [volumeNote] : []), ...plateWarnings.map((w) => w.message), ...requestIssues.filter((i) => i.severity === "warning" && !settingIssues.some((x) => x.message === i.message)).map((i) => i.message)].slice(0, 6).map((w) => <p key={w} className="mb-1 flex gap-1.5 text-[12px] text-warn"><AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden />{w}</p>)}
           {(request?.hidden ?? []).length > 0 && <p className="mb-1 text-[12px] text-muted">Hidden objects aren&apos;t sliced: {request!.hidden.join(", ")}.</p>}
           {ENGINE_AVAILABLE && support.ok && installed !== false && engine.status === "idle" && (
             <button type="button" onClick={() => getClient().prepare().catch(() => {})} className="mb-2 text-[12px] text-muted underline underline-offset-4" title={`Downloads about ${Math.round(ORCAWASM.artifacts.wasm.bytes / 1048576)} MB once`}>Prepare the slicing engine now</button>

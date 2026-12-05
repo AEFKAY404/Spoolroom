@@ -77,6 +77,13 @@ export interface SliceObject {
   sourceSha256: string;
   /** Local → plate (printer mm, origin per profile), column-major as Three.js stores it. */
   matrix: number[];
+  /**
+   * v2.1: a support enforcer or blocker volume of the object `parentId` (an id in the same
+   * request) instead of printed geometry. The engine gets it as a modifier volume; it is never
+   * printed.
+   */
+  role?: "support-enforcer" | "support-blocker";
+  parentId?: string;
 }
 
 export interface SliceRequest {
@@ -159,7 +166,16 @@ export function validateSliceRequest(req: SliceRequest, caps: SlicerCapabilities
   const st = req.settings;
   const margin = adhesionMargin(st);
   const adhesionName = st.adhesion === "skirt" ? `skirt (${st.skirtDistance} mm away, ${st.skirtLoops} loop${st.skirtLoops === 1 ? "" : "s"})` : st.adhesion === "brim" ? `${st.brimWidth} mm brim` : "raft";
+  const printed = new Set(req.objects.filter((o) => !o.role).map((o) => o.id));
+  if (req.objects.length && !printed.size) err("no_objects", "There is nothing on the plate to slice.");
   for (const o of req.objects) {
+    if (o.role) {
+      // Support volumes: valid geometry attached to a printed object on the same plate; no placement checks.
+      if (caps.input.modifierVolumes !== "supported") err("volumes_unsupported", `${caps.engine.name} doesn't take support enforcer or blocker volumes.`, o.id);
+      else if (!o.parentId || !printed.has(o.parentId)) err("volume_orphan", `${o.name} isn't attached to an object on this plate.`, o.id);
+      else if (o.positions.length !== o.triangleCount * 9 || o.triangleCount === 0 || o.matrix.length !== 16 || !o.matrix.every(Number.isFinite)) err("not_finite", `${o.name}: invalid volume.`, o.id);
+      continue;
+    }
     if (o.positions.length !== o.triangleCount * 9 || o.triangleCount === 0) {
       err("mesh_mismatch", `${o.name}: the geometry doesn't match the imported model (a reduced display copy can't be sliced).`, o.id);
       continue;

@@ -70,7 +70,7 @@ export function usePrepareInsights({ store, snap, printer, active, appearance, s
   const thresholdDeg = threshold ?? (hints.supportThreshold && hints.supportThreshold > 0 ? hints.supportThreshold : 45);
   const setThreshold = (v: number) => setThresholdState(Math.max(10, Math.min(80, Math.round(v))));
 
-  const one = snap.selected.length === 1 ? snap.selected[0] : null;
+  const one = snap.selected.length === 1 && !snap.selected[0].role ? snap.selected[0] : null;
   const asset = one && store ? store.assets.get(one.assetId) ?? null : null;
 
   // ---- mesh health (per asset, cached) -----------------------------------------------------

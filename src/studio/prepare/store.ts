@@ -7,9 +7,9 @@ import { type PlateIssue, validatePlate } from "@/lib/mesh/validate";
 import { printableArea, type PrinterProfile } from "@/lib/printers/profile";
 import {
   type Command, History, type MeshEntity, type Plate, type WorkspaceState, addEntities, addPlate, compound, emptyWorkspace, moveToPlate, patchEntity, plateOf, removeEntities,
-  removePlate, renamePlate, replaceGeometry, select, selectAll, setTransforms,
+  removePlate, renamePlate, replaceGeometry, select, selectAll, setTransforms, type VolumeRole,
 } from "../scene/workspace";
-import { Euler, Quaternion } from "three";
+import { Euler, Quaternion, Vector3 } from "three";
 import { analyzeMesh } from "@/lib/mesh/analysis";
 import type { Piece } from "@/lib/mesh/edit";
 import { apply3, linearOf } from "@/lib/mesh/overhang";
@@ -40,6 +40,9 @@ export interface PrepareSnapshot {
   meshes: MeshEntity[];
   /** Objects on every plate. */
   allMeshes: MeshEntity[];
+  /** v2.1: support enforcer/blocker volumes on the active plate, and on every plate (never printed). */
+  volumes: MeshEntity[];
+  allVolumes: MeshEntity[];
   selected: MeshEntity[];
   bounds: Map<string, Bounds>;
   issues: PlateIssue[];
@@ -96,14 +99,17 @@ export class PrepareStore {
   };
   getSnapshot = (): PrepareSnapshot => {
     if (this.snap) return this.snap;
-    const allMeshes = this.state.entities.filter((e): e is MeshEntity => e.kind === "mesh");
+    const everything = this.state.entities.filter((e): e is MeshEntity => e.kind === "mesh");
+    const allMeshes = everything.filter((m) => !m.role);
+    const allVolumes = everything.filter((m) => !!m.role);
     const meshes = allMeshes.filter((m) => plateOf(this.state, m) === this.state.activePlate);
+    const volumes = allVolumes.filter((m) => plateOf(this.state, m) === this.state.activePlate);
     const bounds = new Map<string, Bounds>();
-    for (const m of meshes) bounds.set(m.id, this.boundsOf(m));
+    for (const m of [...meshes, ...volumes]) bounds.set(m.id, this.boundsOf(m));
     const issues = validatePlate(meshes.map((m) => ({ id: m.id, name: m.name, bounds: bounds.get(m.id)!, visible: m.visible })), this.printer);
     this.snap = {
-      version: this.version, state: this.state, meshes, allMeshes,
-      selected: meshes.filter((m) => this.state.selection.includes(m.id)),
+      version: this.version, state: this.state, meshes, allMeshes, volumes, allVolumes,
+      selected: [...meshes, ...volumes].filter((m) => this.state.selection.includes(m.id)),
       bounds, issues, jobs: this.jobs,
       canUndo: this.history.canUndo, canRedo: this.history.canRedo,
       undoLabel: this.history.nextUndo, redoLabel: this.history.nextRedo,
@@ -291,11 +297,35 @@ export class PrepareStore {
   /** Applies new transforms as one undo step. */
   setTransforms(next: Map<string, Transform>, label?: string) {
     if (!next.size) return;
-    this.run(setTransforms(this.state, next, label));
+    this.run(setTransforms(this.state, this.withChildren(next), label));
+  }
+
+  /** Volumes attached to these objects (v2.1). */
+  childrenOf(ids: Iterable<string>): MeshEntity[] {
+    const set = new Set(ids);
+    return this.state.entities.filter((e): e is MeshEntity => e.kind === "mesh" && !!e.parentId && set.has(e.parentId));
+  }
+  /**
+   * Adds each moved object's volumes, carried along rigidly: child' = M(parent') · M(parent)⁻¹ · M(child).
+   */
+  private withChildren(next: Map<string, Transform>): Map<string, Transform> {
+    const out = new Map(next);
+    for (const c of this.childrenOf(next.keys())) {
+      if (out.has(c.id)) continue;
+      const parent = this.entity(c.parentId!);
+      if (!parent) continue;
+      const m = matrixOf(next.get(parent.id)!).multiply(matrixOf(parent.transform).invert()).multiply(matrixOf(c.transform));
+      const pos = new Vector3(), q = new Quaternion(), sc = new Vector3();
+      m.decompose(pos, q, sc);
+      const e = new Euler().setFromQuaternion(q, "XYZ");
+      out.set(c.id, { position: pos.toArray() as Vec3, rotationDeg: [e.x, e.y, e.z].map((v) => Math.round(((v * 180) / Math.PI) * 1e6) / 1e6) as Vec3, scale: sc.toArray().map((v) => Math.abs(v)) as Vec3 });
+    }
+    return out;
   }
 
   /** Live edits during a drag: updates the state without history; `endGesture` records one step. */
   beginGesture(ids: string[]) {
+    ids = [...ids, ...this.childrenOf(ids).map((c) => c.id).filter((c) => !ids.includes(c))];
     this.gesture = new Map(ids.flatMap((id) => {
       const e = this.entity(id);
       return e ? [[id, e.transform] as const] : [];
@@ -303,6 +333,7 @@ export class PrepareStore {
   }
   updateGesture(next: Map<string, Transform>) {
     if (!this.gesture) return;
+    next = this.withChildren(next);
     this.state = { ...this.state, entities: this.state.entities.map((e) => (e.kind === "mesh" && next.has(e.id) && this.gesture!.has(e.id) ? { ...e, transform: next.get(e.id)! } : e)) };
     this.emit();
   }
@@ -446,11 +477,12 @@ export class PrepareStore {
   };
 
   // ---- objects ----------------------------------------------------------------------------
-  deleteSelected = () => {
-    if (this.state.selection.length) this.run(removeEntities(this.state, this.state.selection));
-  };
+  deleteSelected = () => this.deleteIds(this.state.selection);
+  /** Deleting an object deletes its support volumes too (one undo step). */
   deleteIds = (ids: string[]) => {
-    if (ids.length) this.run(removeEntities(this.state, ids));
+    if (!ids.length) return;
+    const all = [...new Set([...ids, ...this.childrenOf(ids).map((c) => c.id)])];
+    this.run(removeEntities(this.state, all));
   };
   rename = (id: string, name: string) => {
     const n = name.trim().slice(0, 80);
@@ -483,6 +515,8 @@ export class PrepareStore {
           transform: { ...e.transform, position: [e.transform.position[0] + (x - cx), e.transform.position[1] + (y - cy), e.transform.position[2]] },
         };
         out.push(copy);
+        // Its support volumes come along, offset the same way.
+        for (const c of this.childrenOf([e.id])) out.push({ ...c, id: uid("vol"), parentId: copy.id, transform: { ...c.transform, position: [c.transform.position[0] + (x - cx), c.transform.position[1] + (y - cy), c.transform.position[2]] } });
       }
     }
     this.notice = unplaced.length ? { tone: "warn", text: `No free space for ${unplaced.length} cop${unplaced.length === 1 ? "y" : "ies"}; they were offset and overlap. Arrange or remove them.` } : null;
@@ -520,7 +554,7 @@ export class PrepareStore {
       if (pl) next.set(m.id, placedTransform(m, pl));
     }
     const cmds: Command[] = [];
-    if (next.size) cmds.push(setTransforms(this.state, next, "Arrange"));
+    if (next.size) cmds.push(setTransforms(this.state, this.withChildren(next), "Arrange"));
     let leftover = vis.filter((m) => res.unplaced.includes(m.id));
     let newPlates = 0;
     if (opts.overflow && leftover.length) {
@@ -533,7 +567,8 @@ export class PrepareStore {
         const add = addPlate(plate);
         state = add.apply(state);
         const moved = leftover.filter((m) => r.placed.has(m.id));
-        const mv = moveToPlate(state, moved.map((m) => m.id), plate.id, new Map(moved.map((m) => [m.id, placedTransform(m, r.placed.get(m.id)!)])));
+        const mt = this.withChildren(new Map(moved.map((m) => [m.id, placedTransform(m, r.placed.get(m.id)!)])));
+        const mv = moveToPlate(state, [...mt.keys()], plate.id, mt);
         state = mv.apply(state);
         cmds.push(add, mv);
         newPlates++;
@@ -606,7 +641,8 @@ export class PrepareStore {
       ts.set(id, { ...e.transform, position: [e.transform.position[0] + spot[0] - cx, e.transform.position[1] + spot[1] - cy, e.transform.position[2]] });
       occupied.push({ x0: spot[0] - w / 2, y0: spot[1] - d / 2, x1: spot[0] + w / 2, y1: spot[1] + d / 2 });
     }
-    this.run(moveToPlate(this.state, ids, plateId, ts));
+    const kids = this.childrenOf(ids).map((c) => c.id);
+    this.run(moveToPlate(this.state, [...ids, ...kids], plateId, this.withChildren(ts)));
   };
 
   // ---- v2.0: geometry edits ------------------------------------------------------------------
@@ -659,7 +695,8 @@ export class PrepareStore {
       occupied.push({ x0: b.min[0], y0: b.min[1], x1: b.max[0], y1: b.max[1] });
       out.push({ ...e, id: uid("obj"), name: this.uniqueName(name, out), assetId: asset.id, transform: t, sizeMm: piece.analysis.size });
     });
-    this.run(compound(label, [removeEntities(this.state, [entityId]), addEntities(out, label)]));
+    // The object's support volumes belonged to the old geometry: they go (Undo brings them back).
+    this.run(compound(label, [removeEntities(this.state, [entityId, ...this.childrenOf([entityId]).map((c) => c.id)]), addEntities(out, label)]));
     return out.map((x) => x.id);
   };
 
@@ -694,6 +731,42 @@ export class PrepareStore {
     const spot = findFreeSpot({ w: size[0], d: size[1] }, plate, occupied, 5) ?? [(plate.x0 + plate.x1) / 2, (plate.y0 + plate.y1) / 2];
     this.run(addEntities([{ id: uid("obj"), kind: "mesh", name: this.uniqueName(asset.name), format: asset.format, assetId: asset.id, visible: true, locked: false, transform: { ...t0, position: [spot[0], spot[1], t0.position[2]] }, sizeMm: size, plateId: this.state.activePlate }], `Add ${asset.name}`));
   }
+
+  /**
+   * Adds a support enforcer or blocker (v2.1) to an object: a box or cylinder centred on it, half
+   * its size, on its plate. It follows the object, is never printed or exported, and only
+   * changes where the slicer generates supports.
+   */
+  addSupportVolume = (parentId: string, role: VolumeRole, kind: "cube" | "cylinder") => {
+    const parent = this.entity(parentId);
+    if (!parent || parent.role) return null;
+    const b = this.boundsOf(parent);
+    const size: Vec3 = [b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]];
+    const positions = shape(kind, 20);
+    const { analysis, hull } = analyzeMesh(positions);
+    const label = role === "support-enforcer" ? "Support enforcer" : "Support blocker";
+    const asset: MeshAsset = { id: uid("asset"), name: label, format: "generated", fileName: `${label} (${kind})`, sha256: `volume:${kind}`, unit: "mm", positions, preview: null, hull, sourceOffset: [0, 0, 0], analysis, warnings: [] };
+    this.assets.set(asset.id, asset);
+    this.events.added(asset);
+    const s = size.map((v) => Math.max(2, v / 2) / 20) as Vec3;
+    const vol: MeshEntity = {
+      id: uid("vol"), kind: "mesh", name: `${label} · ${parent.name}`, format: "generated", assetId: asset.id, visible: true, locked: false,
+      transform: { position: [(b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2, (b.min[2] + b.max[2]) / 2], rotationDeg: [0, 0, 0], scale: s },
+      sizeMm: [20, 20, 20], plateId: plateOf(this.state, parent), role, parentId,
+    };
+    this.run(addEntities([vol], `Add ${label.toLowerCase()}`));
+    return vol.id;
+  };
+  /** Switches a volume between enforcer and blocker. */
+  setVolumeRole = (id: string, role: VolumeRole) => {
+    const e = this.entity(id);
+    if (!e?.role || e.role === role) return;
+    const label = role === "support-enforcer" ? "Support enforcer" : "Support blocker";
+    const parent = e.parentId ? this.entity(e.parentId) : null;
+    const prev = { role: e.role, name: e.name };
+    const put = (v: { role: VolumeRole; name: string }) => (st: WorkspaceState): WorkspaceState => ({ ...st, entities: st.entities.map((x) => (x.id === id ? { ...x, ...v } as MeshEntity : x)) });
+    this.run({ label: `Make ${label.toLowerCase()}`, apply: put({ role, name: `${label} · ${parent?.name ?? ""}` }), revert: put(prev) });
+  };
 
   setLocked = (id: string, locked: boolean) => this.run(patchEntity(this.state, id, { locked }, locked ? "Lock" : "Unlock"));
 

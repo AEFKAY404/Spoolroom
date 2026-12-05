@@ -134,7 +134,7 @@ export function deriveSettings(machine: Config, rawProcess: Config, filament: Co
   else if (pattern === "zigzag") foreign.infillPattern = "The profile uses the “zig-zag” infill pattern. It stays in effect unless you change the pattern.";
   if (seam && !SEAM[seam]) foreign.seamPosition = `The profile's seam position is “${seam}”. It stays in effect unless you change it.`;
   if (sPattern && !SUPPORT_PATTERN[sPattern]) foreign.supportPattern = `The profile's support pattern is “${sPattern}”. It stays in effect unless you change it.`;
-  if (sType && sType !== "normal(auto)" && sType !== "tree(auto)") foreign.supportType = `The profile's support style is “${sType}”. It stays in effect unless you change it.`;
+  if (sType && !/^(normal|tree)\((auto|manual)\)$/.test(sType)) foreign.supportType = `The profile's support style is “${sType}”. It stays in effect unless you change it.`;
 
   const settings: PrintSettings = {
     version: SETTINGS_VERSION,
@@ -181,6 +181,19 @@ export function deriveSettings(machine: Config, rawProcess: Config, filament: Co
     supportInterfaceLayers: n(process.support_interface_top_layers, 2),
     supportZDistance: n(process.support_top_z_distance, 0.2),
     supportXYDistance: n(process.support_object_xy_distance, 0.35),
+    supportPlacement: sType.includes("manual") ? "enforcers" : "everywhere",
+    normalSupportStyle: (["default", "grid", "snug"] as const).find((x) => x === cfgStr(process.support_style)) ?? "default",
+    treeSupportStyle: (["default", "organic", "tree_slim", "tree_strong", "tree_hybrid"] as const).find((x) => x === cfgStr(process.support_style)) ?? "default",
+    supportInterfacePattern: (["auto", "rectilinear", "concentric", "rectilinear_interlaced", "grid"] as const).find((x) => x === cfgStr(process.support_interface_pattern)) ?? "auto",
+    supportInterfaceSpacing: n(process.support_interface_spacing, 0.5),
+    supportBottomInterfaceLayers: n(process.support_interface_bottom_layers, -1),
+    supportBottomZDistance: n(process.support_bottom_z_distance, 0.2),
+    supportExpansion: n(process.support_expansion, 0),
+    treeBranchAngle: n(process.tree_support_branch_angle, 40),
+    treeBranchDistance: n(process.tree_support_branch_distance, 5),
+    treeBranchDiameter: n(process.tree_support_branch_diameter, 5),
+    treeDiameterGrowth: n(process.tree_support_branch_diameter_angle, 5),
+    treeBrimWidth: cfgStr(process.tree_support_auto_brim) === "0" ? n(process.tree_support_brim_width, 3) : 0,
     adhesion,
     skirtLoops: Math.max(1, skirt || 1),
     skirtDistance: n(process.skirt_distance, 2),

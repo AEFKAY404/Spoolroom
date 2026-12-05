@@ -28,7 +28,11 @@ export interface ModelInstance {
   issue: "error" | "warn" | null;
   /** Exact transformed bounds (printer coordinates) for the bounds box. */
   bounds: { min: Vec3; max: Vec3 };
+  /** v2.1: a support enforcer/blocker volume — drawn translucent in its role's colour, never as a part. */
+  role?: "support-enforcer" | "support-blocker";
 }
+
+export const VOLUME_COLORS = { "support-enforcer": "#22a55e", "support-blocker": "#e5484d" } as const;
 
 export interface ModelHit {
   entityId: string;
@@ -105,9 +109,13 @@ export class ModelRenderer {
     this.geometries.delete(id);
   }
 
-  private material(color: string, selected: boolean): THREE.Material {
-    const key = `${this.appearance}|${color}|${selected}`;
+  private material(color: string, selected: boolean, role?: ModelInstance["role"]): THREE.Material {
+    const key = `${this.appearance}|${color}|${selected}|${role ?? ""}`;
     let m = this.materials.get(key);
+    if (!m && role) {
+      m = new THREE.MeshBasicMaterial({ color: VOLUME_COLORS[role], transparent: true, opacity: selected ? 0.42 : 0.28, depthWrite: false, side: THREE.DoubleSide });
+      this.materials.set(key, m);
+    }
     if (!m) {
       const base = new THREE.Color(color);
       if (this.appearance === "normals") m = new THREE.MeshNormalMaterial({ flatShading: true });
@@ -151,7 +159,7 @@ export class ModelRenderer {
     this.appearance = a;
     for (const m of this.materials.values()) m.dispose();
     this.materials.clear();
-    for (const r of this.meshes.values()) r.mesh.material = this.material(r.instance.color, r.instance.selected);
+    for (const r of this.meshes.values()) r.mesh.material = this.material(r.instance.color, r.instance.selected, r.instance.role);
   }
 
   /**
@@ -209,7 +217,7 @@ export class ModelRenderer {
       seen.add(inst.id);
       let r = this.meshes.get(inst.id);
       if (!r) {
-        const mesh = new THREE.Mesh(g, this.material(inst.color, inst.selected));
+        const mesh = new THREE.Mesh(g, this.material(inst.color, inst.selected, inst.role));
         mesh.matrixAutoUpdate = false;
         mesh.userData.entityId = inst.id;
         mesh.castShadow = false;
@@ -224,7 +232,8 @@ export class ModelRenderer {
       r.mesh.matrix.copy(inst.matrix);
       r.mesh.matrixWorldNeedsUpdate = true;
       r.mesh.visible = inst.visible;
-      r.mesh.material = this.material(inst.color, inst.selected);
+      r.mesh.material = this.material(inst.color, inst.selected, inst.role);
+      r.mesh.renderOrder = inst.role ? 5 : 0;
       r.box.box.set(new THREE.Vector3(...inst.bounds.min), new THREE.Vector3(...inst.bounds.max));
       r.box.visible = inst.visible && (inst.selected || inst.issue !== null);
       (r.box.material as THREE.LineBasicMaterial).color.set(inst.issue === "error" ? "#dc2626" : inst.issue === "warn" ? "#d97706" : "#ff4f12");

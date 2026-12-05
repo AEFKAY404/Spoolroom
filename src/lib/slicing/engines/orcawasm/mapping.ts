@@ -1,3 +1,4 @@
+import { Matrix4 } from "three";
 /**
  * OrcaWasm adapter: engine-neutral settings → native OrcaSlicer settings, and the plate →
  * one-slicer-api 0.7.0 project manifest. Pure functions: used by the slicing worker and by the
@@ -29,6 +30,8 @@ export const ORCA_SETTINGS_SUPPORT: SettingsSupport = {
     "wallLoops", "topLayers", "bottomLayers", "topThickness", "bottomThickness", "infillDensity", "infillPattern", "infillOverlap",
     "outerWallSpeed", "innerWallSpeed", "infillSpeed", "topSurfaceSpeed", "firstLayerSpeed", "travelSpeed", "supportSpeed", "acceleration",
     "supportEnabled", "supportType", "supportBuildPlateOnly", "supportThreshold", "supportPattern", "supportSpacing", "supportInterfaceLayers", "supportZDistance", "supportXYDistance",
+    "supportPlacement", "normalSupportStyle", "treeSupportStyle", "supportInterfacePattern", "supportInterfaceSpacing", "supportBottomInterfaceLayers", "supportBottomZDistance",
+    "supportExpansion", "treeBranchAngle", "treeBranchDistance", "treeBranchDiameter", "treeDiameterGrowth", "treeBrimWidth",
     "adhesion", "skirtLoops", "skirtDistance", "brimWidth", "raftLayers",
     "fanMin", "fanMax", "noCoolingFirstLayers", "overhangFan",
     "retractionLength", "retractionSpeed", "zHop", "avoidCrossingWalls",
@@ -38,10 +41,31 @@ export const ORCA_SETTINGS_SUPPORT: SettingsSupport = {
     seamPosition: ["aligned", "nearest", "back", "random"],
     supportType: ["normal", "tree"],
     supportPattern: ["default", "rectilinear", "rectilinear-grid", "honeycomb", "lightning"],
+    supportPlacement: ["everywhere", "enforcers"],
+    normalSupportStyle: ["default", "grid", "snug"],
+    treeSupportStyle: ["default", "organic", "tree_slim", "tree_strong", "tree_hybrid"],
+    supportInterfacePattern: ["auto", "rectilinear", "concentric", "rectilinear_interlaced", "grid"],
     adhesion: ["none", "skirt", "brim", "raft"],
     materialType: ["PLA", "PLA+", "PETG", "TPU", "ABS", "ASA", "PA", "PC"],
   },
 };
+
+/** OrcaSlicer's support_type: style × where (manual = only inside enforcer volumes). */
+const supportTypeOf = (s: PrintSettings) => `${s.supportType === "tree" ? "tree" : "normal"}(${s.supportPlacement === "enforcers" ? "manual" : "auto"})`;
+const supportV21 = (s: PrintSettings) => ({
+  support_style: s.supportType === "tree" ? s.treeSupportStyle : s.normalSupportStyle,
+  support_interface_pattern: s.supportInterfacePattern,
+  support_interface_spacing: n(s.supportInterfaceSpacing),
+  support_interface_bottom_layers: n(s.supportBottomInterfaceLayers),
+  support_bottom_z_distance: n(s.supportBottomZDistance),
+  support_expansion: n(s.supportExpansion),
+  tree_support_branch_angle: n(s.treeBranchAngle),
+  tree_support_branch_distance: n(s.treeBranchDistance),
+  tree_support_branch_diameter: n(s.treeBranchDiameter),
+  tree_support_branch_diameter_angle: n(s.treeDiameterGrowth),
+  tree_support_auto_brim: b(s.treeBrimWidth <= 0),
+  tree_support_brim_width: n(Math.max(0, s.treeBrimWidth) || 3),
+});
 
 /** The bed surface whose temperature keys carry the bed temperatures (only the active one is used). */
 export const ORCA_BED_TYPE = "Textured PEI Plate";
@@ -107,7 +131,8 @@ function reviewedSettings(s: PrintSettings, printer: SlicingPrinterProfile): Rec
     default_acceleration: n(s.acceleration),
     // Supports
     enable_support: b(s.supportEnabled),
-    support_type: s.supportType === "tree" ? "tree(auto)" : "normal(auto)",
+    support_type: supportTypeOf(s),
+    ...supportV21(s),
     support_on_build_plate_only: b(s.supportBuildPlateOnly),
     support_threshold_angle: n(s.supportThreshold),
     support_base_pattern: s.supportPattern,
@@ -178,7 +203,18 @@ const CATALOG_GROUPS: { fields: SettingId[]; keys: (s: PrintSettings, c: Catalog
   { fields: ["supportSpeed"], keys: (s) => ({ support_speed: n(s.supportSpeed) }) },
   { fields: ["acceleration"], keys: (s) => ({ default_acceleration: n(s.acceleration) }) },
   { fields: ["supportEnabled"], keys: (s) => ({ enable_support: b(s.supportEnabled) }) },
-  { fields: ["supportType"], keys: (s) => ({ support_type: s.supportType === "tree" ? "tree(auto)" : "normal(auto)" }) },
+  { fields: ["supportType", "supportPlacement"], keys: (s) => ({ support_type: supportTypeOf(s) }) },
+  { fields: ["normalSupportStyle", "treeSupportStyle"], keys: (s) => ({ support_style: s.supportType === "tree" ? s.treeSupportStyle : s.normalSupportStyle }) },
+  { fields: ["supportInterfacePattern"], keys: (s) => ({ support_interface_pattern: s.supportInterfacePattern }) },
+  { fields: ["supportInterfaceSpacing"], keys: (s) => ({ support_interface_spacing: n(s.supportInterfaceSpacing) }) },
+  { fields: ["supportBottomInterfaceLayers"], keys: (s) => ({ support_interface_bottom_layers: n(s.supportBottomInterfaceLayers) }) },
+  { fields: ["supportBottomZDistance"], keys: (s) => ({ support_bottom_z_distance: n(s.supportBottomZDistance) }) },
+  { fields: ["supportExpansion"], keys: (s) => ({ support_expansion: n(s.supportExpansion) }) },
+  { fields: ["treeBranchAngle"], keys: (s) => ({ tree_support_branch_angle: n(s.treeBranchAngle) }) },
+  { fields: ["treeBranchDistance"], keys: (s) => ({ tree_support_branch_distance: n(s.treeBranchDistance) }) },
+  { fields: ["treeBranchDiameter"], keys: (s) => ({ tree_support_branch_diameter: n(s.treeBranchDiameter) }) },
+  { fields: ["treeDiameterGrowth"], keys: (s) => ({ tree_support_branch_diameter_angle: n(s.treeDiameterGrowth) }) },
+  { fields: ["treeBrimWidth"], keys: (s) => ({ tree_support_auto_brim: b(s.treeBrimWidth <= 0), tree_support_brim_width: n(Math.max(0, s.treeBrimWidth) || 3) }) },
   { fields: ["supportBuildPlateOnly"], keys: (s) => ({ support_on_build_plate_only: b(s.supportBuildPlateOnly) }) },
   { fields: ["supportThreshold"], keys: (s) => ({ support_threshold_angle: n(s.supportThreshold) }) },
   { fields: ["supportPattern"], keys: (s) => ({ support_base_pattern: s.supportPattern }) },
@@ -289,13 +325,22 @@ export function orcaProject(objects: SliceObject[]) {
     blob.set(c, at);
     at += c.length;
   }
+  const printed = objects.filter((o) => !o.role);
+  const index = new Map(printed.map((o, i) => [o.id, i]));
+  // Support volumes (v2.1): the engine places a modifier in its object's own frame, so its
+  // matrix is inverse(object) × volume (both local → plate).
+  const modifierVolumes = objects.filter((o) => o.role && o.parentId && index.has(o.parentId)).map((o, k) => {
+    const parent = printed[index.get(o.parentId!)!];
+    const rel = new Matrix4().fromArray(parent.matrix).invert().multiply(new Matrix4().fromArray(o.matrix));
+    return { id: `volume-${k}`, meshId: meshOf.get(o.assetId)!, role: o.role!, objectId: `object-${index.get(o.parentId!)}`, plateId: "plate-0", transform: { matrix: rowMajor(rel.toArray()) } };
+  });
   const manifest = {
     schemaVersion: "0.7.0",
     plates: [{ id: "plate-0", index: 0 }],
     meshes,
-    objects: objects.map((o, i) => ({ id: `object-${i}`, meshId: meshOf.get(o.assetId)! })),
-    instances: objects.map((o, i) => ({ id: `instance-${i}`, objectId: `object-${i}`, plateId: "plate-0", transform: { matrix: rowMajor(o.matrix) } })),
-    modifierVolumes: [],
+    objects: printed.map((o, i) => ({ id: `object-${i}`, meshId: meshOf.get(o.assetId)! })),
+    instances: printed.map((o, i) => ({ id: `instance-${i}`, objectId: `object-${i}`, plateId: "plate-0", transform: { matrix: rowMajor(o.matrix) } })),
+    modifierVolumes,
   };
   return { blob, manifest };
 }

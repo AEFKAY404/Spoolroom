@@ -5,7 +5,7 @@ import { cn } from "@/components/ui/cn";
 import { duration, grams } from "@/lib/format";
 import { estimateMassMg, toStoredAnalysis, type GcodeAnalysis } from "@/lib/gcode";
 import { type BoundsIssue, type PrinterProfile } from "@/lib/printers/profile";
-import { FEATURES, GROUP_LABEL, type FeatureGroup } from "@/lib/toolpath/features";
+import { ALL_FEATURES_MASK, FEATURES, GROUP_LABEL, type FeatureGroup } from "@/lib/toolpath/features";
 import type { LayerInfo, ToolpathSummary } from "@/lib/toolpath/types";
 import type { ColorMode } from "../engine/toolpath-renderer";
 import type { EngineStats, PickInfo } from "../engine/engine";
@@ -102,9 +102,17 @@ export function MaterialBreakdown({ summary, spool }: { summary: ToolpathSummary
       </div>
       <dl>
         {groups.map((x) => (
-          <div key={x.g} className="flex items-baseline justify-between gap-3 py-[3px] text-[13px]">
-            <dt className="flex items-center gap-2 text-muted"><span className="size-2 rounded-full" style={{ background: GROUP_COLOR[x.g] }} />{GROUP_LABEL[x.g]}</dt>
-            <dd className="num">{grams(toMg(x.mm))} <span className="text-faint">{((x.mm / deposited) * 100).toFixed(0)}%</span></dd>
+          <div key={x.g}>
+            <div className="flex items-baseline justify-between gap-3 py-[3px] text-[13px]">
+              <dt className="flex items-center gap-2 text-muted"><span className="size-2 rounded-full" style={{ background: GROUP_COLOR[x.g] }} />{GROUP_LABEL[x.g]}</dt>
+              <dd className="num">{grams(toMg(x.mm))} <span className="text-faint">{((x.mm / deposited) * 100).toFixed(0)}%</span></dd>
+            </div>
+            {x.g === "support" && FEATURES.filter((f) => f.group === "support" && summary.featureMm[f.id] > 0).length > 1 && FEATURES.filter((f) => f.group === "support" && summary.featureMm[f.id] > 0).map((f) => (
+              <div key={f.id} className="flex items-baseline justify-between gap-3 py-[1px] pl-4 text-[12px]" data-testid={`breakdown-${f.key}`}>
+                <dt className="text-muted">{f.label}</dt>
+                <dd className="num text-muted">{grams(toMg(summary.featureMm[f.id]))}</dd>
+              </div>
+            ))}
           </div>
         ))}
       </dl>
@@ -116,14 +124,24 @@ export function MaterialBreakdown({ summary, spool }: { summary: ToolpathSummary
   );
 }
 
-export function Legend({ mode, summary, mask, onToggle, analysis }: {
+export function Legend({ mode, summary, mask, onToggle, analysis, onSetMask }: {
   mode: ColorMode; summary: ToolpathSummary | null; mask: number; onToggle: (id: number) => void; analysis: GcodeAnalysis | null;
+  /** v2.1: replace the whole visibility mask (supports only / everything). */
+  onSetMask?: (mask: number) => void;
 }) {
   if (!summary) return null;
   if (mode === "feature" || mode === "material") {
     const present = FEATURES.filter((f) => summary.featureMm[f.id] > 0);
+    const supportMask = present.filter((f) => f.group === "support").reduce((m, f) => m | (1 << f.id), 0);
+    const isolated = supportMask !== 0 && (mask & present.reduce((m, f) => m | (1 << f.id), 0)) === supportMask;
     return (
       <div className="flex flex-col gap-1" role="group" aria-label="Feature visibility">
+        {onSetMask && supportMask !== 0 && (
+          <button type="button" onClick={() => onSetMask(isolated ? ALL_FEATURES_MASK : supportMask)} aria-pressed={isolated} data-testid="isolate-supports"
+            className={cn("mb-1 self-start rounded-full border px-2.5 py-0.5 text-[11.5px] font-medium", isolated ? "border-ink bg-ink text-bg" : "border-line text-ink-2 hover:bg-surface-2")}>
+            {isolated ? "Show everything" : "Supports only"}
+          </button>
+        )}
         {mode === "material" && <p className="mb-1 text-[12px] text-muted">Toggle what&apos;s drawn. Switch to Features to colour by type.</p>}
         {present.map((f) => {
           const on = ((mask >> f.id) & 1) === 1;

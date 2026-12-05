@@ -28,6 +28,10 @@ export type InfillPattern = "grid" | "line" | "rectilinear" | "gyroid" | "cubic"
 export type SeamPosition = "aligned" | "nearest" | "back" | "random";
 export type SupportType = "normal" | "tree";
 export type SupportPattern = "default" | "rectilinear" | "rectilinear-grid" | "honeycomb" | "lightning";
+export type SupportPlacement = "everywhere" | "enforcers";
+export type NormalSupportStyle = "default" | "grid" | "snug";
+export type TreeSupportStyle = "default" | "organic" | "tree_slim" | "tree_strong" | "tree_hybrid";
+export type SupportInterfacePattern = "auto" | "rectilinear" | "concentric" | "rectilinear_interlaced" | "grid";
 export type AdhesionType = "none" | "skirt" | "brim" | "raft";
 
 export interface PrintSettings {
@@ -80,6 +84,22 @@ export interface PrintSettings {
   supportInterfaceLayers: number;
   supportZDistance: number;
   supportXYDistance: number;
+  // Supports, v2.1 (each verified on the engine: docs/V2_CAPABILITY_MATRIX.md)
+  supportPlacement: SupportPlacement;
+  normalSupportStyle: NormalSupportStyle;
+  treeSupportStyle: TreeSupportStyle;
+  supportInterfacePattern: SupportInterfacePattern;
+  supportInterfaceSpacing: number;
+  /** −1: same as the top interface layers. */
+  supportBottomInterfaceLayers: number;
+  supportBottomZDistance: number;
+  supportExpansion: number;
+  treeBranchAngle: number;
+  treeBranchDistance: number;
+  treeBranchDiameter: number;
+  treeDiameterGrowth: number;
+  /** 0: the engine picks the brim width automatically. */
+  treeBrimWidth: number;
   // Adhesion
   adhesion: AdhesionType;
   skirtLoops: number;
@@ -132,6 +152,8 @@ export interface BoolField<K extends SettingId = SettingId> extends FieldBase<K>
 export type Field = NumberField | EnumField | BoolField;
 
 const supportsOn = (s: PrintSettings) => s.supportEnabled;
+const treeOn = (s: PrintSettings) => s.supportEnabled && s.supportType === "tree";
+const normalOn = (s: PrintSettings) => s.supportEnabled && s.supportType === "normal";
 const num = (id: SettingId, section: SectionId, label: string, unit: Unit, min: number, max: number, step: number, description: string, extra: Partial<NumberField> = {}): NumberField =>
   ({ kind: "number", id, section, label, unit, min, max, step, description, ...extra }) as NumberField;
 
@@ -194,6 +216,23 @@ export const FIELDS: Field[] = [
   num("supportInterfaceLayers", "supports", "Interface layers", "layers", 0, 10, 1, "Dense layers where the support touches the model.", { activeWhen: supportsOn, inactiveReason: "Supports are off.", integer: true }),
   num("supportZDistance", "supports", "Top Z distance", "mm", 0, 1, 0.01, "Vertical gap between support and model.", { activeWhen: supportsOn, inactiveReason: "Supports are off." }),
   num("supportXYDistance", "supports", "XY distance", "mm", 0, 5, 0.05, "Horizontal gap between support and model.", { activeWhen: supportsOn, inactiveReason: "Supports are off." }),
+  { kind: "enum", id: "supportPlacement", section: "supports", label: "Where", description: "Everywhere the overhang threshold asks for it, or only inside support enforcer volumes you place on an object.",
+    options: [{ value: "everywhere", label: "Wherever needed" }, { value: "enforcers", label: "Only in enforcer volumes" }], activeWhen: supportsOn, inactiveReason: "Supports are off." },
+  { kind: "enum", id: "normalSupportStyle", section: "supports", label: "Normal support shape", description: "Grid is sturdy; snug follows the overhang closely and uses less material.",
+    options: [{ value: "default", label: "Engine default" }, { value: "grid", label: "Grid" }, { value: "snug", label: "Snug" }], activeWhen: normalOn, inactiveReason: "Only for normal supports." },
+  { kind: "enum", id: "treeSupportStyle", section: "supports", label: "Tree style", description: "Organic trees are smooth and easy to remove; hybrid adds normal support under large flat areas.",
+    options: [{ value: "default", label: "Engine default" }, { value: "organic", label: "Organic" }, { value: "tree_slim", label: "Slim" }, { value: "tree_strong", label: "Strong" }, { value: "tree_hybrid", label: "Hybrid" }], activeWhen: treeOn, inactiveReason: "Only for tree supports." },
+  num("treeBranchAngle", "supports", "Branch angle", "°", 0, 60, 1, "How far branches may lean from vertical. Larger reaches further but is weaker.", { activeWhen: treeOn, inactiveReason: "Only for tree supports.", integer: true }),
+  num("treeBranchDistance", "supports", "Branch spacing", "mm", 1, 10, 0.5, "Distance between branch contact points.", { activeWhen: treeOn, inactiveReason: "Only for tree supports." }),
+  num("treeBranchDiameter", "supports", "Branch diameter", "mm", 1, 10, 0.5, "Thickness of the thinnest branches.", { activeWhen: treeOn, inactiveReason: "Only for tree supports." }),
+  num("treeDiameterGrowth", "supports", "Diameter growth", "°", 0, 15, 0.5, "How quickly branches thicken towards the plate (angle).", { activeWhen: treeOn, inactiveReason: "Only for tree supports." }),
+  num("treeBrimWidth", "supports", "Tree brim", "mm", 0, 10, 0.5, "Brim around tree trunks for grip. 0 lets the engine choose.", { activeWhen: treeOn, inactiveReason: "Only for tree supports." }),
+  num("supportExpansion", "supports", "Support expansion", "mm", 0, 10, 0.1, "Widens normal supports beyond the overhang.", { activeWhen: normalOn, inactiveReason: "Only for normal supports." }),
+  { kind: "enum", id: "supportInterfacePattern", section: "supports", label: "Interface pattern", description: "Pattern of the dense layers that touch the model.",
+    options: [{ value: "auto", label: "Engine default" }, { value: "rectilinear", label: "Rectilinear" }, { value: "concentric", label: "Concentric" }, { value: "rectilinear_interlaced", label: "Interlaced" }, { value: "grid", label: "Grid" }], activeWhen: supportsOn, inactiveReason: "Supports are off." },
+  num("supportInterfaceSpacing", "supports", "Interface spacing", "mm", 0, 5, 0.05, "Gap between interface lines (0 = solid).", { activeWhen: supportsOn, inactiveReason: "Supports are off." }),
+  num("supportBottomInterfaceLayers", "supports", "Bottom interface layers", "layers", -1, 10, 1, "Dense layers where supports stand on the model. −1: same as the top.", { activeWhen: supportsOn, inactiveReason: "Supports are off.", integer: true }),
+  num("supportBottomZDistance", "supports", "Bottom Z distance", "mm", 0, 1, 0.01, "Gap where supports stand on the model.", { activeWhen: supportsOn, inactiveReason: "Supports are off." }),
 
   // ---- Adhesion
   { kind: "enum", id: "adhesion", section: "adhesion", label: "Bed adhesion", basic: true, description: "A skirt primes the nozzle; a brim adds grip around the base; a raft prints the model on a removable base.",

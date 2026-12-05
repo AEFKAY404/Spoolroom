@@ -2,7 +2,7 @@
 
 import { FailureDetails } from "@/studio/ui/failure-details";
 import { ArrowDownToLine, Compass, Copy, Scissors, FlipHorizontal2, Shapes, Split, Download, Eye, EyeOff, FileUp, LayoutGrid, Lock, MousePointer2, Move3d, PanelBottom, Redo2, Rotate3d, RotateCcw, RotateCw, Ruler, Scaling, Trash2, Undo2, Unlock, X } from "lucide-react";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Euler, Quaternion, Vector3 } from "three";
 import { writeBinaryStl } from "@/lib/mesh/stl";
 import { type Transform, applyTransform, dropToPlate, matrixOf } from "@/lib/mesh/transform";
@@ -14,7 +14,7 @@ import { cn } from "@/components/ui/cn";
 import { ensureContrast } from "@/lib/color";
 import { THEMES } from "../engine/build-volume";
 import type { StudioEngine } from "../engine/engine";
-import type { Appearance } from "../engine/model-renderer";
+import { VOLUME_COLORS, type Appearance } from "../engine/model-renderer";
 import type { DeviceBudget } from "../budget";
 import { meshBudgetFor } from "./budget";
 import { type PrepareSnapshot, PrepareStore } from "./store";
@@ -29,7 +29,7 @@ export type PrepareTool = "select" | "move" | "rotate" | "scale" | "face" | "mea
 const D2R = Math.PI / 180;
 const fmt = (v: number, d = 2) => (Math.abs(v) < 5e-7 ? 0 : v).toFixed(d);
 const EMPTY: PrepareSnapshot = {
-  version: -1, state: { mode: "prepare", entities: [], selection: [], plates: [FIRST_PLATE], activePlate: FIRST_PLATE.id }, meshes: [], allMeshes: [], selected: [], bounds: new Map(), issues: [], jobs: [],
+  version: -1, state: { mode: "prepare", entities: [], selection: [], plates: [FIRST_PLATE], activePlate: FIRST_PLATE.id }, meshes: [], allMeshes: [], volumes: [], allVolumes: [], selected: [], bounds: new Map(), issues: [], jobs: [],
   canUndo: false, canRedo: false, undoLabel: null, redoLabel: null, dirty: false, notice: null,
 };
 const noop = () => () => {};
@@ -100,9 +100,9 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
     if (!engine || !store) return;
     const sev = new Map<string, "error" | "warn">();
     for (const i of snap.issues) for (const id of i.ids) if (i.severity === "error" || (i.severity === "warn" && sev.get(id) !== "error")) sev.set(id, i.severity === "error" ? "error" : "warn");
-    engine.models.sync(snap.meshes.map((m) => ({
+    engine.models.sync([...snap.meshes, ...snap.volumes].map((m) => ({
       id: m.id, assetId: m.assetId, matrix: matrixOf(m.transform), color: modelColor, visible: m.visible,
-      selected: snap.state.selection.includes(m.id), issue: sev.get(m.id) ?? null, bounds: snap.bounds.get(m.id)!,
+      selected: snap.state.selection.includes(m.id), issue: sev.get(m.id) ?? null, bounds: snap.bounds.get(m.id)!, role: m.role,
     })));
     engine.requestRender();
   }, [engine, store, snap, modelColor]);
@@ -249,7 +249,8 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
 
   const exportStl = useCallback((which: "selected" | "all") => {
     if (!store) return;
-    const list = (which === "selected" ? store.getSnapshot().selected : store.getSnapshot().meshes.filter((m) => m.visible));
+    // Support volumes are never exported: only printable objects.
+    const list = (which === "selected" ? store.getSnapshot().selected : store.getSnapshot().meshes.filter((m) => m.visible)).filter((m) => !m.role);
     if (!list.length) return;
     const parts = list.map((m) => applyTransform(store.assets.get(m.assetId)!.positions, m.transform));
     const all = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
@@ -537,13 +538,22 @@ function PrepareInspector(p: {
             const on = snap.state.selection.includes(m.id);
             const bad = issuesFor(m.id).some((i) => i.severity === "error");
             return (
-              <li key={m.id} className={cn("flex items-center gap-1 rounded-md border px-1.5 py-1 text-[12.5px]", on ? "border-accent/50 bg-surface-2" : "border-transparent")}>
+              <Fragment key={m.id}>
+              <li className={cn("flex items-center gap-1 rounded-md border px-1.5 py-1 text-[12.5px]", on ? "border-accent/50 bg-surface-2" : "border-transparent")}>
                 <button type="button" className={cn("min-w-0 flex-1 truncate text-left", !m.visible && "text-muted line-through")} onClick={(e) => store.select(m.id, e.shiftKey || e.metaKey || e.ctrlKey)} aria-pressed={on}>
                   {bad && <span className="mr-1 inline-block size-1.5 rounded-full bg-danger align-middle" aria-label="Has a problem" />}{m.name}
                 </button>
                 <button type="button" className={cn("hover:text-ink", m.locked ? "text-ink" : "text-faint")} aria-label={m.locked ? `Unlock ${m.name}` : `Lock ${m.name} in place`} title={m.locked ? "Locked: arrange leaves it where it is" : "Lock in place"} aria-pressed={m.locked} onClick={() => store.setLocked(m.id, !m.locked)} data-testid="object-lock">{m.locked ? <Lock size={13} /> : <Unlock size={13} />}</button>
                 <button type="button" className="text-muted hover:text-ink" aria-label={m.visible ? `Hide ${m.name}` : `Show ${m.name}`} onClick={() => store.setVisible(m.id, !m.visible)}>{m.visible ? <Eye size={14} /> : <EyeOff size={14} />}</button>
               </li>
+              {snap.volumes.filter((v) => v.parentId === m.id).map((v) => (
+                <li key={v.id} className={cn("ml-4 flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-[12px]", snap.state.selection.includes(v.id) ? "border-accent/50 bg-surface-2" : "border-transparent")} data-testid="volume-item" data-role={v.role}>
+                  <span className="size-2 shrink-0 rounded-sm" style={{ background: VOLUME_COLORS[v.role!] }} aria-hidden />
+                  <button type="button" className="min-w-0 flex-1 truncate text-left text-ink-2" onClick={() => store.select(v.id)}>{v.role === "support-enforcer" ? "Support enforcer" : "Support blocker"}</button>
+                  <button type="button" className="text-muted hover:text-ink" aria-label={`Delete ${v.name}`} onClick={() => store.deleteIds([v.id])}><X size={12} /></button>
+                </li>
+              ))}
+              </Fragment>
             );
           })}
         </ul>
@@ -688,6 +698,23 @@ function PrepareInspector(p: {
             )}
           </Section>
 
+          {one.role ? (
+            <section className="border-b border-line px-4 py-3" data-testid="volume-panel">
+              <p className="flex items-center gap-1.5 text-[12.5px]"><span className="size-2.5 rounded-sm" style={{ background: VOLUME_COLORS[one.role] }} aria-hidden />
+                {one.role === "support-enforcer" ? "Supports are generated inside this volume (with supports on)." : "No supports are generated inside this volume."}</p>
+              <div className="mt-2 flex rounded-lg border border-line bg-sunken p-0.5" role="radiogroup" aria-label="Volume type">
+                {(["support-enforcer", "support-blocker"] as const).map((r) => (
+                  <button key={r} type="button" role="radio" aria-checked={one.role === r} onClick={() => store.setVolumeRole(one.id, r)}
+                    className={cn("flex-1 rounded-md px-2 py-1 text-[12px] font-medium", one.role === r ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink")}>{r === "support-enforcer" ? "Enforcer" : "Blocker"}</button>
+                ))}
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                <button type="button" className={btn} onClick={() => one.parentId && store.select(one.parentId)}>Select its object</button>
+                <button type="button" className={btn} onClick={() => store.deleteSelected()}><Trash2 size={14} /> Delete</button>
+              </div>
+              <p className="mt-2 text-[11.5px] text-muted">Move, turn and scale it with the gizmo or the fields above. It moves with its object, is never printed or exported, and only changes where supports go.</p>
+            </section>
+          ) : (<>
           <section className="border-b border-line px-4 py-3">
             <div className="flex flex-wrap items-center gap-1.5">
               <input type="number" min={1} max={50} value={p.copies} onChange={(e) => p.setCopies(Math.max(1, Math.min(50, Number(e.target.value) || 1)))} className="num h-8 w-14 rounded-md border border-line bg-surface px-1.5 text-right text-[12.5px]" aria-label="Number of copies" />
@@ -702,6 +729,16 @@ function PrepareInspector(p: {
               </span>
               {a.components > 1 && <button type="button" className={btn} onClick={p.edit.split} data-testid="split"><Split size={14} /> Split into {a.components} objects</button>}
             </div>
+            <label className="mt-2 flex items-center gap-2 text-[12px] text-muted">Supports
+              <select className="h-7 rounded-md border border-line bg-surface px-1.5 text-[12px] text-ink" value="" aria-label="Add a support volume" data-testid="add-support-volume"
+                onChange={(e) => { const [role, kind] = e.target.value.split("|"); if (role) { const id = store.addSupportVolume(one.id, role as "support-enforcer" | "support-blocker", kind as "cube" | "cylinder"); if (id) { store.select(id); p.setTool("move"); } } }}>
+                <option value="">Add a volume…</option>
+                <option value="support-enforcer|cube">Enforcer (box)</option>
+                <option value="support-enforcer|cylinder">Enforcer (cylinder)</option>
+                <option value="support-blocker|cube">Blocker (box)</option>
+                <option value="support-blocker|cylinder">Blocker (cylinder)</option>
+              </select>
+            </label>
             <MoveToPlate store={store} snap={snap} ids={[one.id]} />
           </section>
 
@@ -735,6 +772,7 @@ function PrepareInspector(p: {
             </label>
           </details>
           {asset.warnings.map((w) => <p key={w} className="border-b border-line px-4 py-2 text-[12px] text-warn">{w}</p>)}
+          </>)}
         </>
       )}
 

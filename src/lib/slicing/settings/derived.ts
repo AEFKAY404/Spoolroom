@@ -79,7 +79,9 @@ export const GROUP_FIELDS = {
   quality: ["layerHeight", "firstLayerHeight", "topLayers", "bottomLayers", "wallLoops"],
   strength: ["infillDensity", "infillPattern", "wallLoops", "topLayers", "bottomLayers"],
   infill: ["infillDensity", "infillPattern"],
-  supports: ["supportEnabled", "supportType", "supportBuildPlateOnly", "supportThreshold", "supportPattern", "supportSpacing", "supportInterfaceLayers", "supportZDistance", "supportXYDistance"],
+  supports: ["supportEnabled", "supportType", "supportBuildPlateOnly", "supportThreshold", "supportPattern", "supportSpacing", "supportInterfaceLayers", "supportZDistance", "supportXYDistance",
+    "supportPlacement", "normalSupportStyle", "treeSupportStyle", "supportInterfacePattern", "supportInterfaceSpacing", "supportBottomInterfaceLayers", "supportBottomZDistance",
+    "supportExpansion", "treeBranchAngle", "treeBranchDistance", "treeBranchDiameter", "treeDiameterGrowth", "treeBrimWidth"],
   adhesion: ["adhesion", "skirtLoops", "skirtDistance", "brimWidth", "raftLayers"],
 } as const satisfies Record<string, readonly SettingId[]>;
 

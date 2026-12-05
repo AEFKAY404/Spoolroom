@@ -51,7 +51,16 @@ export interface MeshEntity extends EntityBase {
   sizeMm: Vec3 | null;
   /** The build plate it is on (v2.0); absent means the first plate. */
   plateId?: string;
+  /**
+   * v2.1: a support enforcer or blocker volume instead of printable geometry. It belongs to the
+   * object `parentId`, follows it when it moves, and is never printed or exported.
+   */
+  role?: VolumeRole;
+  parentId?: string;
 }
+
+export type VolumeRole = "support-enforcer" | "support-blocker";
+export const isVolume = (e: Entity) => e.kind === "mesh" && !!e.role;
 
 /** A build plate of the workspace (v2.0): its objects are sliced together into one G-code. */
 export interface Plate {

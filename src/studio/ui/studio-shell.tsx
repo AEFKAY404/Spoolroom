@@ -673,7 +673,7 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
       )}
       {summary && !wide && (
         <Section title={colorMode === "feature" ? "Features" : colorMode === "material" ? "Visible features" : "Legend"}>
-          <Legend mode={colorMode} summary={summary} mask={mask} analysis={analysis} onToggle={(id) => setMask((m) => maskWith(m, id, ((m >> id) & 1) === 0))} />
+          <Legend mode={colorMode} summary={summary} mask={mask} analysis={analysis} onToggle={(id) => setMask((m) => maskWith(m, id, ((m >> id) & 1) === 0))} onSetMask={setMask} />
           {colorMode === "material" && spool && ensureContrast(spool.colorHex, THEMES[dark ? "dark" : "light"].background).adjusted && (
             <p className="mt-2 text-[11.5px] text-muted">{spool.name} is drawn slightly {dark ? "lighter" : "darker"} than its real colour so it stands out against the canvas.</p>
           )}
@@ -889,7 +889,7 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
                     className={cn("rounded-md px-2 py-1 text-[11.5px] font-medium", colorMode === m.v ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink")}>{m.label}</button>
                 ))}
               </div>
-              <Legend mode={colorMode} summary={summary} mask={mask} analysis={analysis} onToggle={(id) => setMask((m) => maskWith(m, id, ((m >> id) & 1) === 0))} />
+              <Legend mode={colorMode} summary={summary} mask={mask} analysis={analysis} onToggle={(id) => setMask((m) => maskWith(m, id, ((m >> id) & 1) === 0))} onSetMask={setMask} />
             </div>
           )}
           {prepare && !glError && wide && prep.toolbar}

@@ -221,4 +221,38 @@ describe("Prepare workspace store", () => {
     store.undo();
     expect(store.getSnapshot().meshes.map((m) => m.id)).toEqual([e.id]);
   });
+
+  it("v2.1 support volumes: follow their object, are never printable, cascade on delete, go to the engine as modifiers", async () => {
+    const { buildSliceRequest, plateSignature } = await import("../slicing/plate");
+    const { defaultSettings, SV06_SLICING } = await import("@/lib/slicing/settings/presets");
+    const { store } = setup();
+    store.adopt(load("tee_overhang.stl"));
+    const obj = store.getSnapshot().meshes[0];
+    const vid = store.addSupportVolume(obj.id, "support-blocker", "cube")!;
+    let s = store.getSnapshot();
+    expect(s.meshes.map((m) => m.id)).toEqual([obj.id]); // not a printable object
+    expect(s.volumes.map((v) => v.id)).toEqual([vid]);
+    expect(s.issues.filter((i) => i.ids.includes(vid))).toEqual([]);
+    const v0 = store.entity(vid)!.transform;
+    // Moving the object carries the volume along (one undo step for both).
+    store.setTransforms(new Map([[obj.id, { ...obj.transform, position: [obj.transform.position[0] + 30, obj.transform.position[1], obj.transform.position[2]] }]]), "Move");
+    expect(store.entity(vid)!.transform.position[0]).toBeCloseTo(v0.position[0] + 30, 6);
+    store.undo();
+    expect(store.entity(vid)!.transform.position[0]).toBeCloseTo(v0.position[0], 6);
+    // Slicing input: the volume is a modifier of its object, not a printed object.
+    s = store.getSnapshot();
+    const req = buildSliceRequest(s.meshes, store.assets, defaultSettings(), SV06_SLICING, s.volumes).request;
+    expect(req.objects.filter((o) => !o.role)).toHaveLength(1);
+    expect(req.objects.find((o) => o.role)).toMatchObject({ role: "support-blocker", parentId: obj.id });
+    const sig = (vols: typeof s.volumes) => plateSignature(s.meshes, store.assets, defaultSettings(), "p", vols);
+    expect(sig(s.volumes)).not.toBe(sig([]));
+    store.setVolumeRole(vid, "support-enforcer");
+    expect(store.entity(vid)!.role).toBe("support-enforcer");
+    // Deleting the object deletes its volume; undo restores both.
+    store.select(obj.id);
+    store.deleteSelected();
+    expect(store.getSnapshot().volumes).toHaveLength(0);
+    store.undo();
+    expect(store.getSnapshot().volumes).toHaveLength(1);
+  });
 });

@@ -63,8 +63,8 @@ needs our WASM integration (bridge) · **D** needs engine changes beyond the bri
 | Multiple plates | E + B | One slice per plate (or engine multi-plate) | No | Per-plate validation | E2E |
 | Boolean union / subtraction, negative volumes | E (lib) / C | Needs robust CSG (e.g. manifold-3d, Apache-2.0 WASM); engine can't take negative volumes | No | Validate result | Deferred: dependency review |
 | Embossed / engraved text | E | Font outlines + extrusion (+ boolean for engrave) | No | Font licence | Deferred with booleans |
-| Support enforcer / blocker volumes | **B** | `modifierVolumes` role `support-enforcer` / `support-blocker` | No | Not printed | Done for blocker; enforcer v2.1 |
-| Tree / normal support parameters | **B** | `support_type`, `support_style`, `tree_support_branch_*`, `support_base_pattern`, `support_interface_*`, `support_top_z_distance`, `support_bottom_z_distance`, `support_object_xy_distance`, `support_expansion`, `tree_support_brim_width`… | No | Ranges | Echo + support length change |
+| Support enforcer / blocker volumes | **A** (v2.1) | `modifierVolumes`, matrix = inverse(object) × volume | No | Not printed (tested) | `tests/engine/supports.test.ts` |
+| Tree / normal support parameters | **A** (v2.1) | `support_type`, `support_style`, `tree_support_branch_*`, `support_base_pattern`, `support_interface_*`, `support_top_z_distance`, `support_bottom_z_distance`, `support_object_xy_distance`, `support_expansion`, `tree_support_brim_width`… | No | Ranges | Echo + support length change |
 | Support painting | **C** | Bridge must apply `faceAttributes` semantic `support` to `ModelVolume::supported_facets` | **Yes** (bridge) | — | Engine milestone |
 | Support preview isolation | A/E | Existing feature mask in Preview | No | — | — |
 | Adaptive layer height (automatic) | **B** | `adaptive_layer_height`, `_quality` | No | Min/max layer from process | Variable Z in G-code |
