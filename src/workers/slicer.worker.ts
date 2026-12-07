@@ -11,7 +11,7 @@ import { Sha256 } from "@/lib/hash/sha256";
 import { catalogFile } from "@/lib/printers/registry/client";
 import { ORCAWASM } from "@/lib/slicing/engines/orcawasm/manifest";
 import { OrcaHost, verifyProfiles, type OsArtifact, type ProfileBundle } from "@/lib/slicing/engines/orcawasm/host";
-import type { SlicerIn, SlicerOut } from "@/studio/slicing/protocol";
+import { SLICER_PROTOCOL, type SlicerIn, type SlicerOut } from "@/studio/slicing/protocol";
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -82,6 +82,8 @@ self.onmessage = async (e: MessageEvent<SlicerIn | { type?: string }>) => {
   if (m.type === "init") {
     gen = m.gen;
     try {
+      // A worker cached from another deployment must not drive a different engine build.
+      if ((m.build && m.build !== ORCAWASM.build) || (m.protocol !== undefined && m.protocol !== SLICER_PROTOCOL)) throw new Error("Studio was updated: reload the page to use the new slicing engine.");
       await init(m.base, m.gen);
     } catch (err) {
       post({ type: "error", gen: m.gen, id: null, name: (err as Error).name || "Error", message: (err as Error).message || String(err) });

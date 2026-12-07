@@ -14,6 +14,7 @@ import type { PrintSettings, SettingId } from "../../settings/schema";
 import type { SettingsSupport } from "../../settings/validate";
 import type { SliceObject } from "../../contract";
 import { ORCAWASM } from "./manifest";
+import { NATIVE_OBJECT_KEYS, NATIVE_RANGE_KEYS, NATIVE_REGION_KEYS, scopeOf } from "../../scopes";
 import { EXTENDED, nativeKeys } from "../../settings/extended";
 
 /** Extended keys handled with an existing setting (brim shape, deretraction) or as a session option (adaptive layers). */
@@ -316,44 +317,103 @@ export function rowMajor(m: number[]): number[] {
 }
 
 /**
- * One blob + manifest for the whole plate: one mesh per distinct asset (shared geometry is
- * sent once), one object + instance per plate object, each with its own placement. No
- * re-centring, merging or arranging — transforms are applied by the engine exactly once.
+ * Settings below the plate as native keys: the difference between the plate's settings and the
+ * same settings with the overrides applied (so presets, corrections and derived keys stay
+ * identical). Every resulting key must belong to the scope, or the request is refused here —
+ * the engine checks again (docs/ENGINE_CONTRACT.md).
  */
-export function orcaProject(objects: SliceObject[]) {
-  const meshes: { id: string; format: "stl"; dataRange: { offset: number; length: number } }[] = [];
+export function nativeOverrides(base: PrintSettings, overrides: Record<string, unknown> | undefined, printer: SlicingPrinterProfile, scope: "object" | "region" | "range"): Record<string, string> {
+  if (!overrides || !Object.keys(overrides).length) return {};
+  const allowed = scopeOf[scope];
+  for (const k of Object.keys(overrides)) if (!allowed.includes(k)) throw new Error(`${k} can't be changed for ${scope === "object" ? "one object" : scope === "range" ? "a height range" : "a part or modifier"}.`);
+  const a = toOrcaSettings(base, printer);
+  const b = toOrcaSettings({ ...base, ...overrides } as PrintSettings, printer);
+  const native = scope === "object" ? NATIVE_OBJECT_KEYS : scope === "range" ? NATIVE_RANGE_KEYS : NATIVE_REGION_KEYS;
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(b)) {
+    if (a[k] === v) continue;
+    if (!native.has(k)) throw new Error(`Changing ${Object.keys(overrides).join(", ")} here would change ${k}, which applies to the whole plate.`);
+    out[k] = v;
+  }
+  return out;
+}
+
+/**
+ * One blob + manifest for the whole plate: one mesh per distinct asset (shared geometry is
+ * sent once; painted geometry gets its own mesh, with its paint), one object + instance per
+ * plate object, each with its own placement. No re-centring, merging or arranging — transforms
+ * are applied by the engine exactly once. v2.6: parts, negative volumes and modifiers are
+ * volumes of their object; settings, height ranges and layer profiles go with the object.
+ */
+export function orcaProject(objects: SliceObject[], ctx?: { settings: PrintSettings; printer: SlicingPrinterProfile }) {
+  type FaceAttr = { semantic: "support" | "seam"; domain: "triangle"; format: "u8"; dataRange: { offset: number; length: number } };
+  const meshes: { id: string; format: "stl"; dataRange: { offset: number; length: number }; faceAttributes?: FaceAttr[] }[] = [];
   const chunks: Uint8Array[] = [];
   const meshOf = new Map<string, string>();
   let offset = 0;
-  for (const o of objects) {
-    if (meshOf.has(o.assetId)) continue;
-    const bytes = stlBytes(o.positions);
-    const id = `mesh-${meshes.length}`;
-    meshes.push({ id, format: "stl", dataRange: { offset, length: bytes.length } });
+  const push = (bytes: Uint8Array) => {
+    const range = { offset, length: bytes.length };
     chunks.push(bytes);
-    meshOf.set(o.assetId, id);
     offset += bytes.length;
-  }
+    return range;
+  };
+  const meshFor = (o: SliceObject) => {
+    const painted = !!(o.paint?.support || o.paint?.seam);
+    const key = painted ? `paint:${o.id}` : o.assetId;
+    const known = meshOf.get(key);
+    if (known) return known;
+    const id = `mesh-${meshes.length}`;
+    const mesh: (typeof meshes)[number] = { id, format: "stl", dataRange: push(stlBytes(o.positions)) };
+    if (painted) {
+      mesh.faceAttributes = [];
+      for (const semantic of ["support", "seam"] as const) {
+        const v = o.paint?.[semantic];
+        if (v && v.some((x) => x)) mesh.faceAttributes.push({ semantic, domain: "triangle", format: "u8", dataRange: push(v) });
+      }
+      if (!mesh.faceAttributes.length) delete mesh.faceAttributes;
+    }
+    meshes.push(mesh);
+    meshOf.set(key, id);
+    return id;
+  };
+  const printed = objects.filter((o) => !o.role);
+  const index = new Map(printed.map((o, i) => [o.id, i]));
+  const over = (o: SliceObject, scope: "object" | "region" | "range", ov = o.overrides) => {
+    if (!ov || !Object.keys(ov).length) return null;
+    if (!ctx) throw new Error("Settings for one object need the plate's settings.");
+    const c = nativeOverrides(ctx.settings, ov, ctx.printer, scope);
+    return Object.keys(c).length ? c : null;
+  };
+  const objectsOut = printed.map((o, i) => {
+    const entry: Record<string, unknown> = { id: `object-${i}`, meshId: meshFor(o) };
+    const config = over(o, "object");
+    if (config) entry.config = config;
+    if (o.ranges?.length) entry.layerRanges = o.ranges.map((r) => ({ min: r.min, max: r.max, config: over(o, "range", r.overrides) ?? {} }));
+    if (o.layerProfile?.length) entry.layerHeightProfile = o.layerProfile;
+    return entry;
+  });
+  // Volumes: the engine places each in its object's own frame, so its matrix is
+  // inverse(object) × volume (both local → plate). Order is kept: for overlapping modifiers the
+  // later one wins.
+  const modifierVolumes = objects.filter((o) => o.role && o.parentId && index.has(o.parentId)).map((o, k) => {
+    const parent = printed[index.get(o.parentId!)!];
+    const rel = new Matrix4().fromArray(parent.matrix).invert().multiply(new Matrix4().fromArray(o.matrix));
+    const v: Record<string, unknown> = { id: `volume-${k}`, meshId: meshFor(o), role: o.role!, objectId: `object-${index.get(o.parentId!)}`, plateId: "plate-0", transform: { matrix: rowMajor(rel.toArray()) } };
+    const config = o.role === "part" || o.role === "modifier" ? over(o, "region") : null;
+    if (config) v.config = config;
+    return v;
+  });
   const blob = new Uint8Array(offset);
   let at = 0;
   for (const c of chunks) {
     blob.set(c, at);
     at += c.length;
   }
-  const printed = objects.filter((o) => !o.role);
-  const index = new Map(printed.map((o, i) => [o.id, i]));
-  // Support volumes (v2.1): the engine places a modifier in its object's own frame, so its
-  // matrix is inverse(object) × volume (both local → plate).
-  const modifierVolumes = objects.filter((o) => o.role && o.parentId && index.has(o.parentId)).map((o, k) => {
-    const parent = printed[index.get(o.parentId!)!];
-    const rel = new Matrix4().fromArray(parent.matrix).invert().multiply(new Matrix4().fromArray(o.matrix));
-    return { id: `volume-${k}`, meshId: meshOf.get(o.assetId)!, role: o.role!, objectId: `object-${index.get(o.parentId!)}`, plateId: "plate-0", transform: { matrix: rowMajor(rel.toArray()) } };
-  });
   const manifest = {
     schemaVersion: "0.7.0",
     plates: [{ id: "plate-0", index: 0 }],
     meshes,
-    objects: printed.map((o, i) => ({ id: `object-${i}`, meshId: meshOf.get(o.assetId)! })),
+    objects: objectsOut,
     instances: printed.map((o, i) => ({ id: `instance-${i}`, objectId: `object-${i}`, plateId: "plate-0", transform: { matrix: rowMajor(o.matrix) } })),
     modifierVolumes,
   };

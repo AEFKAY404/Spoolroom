@@ -17,6 +17,7 @@
  *    (gcode-validate.ts) and analysed by Spoolroom's own analyzer; engine-reported statistics are
  *    labelled as such and never used for accounting.
  */
+import { rangeIssues, type HeightRange } from "./scopes";
 import { Matrix4 } from "three";
 import { Sha256 } from "@/lib/hash/sha256";
 import { matrixOf, transformedBounds, type Transform } from "@/lib/mesh/transform";
@@ -29,7 +30,7 @@ import { validateSettings, type SettingIssue, type SettingsSupport } from "./set
 
 export type { InfillPattern, SupportType, AdhesionType, MaterialType, PrintSettings, SettingId } from "./settings/schema";
 
-export const SLICING_CONTRACT_VERSION = 2;
+export const SLICING_CONTRACT_VERSION = 3;
 
 export type Support = "supported" | "partial" | "unsupported";
 export type GcodeFlavor = "marlin" | "klipper" | "reprap";
@@ -53,6 +54,8 @@ export interface SlicerCapabilities {
     multiObject: Support;
     objectTransforms: Support;
     modifierVolumes: Support;
+    /** v2.6: parts, negative volumes, modifiers, per-object settings, height ranges, layer profiles, painting. */
+    modelContract?: Support;
   };
   settings: SettingsSupport;
   output: {
@@ -83,8 +86,29 @@ export interface SliceObject {
    * request) instead of printed geometry. The engine gets it as a modifier volume; it is never
    * printed.
    */
-  role?: "support-enforcer" | "support-blocker";
+  role?: VolumeRole;
   parentId?: string;
+  /**
+   * v2.6 (engine model contract 1, docs/ENGINE_CONTRACT.md) — all optional; an ordinary model
+   * uses none of them. Settings for this object (object scope) or this part / modifier (region
+   * scope), as Spoolroom settings; mapped to native keys against the plate's settings.
+   */
+  overrides?: Record<string, unknown>;
+  /** Printed objects: settings by height (object Z, mm, 0 = the object's bottom). */
+  ranges?: HeightRange[];
+  /** Printed objects: manual layer heights as z, height pairs (object Z, starting at 0). */
+  layerProfile?: number[];
+  /** Printed objects and parts: one value per triangle — 0 none, 1 enforce / prefer, 2 block / avoid. */
+  paint?: { support?: Uint8Array; seam?: Uint8Array };
+}
+
+/** v2.6: what a volume does inside its object. Support volumes exist since v2.1. */
+export type VolumeRole = "support-enforcer" | "support-blocker" | "part" | "negative-volume" | "modifier";
+export const VOLUME_ROLES: readonly VolumeRole[] = ["support-enforcer", "support-blocker", "part", "negative-volume", "modifier"];
+
+/** Whether a request needs the engine model contract (anything beyond v2.1 support volumes). */
+export function usesModelContract(objects: SliceObject[]): boolean {
+  return objects.some((o) => (o.role && o.role !== "support-enforcer" && o.role !== "support-blocker") || (o.overrides && Object.keys(o.overrides).length) || o.ranges?.length || o.layerProfile?.length || o.paint?.support || o.paint?.seam);
 }
 
 export interface SliceRequest {
@@ -176,10 +200,15 @@ export function validateSliceRequest(req: SliceRequest, caps: SlicerCapabilities
     if (o.role) {
       // Support volumes: valid geometry attached to a printed object on the same plate; no placement checks.
       if (caps.input.modifierVolumes !== "supported") err("volumes_unsupported", `${caps.engine.name} doesn't take support enforcer or blocker volumes.`, o.id);
+      else if (!VOLUME_ROLES.includes(o.role)) err("volume_role", `${o.name}: unknown volume type.`, o.id);
       else if (!o.parentId || !printed.has(o.parentId)) err("volume_orphan", `${o.name} isn't attached to an object on this plate.`, o.id);
       else if (o.positions.length !== o.triangleCount * 9 || o.triangleCount === 0 || o.matrix.length !== 16 || !o.matrix.every(Number.isFinite)) err("not_finite", `${o.name}: invalid volume.`, o.id);
+      else if ((o.paint?.support || o.paint?.seam) && o.role !== "part") err("paint_role", `${o.name}: only printable parts can be painted.`, o.id);
+      if (o.ranges?.length || o.layerProfile?.length) err("volume_ranges", `${o.name}: height ranges and layer heights belong to the object, not a volume.`, o.id);
+      paintIssues(o);
       continue;
     }
+    paintIssues(o);
     if (o.positions.length !== o.triangleCount * 9 || o.triangleCount === 0) {
       err("mesh_mismatch", `${o.name}: the geometry doesn't match the imported model (a reduced display copy can't be sliced).`, o.id);
       continue;
@@ -202,8 +231,20 @@ export function validateSliceRequest(req: SliceRequest, caps: SlicerCapabilities
     if (b.min[2] < -TOL) err("below_plate", `${o.name} goes below the build plate.`, o.id);
     if (b.max[2] > p.maxZ + TOL) err("too_tall", `${o.name} is taller than the build volume.`, o.id);
     if (b.min[2] > TOL) err("floating", `${o.name} floats ${b.min[2].toFixed(2)} mm above the plate. Drop it to the plate first.`, o.id);
+    const height = b.max[2] - b.min[2];
+    for (const r of rangeIssues(o.ranges ?? [], height)) err("height_range", `${o.name}: ${r}`, o.id);
+    if (o.layerProfile?.length) for (const r of layerProfileIssues(o.layerProfile, height, req.settings.firstLayerHeight, req.printer)) err("layer_profile", `${o.name}: ${r}`, o.id);
   }
+  if (usesModelContract(req.objects) && caps.input.modelContract !== "supported") err("model_contract_unsupported", `${caps.engine.name} doesn't support parts, modifiers, per-object settings, height ranges, layer-height profiles or painting. Update Spoolroom or reload the page.`);
   return issues;
+
+  function paintIssues(o: SliceObject) {
+    for (const [k, v] of Object.entries(o.paint ?? {})) {
+      if (!v) continue;
+      if (v.length !== o.triangleCount) err("paint_mismatch", `${o.name}: ${k} painting doesn't match the model's triangles; paint again.`, o.id);
+      else if (v.some((x) => x > 2)) err("paint_invalid", `${o.name}: invalid ${k} painting.`, o.id);
+    }
+  }
 }
 
 /** How far a skirt, brim or raft reaches beyond the model's footprint (mm). */
@@ -293,3 +334,20 @@ export function validateCalibration(req: SliceRequest): RequestIssue[] {
   return out;
 }
 
+
+/**
+ * A manual layer-height profile the engine will accept: z, height pairs from 0 to the object's
+ * top, the first height equal to the first layer, every height within the printer's limits.
+ * (The engine checks again and refuses, rather than silently replaces, a profile it can't use.)
+ */
+export function layerProfileIssues(p: number[], height: number, firstLayer: number, printer: { layerHeight: { min: number; max: number } }): string[] {
+  const out: string[] = [];
+  if (p.length < 4 || p.length % 2 || !p.every(Number.isFinite)) return ["the layer-height profile is malformed."];
+  if (p[0] !== 0) out.push("the layer-height profile must start at the bottom (z = 0).");
+  for (let i = 2; i < p.length; i += 2) if (p[i] <= p[i - 2]) { out.push("layer-height profile heights must increase."); break; }
+  if (Math.abs(p[p.length - 2] - height) > 1e-3) out.push(`the layer-height profile must end at the top (${height.toFixed(3)} mm).`);
+  if (Math.abs(p[1] - firstLayer) > 1e-9) out.push(`the first layer must be ${firstLayer} mm (the first layer height).`);
+  const { min: lo, max: hi } = printer.layerHeight;
+  for (let i = 3; i < p.length; i += 2) if (p[i] < lo - 1e-9 || p[i] > hi + 1e-9) { out.push(`layer heights must stay between ${lo} and ${hi} mm for this printer.`); break; }
+  return out;
+}

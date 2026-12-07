@@ -8,7 +8,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Page, expect, test } from "@playwright/test";
 
-const ENGINE = existsSync(join(process.cwd(), "public/engines/orcawasm/2.4.2-patch29/slicer-mt.wasm"));
+const ENGINE = existsSync(join(process.cwd(), "public/engines/orcawasm/2.4.2-patch29-sr1/slicer-mt.wasm"));
 const STL = "tests/fixtures/models/realworld/openscad-bracket-binary.stl";
 const ORCA = ["my-ender.json", "my-pla.json", "my-pva.json"].map((f) => `tests/fixtures/orca/${f}`);
 type W = { __spoolroomStudio?: { preview(): { sha256: string } | null }; __spoolroomPrepare?: { getSnapshot(): { meshes: unknown[] } } };

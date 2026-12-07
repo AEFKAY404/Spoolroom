@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { type Page, expect, test } from "@playwright/test";
 
-const ENGINE = existsSync("public/engines/orcawasm/2.4.2-patch29/slicer-mt.wasm");
+const ENGINE = existsSync("public/engines/orcawasm/2.4.2-patch29-sr1/slicer-mt.wasm");
 type W = { __spoolroomPrepare?: { getSnapshot(): { meshes: unknown[]; volumes: { role: string }[] } } };
 
 async function sliceAndDownload(page: Page) {
@@ -35,7 +35,7 @@ test("a support blocker removes supports and is never printed; Preview isolates 
   await page.getByTestId("object-list").getByRole("button", { name: "tee_overhang", exact: true }).click();
 
   // A blocker box over the whole object.
-  await page.getByTestId("add-support-volume").selectOption("support-blocker|cube");
+  await page.getByTestId("add-volume").selectOption("support-blocker|cube");
   await expect(page.getByTestId("volume-panel")).toBeVisible();
   await expect(page.getByTestId("volume-item")).toHaveAttribute("data-role", "support-blocker");
   await page.getByTestId("transform-scale").click();

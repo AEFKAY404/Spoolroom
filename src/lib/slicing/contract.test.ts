@@ -4,7 +4,7 @@ import { writeBinaryStl } from "@/lib/mesh/stl";
 import type { MeshAsset } from "@/lib/mesh/types";
 import { SLICING_CONTRACT_VERSION, settingsHash, sliceObjectFrom, validateSliceRequest, type SliceRequest } from "./contract";
 import { orcaCapabilities } from "./engines/orcawasm/host";
-import { orcaProject, rowMajor, stlBytes, toOrcaSettings } from "./engines/orcawasm/mapping";
+import { nativeOverrides, orcaProject, rowMajor, stlBytes, toOrcaSettings } from "./engines/orcawasm/mapping";
 import { defaultSettings, SV06_SLICING } from "./settings/presets";
 
 const CAPS = orcaCapabilities("browser-worker");
@@ -104,5 +104,44 @@ describe("OrcaWasm adapter mapping", () => {
 
   it("refuses to send non-finite numbers", () => {
     expect(() => toOrcaSettings({ ...defaultSettings(), infillDensity: Number.POSITIVE_INFINITY }, SV06_SLICING)).toThrow(/non-finite/);
+  });
+});
+
+describe("engine model contract 1 (v2.6)", () => {
+  const s = defaultSettings();
+  it("maps object and region settings to native diffs within their scope, and refuses others", () => {
+    expect(nativeOverrides(s, { wallLoops: 5, infillDensity: 40 }, SV06_SLICING, "region")).toEqual({ wall_loops: "5", sparse_infill_density: "40%" });
+    expect(nativeOverrides(s, { wallLoops: s.wallLoops }, SV06_SLICING, "object")).toEqual({});
+    expect(() => nativeOverrides(s, { nozzleTemp: 230 }, SV06_SLICING, "object")).toThrow(/can't be changed/);
+    expect(() => nativeOverrides(s, { layerHeight: 0.1 }, SV06_SLICING, "region")).toThrow(/can't be changed/);
+  });
+
+  it("sends volumes, settings, ranges, profiles and paint; painted geometry gets its own mesh", () => {
+    const asset = cube();
+    const a = { ...at(asset, [110, 110, 10]), overrides: { wallLoops: 4 }, ranges: [{ min: 10, max: 20, overrides: { infillDensity: 50 } }], paint: { support: new Uint8Array(12).fill(1), seam: new Uint8Array(12) } };
+    const neg = { ...at(asset, [110, 110, 10]), id: "n", role: "negative-volume" as const, parentId: "a" };
+    const mod = { ...at(asset, [110, 110, 10]), id: "m", role: "modifier" as const, parentId: "a", overrides: { infillDensity: 80 } };
+    const { blob, manifest } = orcaProject([a, neg, mod], { settings: s, printer: SV06_SLICING });
+    expect(manifest.meshes).toHaveLength(2);
+    expect(manifest.meshes[0].faceAttributes).toEqual([{ semantic: "support", domain: "triangle", format: "u8", dataRange: { offset: 84 + 12 * 50, length: 12 } }]);
+    expect(blob[84 + 12 * 50]).toBe(1);
+    expect(manifest.objects[0]).toMatchObject({ config: { wall_loops: "4" }, layerRanges: [{ min: 10, max: 20, config: { sparse_infill_density: "50%" } }] });
+    expect(manifest.modifierVolumes.map((v) => [v.role, v.meshId, v.config])).toEqual([["negative-volume", "mesh-1", undefined], ["modifier", "mesh-1", { sparse_infill_density: "80%" }]]);
+  });
+
+  it("validates paint, ranges and layer profiles before any engine runs, and needs the engine contract", () => {
+    const asset = cube();
+    const o = at(asset, [110, 110, 10]);
+    const caps = { ...CAPS, input: { ...CAPS.input, modelContract: "supported" as const } };
+    const errs = (x: typeof o) => validateSliceRequest(request([x]), caps, { crossOriginIsolated: true }).filter((i) => i.severity === "error").map((i) => i.code);
+    expect(errs({ ...o, paint: { support: new Uint8Array(11) } })).toEqual(["paint_mismatch"]);
+    expect(errs({ ...o, ranges: [{ min: 0, max: 10, overrides: {} }, { min: 5, max: 15, overrides: {} }] })).toEqual(["height_range"]);
+    expect(errs({ ...o, layerProfile: [0, s.firstLayerHeight, 20, 0.2] })).toEqual([]);
+    expect(errs({ ...o, layerProfile: [0, s.firstLayerHeight, 10, 0.2] })).toEqual(["layer_profile"]);
+    expect(errs({ ...o, layerProfile: [0, s.firstLayerHeight, 20, 0.5] })).toEqual(["layer_profile"]);
+    const older = { ...CAPS, input: { ...CAPS.input, modelContract: "unsupported" as const } };
+    const olderErrs = (x: typeof o) => validateSliceRequest(request([x]), older, { crossOriginIsolated: true }).filter((i) => i.severity === "error").map((i) => i.code);
+    expect(olderErrs({ ...o, overrides: { wallLoops: 4 } })).toContain("model_contract_unsupported");
+    expect(olderErrs(o)).toEqual([]);
   });
 });

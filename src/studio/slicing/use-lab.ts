@@ -32,6 +32,10 @@ export function useLab({ getClient, profile, caps, isolated, buildRequest }: {
   const [exp, setExp] = useState<LabExperiment | null>(null);
   const [running, setRunning] = useState(false);
   const cancelled = useRef(false);
+  // v2.6: the plate's objects as they were when the experiment started — geometry, placement,
+  // per-object and regional settings, height ranges, layer profiles and painting — so editing the
+  // plate mid-run can't change later candidates. Only the varied settings differ between them.
+  const frozen = useRef<{ plateId: string; objects: SliceRequest["objects"] } | null>(null);
 
   const update = (i: number, patch: Partial<LabRow>) => setExp((e) => (e ? { ...e, rows: e.rows.map((r, k) => (k === i ? { ...r, ...patch } : r)) } : e));
 
@@ -40,6 +44,7 @@ export function useLab({ getClient, profile, caps, isolated, buildRequest }: {
     if (!profile) throw new Error("No slicing profile.");
     const req = buildRequest(plateId, c.settings as PrintSettings);
     if (!req) throw new Error("The plate is empty or gone.");
+    if (frozen.current?.plateId === plateId) req.objects = frozen.current.objects;
     const bad = validateSliceRequest(req, caps, { crossOriginIsolated: isolated }).find((x) => x.severity === "error" && x.code !== "cross_origin_isolation");
     if (bad) throw new Error(bad.message);
     const r = await getClient().slice(req);
@@ -85,9 +90,11 @@ export function useLab({ getClient, profile, caps, isolated, buildRequest }: {
   }, [sliceOne]);
 
   const start = useCallback((e: LabExperiment) => {
+    const base = e.rows[0] ? buildRequest(e.plateId, e.rows[0].candidate.settings as PrintSettings) : null;
+    frozen.current = base ? { plateId: e.plateId, objects: base.objects } : null;
     setExp(e);
     void run(e);
-  }, [run]);
+  }, [run, buildRequest]);
   const cancel = useCallback(() => {
     cancelled.current = true;
     getClient().cancel();

@@ -6,7 +6,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
-const ENGINE = existsSync("public/engines/orcawasm/2.4.2-patch29/slicer-mt.wasm");
+const ENGINE = existsSync("public/engines/orcawasm/2.4.2-patch29-sr1/slicer-mt.wasm");
 type W = { __spoolroomPrepare?: { getSnapshot(): { meshes: unknown[]; state: { plates: { name: string; calibration?: unknown }[] } } } };
 
 test("temperature tower: create, slice with the changes at their heights, apply the chosen block", async ({ page }) => {

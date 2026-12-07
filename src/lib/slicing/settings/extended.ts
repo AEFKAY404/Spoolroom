@@ -205,7 +205,8 @@ export function deriveExtended(process: Record<string, unknown>, filament: Recor
       if (x.type === "bool") v = str === "1" || str === "true";
       else if (x.type === "num" || x.type === "pct") {
         const nv = Number(str.replace(/%$/, ""));
-        if (Number.isFinite(nv) && (x.type === "pct" || !str.endsWith("%"))) v = nv;
+        // OrcaSlicer reads a plain number written with "%" (e.g. bridge_speed "50%") as that number.
+        if (Number.isFinite(nv)) v = nv;
       } else if (x.options?.some((o) => o.value === str)) v = str;
       else foreign[x.id] = `The profile's ${x.label.toLowerCase()} is “${str}”. It stays in effect unless you change it.`;
     }

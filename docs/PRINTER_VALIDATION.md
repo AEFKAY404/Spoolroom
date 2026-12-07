@@ -264,3 +264,29 @@ Report what happened, with the file and the settings hash. Don't retry that file
   validated only. Other materials need their own runs.
 - Repeat stages 1–2 whenever the engine build, the upstream profile or Spoolroom's mapping
   changes. The settings hash and engine build in diagnostics make this traceable.
+
+## v2.6 requalification (engine `+spoolroom.1`)
+
+The full harness (`npm run profiles:harness`, 4 shards) on the v2.6 engine, compared with the
+results recorded at v1.6:
+
+| | v1.6 | v2.6 |
+|---|---|---|
+| Slices | 7,780 | 7,780 |
+| Passing | 6,882 | 6,901 |
+| Passing at v1.6, failing now | — | **0** |
+| Identical outcome | — | 7,752 |
+
+The 19 newly passing slices had failed with engine errors at v1.6 (fixed by app changes since).
+The printer catalog itself is unchanged; no printer was added or removed.
+
+Engine output against the previous engine (`HARNESS_DIGEST`, 1,374 representative slices,
+current app): G-code identical except the generation timestamp and `; printing object … id:`
+comments, whose id OrcaSlicer leaves uninitialized on this path (already arbitrary before);
+executable lines, including Klipper `EXCLUDE_OBJECT` names, are byte-identical. Harness
+outcomes: identical for all 1,419 representative slices.
+
+Found and fixed on the way: settings display for some catalog printers (bridge/ironing speeds
+written as percentages, support bottom interface layers, tree brim off), and a use-after-free
+race in Emscripten 3.1.74's synchronous proxying that intermittently crashed long runs
+(backport of emscripten-core/emscripten#26582; docs/CORRESPONDING_SOURCE.md).

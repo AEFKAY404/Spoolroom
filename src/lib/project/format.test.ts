@@ -39,14 +39,14 @@ describe("project format", () => {
   });
 
   it("refuses newer schemas, other files and broken references", () => {
-    expect(() => migrate({ format: "spoolroom-project", schema: 2 })).toThrow(/newer Spoolroom/);
+    expect(() => migrate({ format: "spoolroom-project", schema: 3 })).toThrow(/newer Spoolroom/);
     expect(() => migrate({ format: "something-else", schema: 1 })).toThrow(ProjectError);
     const p = JSON.parse(JSON.stringify({ format: "spoolroom-project", schema: 1, ...input().project }));
     p.workspace.objects[0].assetId = "missing";
     expect(() => validateProject(p)).toThrow(/object/);
     const q = JSON.parse(JSON.stringify({ format: "spoolroom-project", schema: 1, ...input().project }));
     q.workspace.objects[2].parentId = "nobody";
-    expect(() => validateProject(q)).toThrow(/support volume/);
+    expect(() => validateProject(q)).toThrow(/volume/);
     const r = JSON.parse(JSON.stringify({ format: "spoolroom-project", schema: 1, ...input().project }));
     r.assets[0].path = "../../etc/passwd";
     expect(() => validateProject(r)).toThrow(/model/);
@@ -70,5 +70,36 @@ describe("project format", () => {
     const v = validateProject(p);
     expect(v.extensions).toEqual({});
     expect((v as unknown as Record<string, unknown>).script).toBeUndefined();
+  });
+});
+
+describe("project schema 2 (v2.6)", () => {
+  it("round-trips the model hierarchy, settings, height ranges, layer profile and painting; v2.5 files still open", () => {
+    const i = input();
+    const tris = cube.length / 9;
+    const paint = new Uint8Array(tris).map((_, k) => k % 3);
+    const objs = i.project.workspace.objects;
+    objs[0] = { ...objs[0], overrides: { wallLoops: 4, nozzleTemp: 260 } as Record<string, number>, ranges: [{ min: 5, max: 10, overrides: { infillDensity: 60 } }], layerProfile: [0, 0.2, 20, 0.2], paint: { support: "paint/o1-support.u8" } };
+    objs.push({ id: "m1", name: "Modifier", assetId: "a1", format: "generated", plateId: "p1", transform: T, visible: true, locked: false, role: "modifier", parentId: "o1", overrides: { infillDensity: 80 } });
+    objs.push({ id: "n1", name: "Hole", assetId: "a1", format: "generated", plateId: "p1", transform: T, visible: true, locked: false, role: "negative-volume", parentId: "o1" });
+    const { project, paint: pt } = unpackProject(packProject({ ...i, paint: new Map([["paint/o1-support.u8", paint]]) }));
+    expect(project.schema).toBe(2);
+    const o1 = project.workspace.objects.find((o) => o.id === "o1")!;
+    // Machine-wide settings never pass at object scope.
+    expect(o1).toMatchObject({ overrides: { wallLoops: 4 }, ranges: [{ min: 5, max: 10, overrides: { infillDensity: 60 } }], layerProfile: [0, 0.2, 20, 0.2] });
+    expect(o1.overrides).not.toHaveProperty("nozzleTemp");
+    expect([...pt.get("paint/o1-support.u8")!]).toEqual([...paint]);
+    expect(project.workspace.objects.find((o) => o.id === "m1")).toMatchObject({ role: "modifier", overrides: { infillDensity: 80 } });
+    expect(project.workspace.objects.find((o) => o.id === "n1")).toMatchObject({ role: "negative-volume", parentId: "o1" });
+    // A schema-1 file (v2.5) opens as it was.
+    const v1 = JSON.parse(JSON.stringify({ format: "spoolroom-project", schema: 1, ...input().project, extensions: {} }));
+    expect(validateProject(v1).workspace.objects.map((o) => o.id)).toEqual(["o1", "o2", "v1"]);
+  });
+
+  it("refuses painting that doesn't match its model", () => {
+    const i = input();
+    i.project.workspace.objects[0] = { ...i.project.workspace.objects[0], paint: { seam: "paint/x.u8" } };
+    expect(() => unpackProject(packProject({ ...i, paint: new Map([["paint/x.u8", new Uint8Array(5)]]) }))).toThrow(/doesn't match/);
+    expect(() => unpackProject(packProject({ ...i, paint: new Map([["paint/x.u8", new Uint8Array(cube.length / 9).fill(7)]]) }))).toThrow(/doesn't match/);
   });
 });

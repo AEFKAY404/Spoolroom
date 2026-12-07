@@ -9,6 +9,7 @@ import { type ColorMode, type Quality, ToolpathRenderer } from "./toolpath-rende
 import { ViewCube } from "./view-cube";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
 import { type ModelHit, ModelRenderer, PRINTER_TO_WORLD } from "./model-renderer";
+import type { Vec3 } from "@/lib/mesh/types";
 
 export interface ViewState {
   colorMode: ColorMode;
@@ -225,6 +226,9 @@ export class StudioEngine {
     this.resize();
     canvas.addEventListener("webglcontextlost", this.onLost, false);
     canvas.addEventListener("webglcontextrestored", this.onRestored, false);
+    canvas.addEventListener("pointerdown", this.onToolDown, { capture: true });
+    canvas.addEventListener("pointermove", this.onToolMove, { capture: true });
+    canvas.addEventListener("pointerup", this.onToolUp, { capture: true });
     canvas.addEventListener("pointerdown", this.onDown);
     canvas.addEventListener("pointerup", this.onUp);
     canvas.addEventListener("pointermove", this.onMove);
@@ -489,12 +493,36 @@ export class StudioEngine {
     this.requestRender();
   }
 
+  /** v2.6: seam positions in Preview (printer coordinates, 3 floats each), up to `maxZ`; null clears. */
+  private seams: THREE.Points | null = null;
+  setSeams(points: Float32Array | null, maxZ = Infinity) {
+    if (this.seams) {
+      this.seams.removeFromParent();
+      this.seams.geometry.dispose();
+      (this.seams.material as THREE.Material).dispose();
+      this.seams = null;
+    }
+    if (points?.length) {
+      let n = points.length;
+      if (Number.isFinite(maxZ)) { const keep: number[] = []; for (let i = 0; i < points.length; i += 3) if (points[i + 2] <= maxZ + 1e-6) keep.push(points[i], points[i + 1], points[i + 2]); points = new Float32Array(keep); n = keep.length; }
+      if (n) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.BufferAttribute(points, 3));
+        this.seams = new THREE.Points(g, new THREE.PointsMaterial({ color: "#f5a524", size: 5, sizeAttenuation: false }));
+        this.seams.renderOrder = 11;
+        this.focus.add(this.seams);
+      }
+    }
+    this.requestRender();
+  }
+
   /**
    * Preflight (v2.4): draws what a warning is about over everything else — open edges as lines,
    * located points as dots, and the region as a box — and frames it. Null clears it.
    */
   setFocus(f: { segments?: Float32Array; points?: [number, number, number][]; box?: { min: [number, number, number]; max: [number, number, number] }; frame?: boolean } | null) {
     for (const c of [...this.focus.children]) {
+      if (c === this.seams) continue;
       c.removeFromParent();
       const o = c as THREE.Mesh | THREE.LineSegments | THREE.Points;
       o.geometry.dispose();
@@ -775,6 +803,46 @@ export class StudioEngine {
     this.requestRender();
   };
 
+  // ---- v2.6: a pointer tool (painting) gets pointer events first --------------------------
+  private pointerTool: PointerTool | null = null;
+  private toolStroke = false;
+  /** While set, a left-button drag that the tool accepts paints instead of orbiting. */
+  setPointerTool(tool: PointerTool | null) {
+    if (this.toolStroke) this.pointerTool?.up();
+    this.toolStroke = false;
+    this.cam.controls.enabled = true;
+    this.pointerTool = tool;
+  }
+  /** A ray under a canvas point in printer coordinates (mm). */
+  rayAt(px: number, py: number): { origin: Vec3; dir: Vec3 } {
+    const ndc = new THREE.Vector2((px / this.width) * 2 - 1, -(py / this.height) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.cam.camera);
+    const toPrinter = new THREE.Matrix4().copy(PRINTER_TO_WORLD).invert();
+    const o = this.raycaster.ray.origin.clone().applyMatrix4(toPrinter);
+    const d = this.raycaster.ray.direction.clone().transformDirection(toPrinter);
+    return { origin: o.toArray() as Vec3, dir: d.toArray() as Vec3 };
+  }
+  private readonly onToolDown = (e: PointerEvent) => {
+    if (!this.pointerTool || e.button !== 0 || this.workspaceMode !== "prepare") return;
+    if (!this.pointerTool.down(this.rayAt(e.offsetX, e.offsetY), e)) return;
+    this.toolStroke = true;
+    this.cam.controls.enabled = false;
+    this.canvas.setPointerCapture?.(e.pointerId);
+    e.stopImmediatePropagation();
+  };
+  private readonly onToolMove = (e: PointerEvent) => {
+    if (!this.pointerTool) return;
+    this.pointerTool.move(this.rayAt(e.offsetX, e.offsetY), this.toolStroke, e);
+    if (this.toolStroke) e.stopImmediatePropagation();
+  };
+  private readonly onToolUp = (e: PointerEvent) => {
+    if (!this.toolStroke) return;
+    this.toolStroke = false;
+    this.cam.controls.enabled = true;
+    this.pointerTool?.up();
+    e.stopImmediatePropagation();
+  };
+
   private readonly onDown = (e: PointerEvent) => {
     this.down = { x: e.offsetX, y: e.offsetY, t: performance.now() };
     this.gizmoDown = false;
@@ -900,6 +968,9 @@ export class StudioEngine {
     this.ro.disconnect();
     this.canvas.removeEventListener("webglcontextlost", this.onLost);
     this.canvas.removeEventListener("webglcontextrestored", this.onRestored);
+    this.canvas.removeEventListener("pointerdown", this.onToolDown, { capture: true });
+    this.canvas.removeEventListener("pointermove", this.onToolMove, { capture: true });
+    this.canvas.removeEventListener("pointerup", this.onToolUp, { capture: true });
     this.canvas.removeEventListener("pointerdown", this.onDown);
     this.canvas.removeEventListener("pointerup", this.onUp);
     this.canvas.removeEventListener("pointermove", this.onMove);
@@ -917,4 +988,12 @@ export class StudioEngine {
     this.renderer.dispose();
     this.renderer.forceContextLoss();
   }
+}
+
+/** v2.6: a viewport tool that takes pointer strokes (rays in printer coordinates). */
+export interface PointerTool {
+  /** Return true to take the stroke (the camera doesn't move while it lasts). */
+  down(ray: { origin: Vec3; dir: Vec3 }, e: PointerEvent): boolean;
+  move(ray: { origin: Vec3; dir: Vec3 }, stroking: boolean, e: PointerEvent): void;
+  up(): void;
 }

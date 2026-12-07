@@ -1,5 +1,6 @@
 "use client";
 
+import { seamPoints } from "@/lib/gcode/seams";
 import { FailureDetails } from "./failure-details";
 import { useWakeLock } from "@/lib/use-wake-lock";
 import { WORKSPACE_MODES } from "@/studio/scene/workspace";
@@ -43,7 +44,7 @@ import { adhesionMargin } from "@/lib/slicing/contract";
 import type { QualityPresetId } from "@/lib/slicing/settings/presets";
 import type { PrintSettings } from "@/lib/slicing/settings/schema";
 import { AnalysisStrip, Legend, LayerDetails, Performance, PickCard, PrintInfo, Section, type StudioSpool, Warnings } from "./inspector";
-import { ViewControls } from "./view-controls";
+import { ViewControls, type ViewToggles } from "./view-controls";
 import { type DetailChoice, HighDetailDialog, detailDecision } from "./high-detail";
 import { LayerControls, type LayerMode, LayerRail, PlaybackBar, PlaybackControls, type PlaybackProps, type PlayMode, modeFor } from "./timeline";
 
@@ -144,7 +145,7 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   const [detailChoice, setDetailChoice] = useState<DetailChoice<File> | null>(null);
   const [renderFailure, setRenderFailure] = useState(false);
   const [mask, setMask] = useState(ALL_FEATURES_MASK);
-  const [toggles, setToggles] = useState({ grid: true, volume: true, travel: false, bounds: false, ortho: false });
+  const [toggles, setToggles] = useState<ViewToggles>({ grid: true, volume: true, travel: false, bounds: false, ortho: false, seams: false });
   // Orbit, pan and zoom are on the pointer (drag, right-drag, wheel); there are no tool buttons.
   const tool: NavTool = "orbit";
   const [pick, setPick] = useState<PickInfo | null>(null);
@@ -545,6 +546,18 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
     if (m === "range") setRange([0, last]);
   };
   const activeLayer = layers[layerMode === "range" ? range[1] : layerMode === "all" ? last : sel] ?? null;
+  // v2.6: seam positions of the open G-code, up to the shown layer (read only while the toggle is on).
+  const [seamPts, setSeamPts] = useState<{ file: File; pts: Float32Array } | null>(null);
+  useEffect(() => {
+    if (!toggles.seams || !file || seamPts?.file === file) return;
+    let live = true;
+    void file.text().then((t) => { if (live) setSeamPts({ file, pts: seamPoints(t) }); });
+    return () => { live = false; };
+  }, [toggles.seams, file, seamPts]);
+  const seamMaxZ = activeLayer?.z ?? Infinity;
+  useEffect(() => {
+    eng?.setSeams(toggles.seams && mode === "preview" && seamPts && seamPts.file === file ? seamPts.pts : null, seamMaxZ);
+  }, [eng, toggles.seams, mode, seamPts, file, seamMaxZ]);
 
   useEffect(() => {
     compareOpenRef.current = (f) => {
@@ -642,6 +655,19 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
     // eslint-disable-next-line react-hooks/set-state-in-effect -- mirrors the slicing hook's readiness for Prepare (created before it)
     setCalReady(calAvailable);
   }, [calAvailable, calOpen]);
+  // v2.6: inherited values and layer limits for per-object settings and layer heights.
+  // Settings objects are rebuilt on render: compare by value so this can't loop.
+  const layerLimits = slicing.inspectProfile?.layerHeight;
+  const setModelCtx = prep.setModelCtx;
+  const modelCtxKey = slicing.settings && layerLimits ? JSON.stringify([slicing.settings, layerLimits.min, layerLimits.max]) : "";
+  useEffect(() => {
+    setModelCtx((prev) => {
+      if (!modelCtxKey) return null;
+      if (prev && JSON.stringify([prev.settings, prev.layerMin, prev.layerMax]) === modelCtxKey) return prev;
+      const [settings, layerMin, layerMax] = JSON.parse(modelCtxKey) as [PrintSettings, number, number];
+      return { settings, layerMin, layerMax };
+    });
+  }, [setModelCtx, modelCtxKey]);
   // Preview shows the active plate's own slice (v2.0: each plate keeps its result).
   const activeResult = slicing.plates.resultFor(prep.snap.state.activePlate);
   const hasResult = !!slicing.generated;

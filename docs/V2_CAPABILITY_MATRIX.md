@@ -61,18 +61,20 @@ needs our WASM integration (bridge) · **D** needs engine changes beyond the bri
 | Mesh simplification | E | Quadric edge collapse | No | Never silently; explicit action | Unit: error bound |
 | Arrange by footprint, rotation, exclusions, locks | E | 2D hull/raster packing | No | Never outside printable area | Unit |
 | Multiple plates | E + B | One slice per plate (or engine multi-plate) | No | Per-plate validation | E2E |
-| Boolean union / subtraction, negative volumes | E (lib) / C | Needs robust CSG (e.g. manifold-3d, Apache-2.0 WASM); engine can't take negative volumes | No | Validate result | Deferred: dependency review |
+| Negative volumes | **A** (v2.6) | role `negative-volume` → `NEGATIVE_VOLUME`; subtracted by the engine | Yes | — | Hole in toolpaths |
+| Multiple parts per object | **A** (v2.6) | role `part` → `MODEL_PART` | Yes | — | One object, both parts |
+| Boolean mesh editing (union / subtraction in Prepare) | E (lib) | Needs robust CSG (e.g. manifold-3d) | No | Validate result | Deferred: dependency review |
 | Embossed / engraved text | E | Font outlines + extrusion (+ boolean for engrave) | No | Font licence | Deferred with booleans |
 | Support enforcer / blocker volumes | **A** (v2.1) | `modifierVolumes`, matrix = inverse(object) × volume | No | Not printed (tested) | `tests/engine/supports.test.ts` |
 | Tree / normal support parameters | **A** (v2.1) | `support_type`, `support_style`, `tree_support_branch_*`, `support_base_pattern`, `support_interface_*`, `support_top_z_distance`, `support_bottom_z_distance`, `support_object_xy_distance`, `support_expansion`, `tree_support_brim_width`… | No | Ranges | Echo + support length change |
-| Support painting | **C** | Bridge must apply `faceAttributes` semantic `support` to `ModelVolume::supported_facets` | **Yes** (bridge) | — | Engine milestone |
+| Support painting | **A** (v2.6) | Engine model contract 1 (docs/ENGINE_CONTRACT.md): `faceAttributes` `support` → `supported_facets` | Yes (bridge patch) | Per-triangle; cleared by cut/split/repair | `model-contract-check.ts` (enforce, block) |
 | Support preview isolation | A/E | Existing feature mask in Preview | No | — | — |
 | Adaptive layer height (automatic) | **A** (v2.2) | `adaptive_layer_height`, `_quality` | No | Min/max layer from process | Variable Z in G-code |
-| Manual layer-height profile | **C** | Bridge must accept `layer_height_profile` per object | **Yes** | Respect min/max | Engine milestone |
-| Modifier meshes (regional settings) | **C** | Bridge must accept `PARAMETER_MODIFIER` volumes with config | **Yes** | Regional ranges | Engine milestone |
-| Per-object settings | **C** | Bridge must apply per-object `config` | **Yes** | Ranges | Engine milestone |
-| Height-range modifiers | **C** | Bridge must accept `layer_config_ranges` | **Yes** | — | Engine milestone |
-| Seam painting | **C** | `faceAttributes` semantic `seam` → `seam_facets` | **Yes** | — | Engine milestone |
+| Manual layer-height profile | **A** (v2.6) | Engine model contract 1 (docs/ENGINE_CONTRACT.md): `layerHeightProfile` → `layer_height_profile` | Yes | Printer min/max; refused, not replaced, when invalid | Z steps in G-code |
+| Modifier meshes (regional settings) | **A** (v2.6) | Engine model contract 1 (docs/ENGINE_CONTRACT.md): role `modifier` + region `config` | Yes | Region keys only | Infill inside vs outside |
+| Per-object settings | **A** (v2.6) | Engine model contract 1 (docs/ENGINE_CONTRACT.md): object `config` | Yes | Object + region keys | Walls per object in one G-code |
+| Height-range modifiers | **A** (v2.6) | Engine model contract 1 (docs/ENGINE_CONTRACT.md): `layerRanges` → `layer_config_ranges` | Yes | No overlaps; region keys + layer height | Infill by height |
+| Seam painting | **A** (v2.6) | Engine model contract 1 (docs/ENGINE_CONTRACT.md): `faceAttributes` `seam` → `seam_facets` | Yes | Preference, not a guarantee | Seam angle per layer; Preview seams |
 | Extended quality/strength/speed/adhesion/cooling/travel settings | **A** (v2.2) | Native keys (e.g. `wall_generator`, `seam_gap`, `seam_slope_type`, `ironing_*`, `bridge_flow`, `xy_contour_compensation`, `elefant_foot_compensation`, `resolution`, `sparse_infill_pattern`, `infill_direction`, `wall_sequence`, `top_surface_pattern`, `*_speed`, `*_acceleration`, `brim_type`, `brim_object_gap`, `raft_layers`, `fan_*`, `slow_down_*`, `wipe`, `retract_*`, `z_hop_types`, `reduce_crossing_wall`…) | No | Machine limits; firmware-aware (pressure advance) | Echo + toolpath effect per group |
 | Arc fitting | **B** | `enable_arc_fitting` | No | Validator must bound arc extents, not only endpoints | Bounds test with arcs |
 | Spiral vase, fuzzy skin | **A** (v2.2) | `spiral_mode`, `fuzzy_skin*` | No | — | Toolpaths |
@@ -110,7 +112,7 @@ stay on hold.
    Print Intent presets (a stated goal — e.g. strong, fast, visual — mapped to fixed, documented
    setting changes, never inferred); shareable print recipes (settings + intent as a versioned,
    validated file); interactive visual explanations of slicing settings in Custom.
-7. **v2.6 Engine milestone** (C): one bridge extension and rebuild for face attributes (support
+7. **v2.6 Engine milestone** (C) — released: one bridge extension and rebuild for face attributes (support
    and seam painting), parameter modifiers and negative volumes, per-object settings, height
    ranges and manual layer-height profiles — with a new corresponding-source archive and
    requalification.

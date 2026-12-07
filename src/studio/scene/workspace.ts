@@ -57,11 +57,33 @@ export interface MeshEntity extends EntityBase {
    */
   role?: VolumeRole;
   parentId?: string;
+  /**
+   * v2.6 (engine model contract 1). Settings that differ for this object (object scope) or this
+   * part / modifier (region scope), as Spoolroom settings (src/lib/slicing/scopes.ts).
+   */
+  overrides?: Record<string, unknown>;
+  /** Objects: settings by height (object Z, mm, 0 = its bottom); never overlapping. */
+  ranges?: HeightRange[];
+  /** Objects: a manual layer-height profile (z, height pairs from 0 to the object's top). */
+  layerProfile?: number[];
+  /**
+   * Objects and parts: painting, one value per triangle of the asset's full-resolution geometry
+   * (0 none, 1 enforce / prefer, 2 block / avoid). Kept through moving, turning, scaling and
+   * mirroring (triangles keep their index); cleared when the geometry changes (cut, split,
+   * repair), never moved onto other triangles.
+   */
+  paint?: { support?: Uint8Array; seam?: Uint8Array };
 }
 
+import type { HeightRange } from "@/lib/slicing/scopes";
 import type { CalibrationKind, CalibrationParams, CalibrationPrinter } from "@/lib/calibration/calibration";
 
-export type VolumeRole = "support-enforcer" | "support-blocker";
+export type VolumeRole = "support-enforcer" | "support-blocker" | "part" | "negative-volume" | "modifier";
+export const VOLUME_LABELS: Record<VolumeRole, string> = {
+  "part": "Part", "negative-volume": "Negative volume", "modifier": "Modifier", "support-enforcer": "Support enforcer", "support-blocker": "Support blocker",
+};
+/** Volumes that print (parts) versus ones that only shape or tune the print. */
+export const isPrintedRole = (r: VolumeRole | undefined) => !r || r === "part";
 export const isVolume = (e: Entity) => e.kind === "mesh" && !!e.role;
 
 /** A build plate of the workspace (v2.0): its objects are sliced together into one G-code. */
@@ -253,10 +275,24 @@ export const compound = (label: string, cmds: Command[]): Command => ({
   revert: (s) => [...cmds].reverse().reduce((st, c) => c.revert(st), s),
 });
 
+/** v2.6 model fields of an object or volume, changed together as one undo step. */
+export type ModelPatch = Partial<Pick<MeshEntity, "overrides" | "ranges" | "layerProfile" | "paint" | "role" | "name" | "parentId" | "plateId">>;
+export const patchModel = (s0: WorkspaceState, id: string, patch: ModelPatch, label: string): Command => {
+  const e = s0.entities.find((x) => x.id === id) as MeshEntity | undefined;
+  const before: ModelPatch = {};
+  if (e) for (const k of Object.keys(patch) as (keyof ModelPatch)[]) (before as Record<string, unknown>)[k] = e[k];
+  const put = (p: ModelPatch) => (s: WorkspaceState): WorkspaceState => ({ ...s, entities: s.entities.map((x) => (x.id === id && x.kind === "mesh" ? ({ ...x, ...p } as MeshEntity) : x)) });
+  return { label, apply: put(patch), revert: put(before) };
+};
+
+type GeometryChange = { assetId: string; transform: Transform; sizeMm: Vec3 | null } & Pick<ModelPatch, "paint" | "ranges" | "layerProfile">;
 /** Points entities at different assets with new transforms (cut, mirror): one step, both kept for undo. */
-export const replaceGeometry = (s0: WorkspaceState, next: Map<string, { assetId: string; transform: Transform; sizeMm: Vec3 | null }>, label: string): Command => {
-  const prev = new Map<string, { assetId: string; transform: Transform; sizeMm: Vec3 | null }>();
-  for (const e of s0.entities) if (e.kind === "mesh" && next.has(e.id)) prev.set(e.id, { assetId: e.assetId, transform: e.transform, sizeMm: e.sizeMm });
+export const replaceGeometry = (s0: WorkspaceState, next: Map<string, GeometryChange>, label: string): Command => {
+  const prev = new Map<string, GeometryChange>();
+  for (const e of s0.entities) if (e.kind === "mesh" && next.has(e.id)) {
+    const n = next.get(e.id)!;
+    prev.set(e.id, { assetId: e.assetId, transform: e.transform, sizeMm: e.sizeMm, ...("paint" in n ? { paint: e.paint } : {}), ...("ranges" in n ? { ranges: e.ranges } : {}), ...("layerProfile" in n ? { layerProfile: e.layerProfile } : {}) });
+  }
   const put = (m: typeof next) => (s: WorkspaceState): WorkspaceState => ({
     ...s, entities: s.entities.map((x) => (x.kind === "mesh" && m.has(x.id) ? { ...x, ...m.get(x.id)! } : x)),
   });

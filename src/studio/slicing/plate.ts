@@ -24,14 +24,14 @@ export function buildSliceRequest(meshes: MeshEntity[], assets: ReadonlyMap<stri
       missing.push(m.name);
       continue;
     }
-    objects.push(sliceObjectFrom(asset, m.transform, m.id, m.name));
+    objects.push({ ...sliceObjectFrom(asset, m.transform, m.id, m.name), ...modelFields(m, asset) });
   }
-  // Support volumes of visible objects (v2.1): sent as modifiers, never printed.
+  // Volumes of visible objects: support volumes (v2.1); parts, negative volumes and modifiers (v2.6).
   const shown = new Set(objects.map((o) => o.id));
   for (const v of volumes) {
     const asset = assets.get(v.assetId);
     if (!v.visible || !v.role || !v.parentId || !shown.has(v.parentId) || !asset) continue;
-    objects.push({ ...sliceObjectFrom(asset, v.transform, v.id, v.name), role: v.role, parentId: v.parentId });
+    objects.push({ ...sliceObjectFrom(asset, v.transform, v.id, v.name), role: v.role, parentId: v.parentId, ...modelFields(v, asset) });
   }
   return { request: { contractVersion: SLICING_CONTRACT_VERSION, printer, settings, objects }, hidden, missing };
 }
@@ -43,6 +43,24 @@ export function buildSliceRequest(meshes: MeshEntity[], assets: ReadonlyMap<stri
 export function plateSignature(meshes: MeshEntity[], assets: ReadonlyMap<string, MeshAsset>, settings: PrintSettings, printerId: string, volumes: MeshEntity[] = []): string {
   const objects = [...meshes, ...volumes]
     .filter((m) => m.visible)
-    .map((m) => ({ id: m.id, sha: assets.get(m.assetId)?.sha256 ?? m.assetId, asset: m.assetId, t: m.transform, ...(m.role ? { role: m.role, parent: m.parentId } : {}) }));
+    .map((m) => ({ id: m.id, sha: assets.get(m.assetId)?.sha256 ?? m.assetId, asset: m.assetId, t: m.transform, ...(m.role ? { role: m.role, parent: m.parentId } : {}),
+      ...(m.overrides && Object.keys(m.overrides).length ? { o: m.overrides } : {}), ...(m.ranges?.length ? { r: m.ranges } : {}), ...(m.layerProfile?.length ? { lp: m.layerProfile } : {}),
+      ...(m.paint?.support ? { ps: digest(m.paint.support) } : {}), ...(m.paint?.seam ? { pm: digest(m.paint.seam) } : {}) }));
   return new Sha256().update(new TextEncoder().encode(canonical({ objects, settings, printerId }))).digestHex();
 }
+
+/** v2.6 model fields that reach the engine (paint only while it still matches the geometry). */
+function modelFields(m: MeshEntity, asset: MeshAsset): Partial<SliceRequest["objects"][number]> {
+  const out: Partial<SliceRequest["objects"][number]> = {};
+  if (m.overrides && Object.keys(m.overrides).length) out.overrides = m.overrides;
+  if (!m.role && m.ranges?.length) out.ranges = m.ranges;
+  if (!m.role && m.layerProfile?.length) out.layerProfile = m.layerProfile;
+  const tris = asset.positions.length / 9;
+  const paint: NonNullable<SliceRequest["objects"][number]["paint"]> = {};
+  if (m.paint?.support?.length === tris && m.paint.support.some((x) => x)) paint.support = m.paint.support;
+  if (m.paint?.seam?.length === tris && m.paint.seam.some((x) => x)) paint.seam = m.paint.seam;
+  if ((!m.role || m.role === "part") && (paint.support || paint.seam)) out.paint = paint;
+  return out;
+}
+
+const digest = (v: Uint8Array) => new Sha256().update(v).digestHex();

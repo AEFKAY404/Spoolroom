@@ -1,6 +1,6 @@
 {
   "$comment": "Controls whether the slicing engine (AGPL-3.0, docs/CORRESPONDING_SOURCE.md) is fetched into a deployment, and where users get the source. Checked by scripts/release/engine-release.ts before every build. Changing `production` to true is the release decision. `applicationSourceRef: version-tag` means the source of a deployment is the public repository's tag v<package version>; use `commit` when the deployed commit itself is public (e.g. a self-hosted fork). The public source tag of a deployed version carries exactly the values that deployment was built with. A self-hosted deployment sets `production`, `applicationSourcePublished` and `engineSourceReleasePublished` only after publishing and verifying its own source (docs/SELF_HOSTING.md); the build's release check verifies them.",
-  "engine": "orcawasm-2.4.2-patch29",
+  "engine": "orcawasm-2.4.2-patch29-sr1",
   "production": true,
   "preview": false,
   "sourceRepository": "https://github.com/AEFKAY404/Spoolroom",

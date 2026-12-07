@@ -1,6 +1,6 @@
 {
  "kind": "spoolroom-profile-harness",
- "engine": "wasm-v2.4.2-patch29-multithreaded",
+ "engine": "wasm-v2.4.2-patch29-multithreaded+spoolroom.1",
  "catalogVersion": "1.6.0-1",
  "results": [
   {
@@ -2998,7 +2998,7 @@
    "failures": [
     "homing: No homing command (G28).",
     "heating: Never waits for the nozzle to heat (M109).",
-    "print-bounds: X 0.7–205.0, Y 0.7–352.4, Z up to 20.00 mm (bed 350 × 350 × 350)."
+    "print-bounds: X 6.2–205.0, Y 6.2–352.4, Z up to 20.00 mm (bed 350 × 350 × 350)."
    ],
    "warnings": [
     "bed",
@@ -6245,48 +6245,104 @@
    "material": "TPU",
    "scenario": "cube",
    "process": "comgrow/0.20mm-standard-comgrow-t500",
-   "ok": false,
-   "failures": [
-    "engine: Invalid spacing supplied to Flow::with_spacing(), check your layer height and extrusion width"
-   ],
+   "ok": true,
+   "failures": [],
    "warnings": [],
-   "commands": []
+   "commands": [
+    "G21",
+    "G28",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "M84",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 140
   },
   {
    "variant": "comgrow-t500-0.4-nozzle",
    "material": "PLA",
    "scenario": "overhang-supports",
    "process": "comgrow/0.20mm-standard-comgrow-t500",
-   "ok": false,
-   "failures": [
-    "engine: Invalid spacing supplied to Flow::with_spacing(), check your layer height and extrusion width"
-   ],
+   "ok": true,
+   "failures": [],
    "warnings": [],
-   "commands": []
+   "commands": [
+    "G21",
+    "G28",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "M84",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 133
   },
   {
    "variant": "comgrow-t500-0.4-nozzle",
    "material": "PLA",
    "scenario": "cube",
    "process": "comgrow/0.16mm-optimal-comgrow-t500-0.4",
-   "ok": false,
-   "failures": [
-    "engine: Invalid spacing supplied to Flow::with_spacing(), check your layer height and extrusion width"
-   ],
+   "ok": true,
+   "failures": [],
    "warnings": [],
-   "commands": []
+   "commands": [
+    "G21",
+    "G28",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "M84",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 248
   },
   {
    "variant": "comgrow-t500-0.4-nozzle",
    "material": "PLA",
    "scenario": "cube",
    "process": "comgrow/0.28mm-superdraft-comgrow-t500-0.4",
-   "ok": false,
-   "failures": [
-    "engine: Invalid spacing supplied to Flow::with_spacing(), check your layer height and extrusion width"
-   ],
+   "ok": true,
+   "failures": [],
    "warnings": [],
-   "commands": []
+   "commands": [
+    "G21",
+    "G28",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "M84",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 248
   },
   {
    "variant": "comgrow-t500-0.6-nozzle",
@@ -28193,7 +28249,8 @@
    "process": "lh/0.25mm-vase-mode-lh-stinger",
    "ok": false,
    "failures": [
-    "settings: 1 preset value(s) not applied by the engine: retract_when_changing_layer=0 (preset [\"1\"])"
+    "settings: 1 preset value(s) not applied by the engine: retract_when_changing_layer=0 (preset [\"1\"])",
+    "display: 1 setting(s) shown differently from what the engine used: retractOnLayerChange: panel 1, engine filament_retract_when_changing_layer=0"
    ],
    "warnings": [
     "homing",

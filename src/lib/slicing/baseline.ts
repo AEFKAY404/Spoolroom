@@ -61,7 +61,7 @@ export function compareWithBaseline(b: Baseline, cur: { plateId: string; geometr
     return { key, label, base, cur: c, diff, pct: diff !== null && base ? diff / base : null };
   };
   const caveats: string[] = [];
-  if (cur.geometryKey !== b.geometryKey) caveats.push("The models changed since the baseline (added, removed, moved, scaled or edited): differences come from the geometry too, not only the settings.");
+  if (cur.geometryKey !== b.geometryKey) caveats.push("The models changed since the baseline (added, removed, moved, scaled or edited, or their own settings, parts, height ranges, layer heights or painting changed): differences don't come from the plate settings alone.");
   if (cur.plateId !== b.plateId) caveats.push(`This is a different plate from the baseline's (${b.plateName}).`);
   if (cur.printerId !== b.printer.id) caveats.push(`The printer changed (baseline: ${b.printer.name}).`);
   if (cur.material !== b.material) caveats.push(`The material changed (baseline: ${b.material}).`);
@@ -75,6 +75,8 @@ export function compareWithBaseline(b: Baseline, cur: { plateId: string; geometr
 }
 
 /** Geometry identity of a plate: each visible object's source, geometry and transform. */
-export function geometryKey(objects: { assetSha: string; assetId: string; transform: unknown; visible: boolean }[]): string {
-  return JSON.stringify(objects.filter((o) => o.visible).map((o) => [o.assetSha, o.assetId, o.transform]).sort((a, b) => String(a[1]).localeCompare(String(b[1]))));
+export function geometryKey(objects: { assetSha: string; assetId: string; transform: unknown; visible: boolean; model?: unknown }[]): string {
+  // v2.6: `model` (volumes' roles, per-object settings, ranges, layer profile, painting) counts as
+  // part of what was sliced, so the comparison says when those changed too.
+  return JSON.stringify(objects.filter((o) => o.visible).map((o) => (o.model === undefined ? [o.assetSha, o.assetId, o.transform] : [o.assetSha, o.assetId, o.transform, o.model])).sort((a, b) => String(a[1]).localeCompare(String(b[1]))));
 }

@@ -18,7 +18,7 @@ import { openPrintSettings, showLayers } from "./helpers";
 
 /** The landing page reads its counts from the pinned catalog; so does this check. */
 const PIN_COUNTS = (JSON.parse(readFileSync("profiles/catalog/index.json", "utf8")) as { counts: { experimentalModels: number; experimentalVariants: number } }).counts;
-const ENGINE = existsSync(join(process.cwd(), "public/engines/orcawasm/2.4.2-patch29/slicer-mt.wasm"));
+const ENGINE = existsSync(join(process.cwd(), "public/engines/orcawasm/2.4.2-patch29-sr1/slicer-mt.wasm"));
 const env = Object.fromEntries(
   (existsSync(".env.local") ? readFileSync(".env.local", "utf8") : "").split("\n").map((l) => l.match(/^([A-Z_]+)=(.*)$/)).filter(Boolean).map((m) => [m![1], m![2].trim()]),
 );

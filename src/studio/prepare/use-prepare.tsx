@@ -15,6 +15,14 @@ import { ensureContrast } from "@/lib/color";
 import { THEMES } from "../engine/build-volume";
 import type { StudioEngine } from "../engine/engine";
 import { VOLUME_COLORS, type Appearance } from "../engine/model-renderer";
+import { ObjectModelPanel, VolumePanel } from "./model-panel";
+import { usePaintTool, type PaintKind } from "./paint-tool";
+import { VOLUME_LABELS } from "../scene/workspace";
+import { toWorld } from "@/lib/mesh/paint";
+import type { PrintSettings } from "@/lib/slicing/settings/schema";
+
+/** v2.6: what the object model needs from slicing (set by the Studio shell). */
+export interface ModelCtx { settings: PrintSettings; layerMin: number; layerMax: number }
 import type { DeviceBudget } from "../budget";
 import { meshBudgetFor } from "./budget";
 import { type PrepareSnapshot, PrepareStore } from "./store";
@@ -61,6 +69,9 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
   onCalibrate?: () => void;
 }) {
   const [store, setStore] = useState<PrepareStore | null>(null);
+  // v2.6: the plate's settings and the printer's layer limits, for inherited values and layer heights.
+  const [modelCtx, setModelCtx] = useState<ModelCtx | null>(null);
+  const paint = usePaintTool({ engine, store });
   // One store per engine: geometry assets mirror into that engine's GPU buffers.
   useEffect(() => {
     if (!engine) return;
@@ -367,7 +378,7 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
   const headerActions: ReactNode = (
     <>
       <button type="button" onClick={() => importInput.current?.click()} className="flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-[12.5px] font-medium hover:bg-surface-2" aria-label="Import model">
-        <FileUp size={15} /> <span className="hidden min-[640px]:inline min-[1024px]:hidden min-[1180px]:inline">Import</span>
+        <FileUp size={15} /> <span className="hidden min-[640px]:inline min-[1024px]:hidden min-[1440px]:inline">Import</span>
       </button>
       <button type="button" className={ib()} onClick={() => store?.undo()} disabled={!snap.canUndo} aria-label="Undo" title={snap.undoLabel ? `Undo ${snap.undoLabel} (⌘Z)` : "Undo (⌘Z)"}><Undo2 size={16} /></button>
       <button type="button" className={ib()} onClick={() => store?.redo()} disabled={!snap.canRedo} aria-label="Redo" title={snap.redoLabel ? `Redo ${snap.redoLabel} (⇧⌘Z)` : "Redo (⇧⌘Z)"}><Redo2 size={16} /></button>
@@ -450,6 +461,7 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
           <span className="font-medium">Simplified display:</span> some models are drawn with fewer triangles to fit this device. Measuring, export and slicing use the full mesh.
         </p>
       )}
+      {paint.panel && <div className="absolute bottom-3 left-1/2 z-20 w-[min(96%,44rem)] -translate-x-1/2">{paint.panel}</div>}
       {insights.legend}
       {insights.orientPanel}
       {edit.cutPanel}
@@ -465,11 +477,12 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
       copies={copies} setCopies={setCopies} spacing={spacing} setSpacing={setSpacing} exportStl={exportStl} tool={tool} setTool={setTool}
       readiness={insights.readiness} meshDetails={insights.details}
       edit={edit} allowRotation={allowRotation} setAllowRotation={setAllowRotation} onCalibrate={onCalibrate}
+      modelCtx={modelCtx} onPaint={(id, kind) => paint.start(id, kind)}
     />
   ) : null;
 
   return {
-    store, snap, tool, setTool, toolbar, setHints, headerActions, overlays, inspector, importFiles, fitView, appearance, setAppearance, preflightChip: insights.preflightChip,
+    store, snap, tool, setTool, toolbar, setHints, headerActions, overlays, inspector, importFiles, fitView, appearance, setAppearance, preflightChip: insights.preflightChip, setModelCtx, painting: paint.active,
     openImport: () => importInput.current?.click(),
     dirty: snap.dirty && snap.meshes.length > 0,
     stats: engine ? { triangles: engine.models.drawnTriangles, geometryBytes: engine.models.geometryBytes, objects: engine.models.instanceCount } : null,
@@ -514,6 +527,7 @@ function PrepareInspector(p: {
   readiness: ReactNode; meshDetails: ReactNode;
   edit: ReturnType<typeof useEditTools>; allowRotation: boolean; setAllowRotation: (v: boolean) => void;
   onCalibrate?: () => void;
+  modelCtx: ModelCtx | null; onPaint: (id: string, kind: PaintKind) => void;
 }) {
   const { store, snap } = p;
   const sel = snap.selected;
@@ -554,7 +568,7 @@ function PrepareInspector(p: {
               {snap.volumes.filter((v) => v.parentId === m.id).map((v) => (
                 <li key={v.id} className={cn("ml-4 flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-[12px]", snap.state.selection.includes(v.id) ? "border-accent/50 bg-surface-2" : "border-transparent")} data-testid="volume-item" data-role={v.role}>
                   <span className="size-2 shrink-0 rounded-sm" style={{ background: VOLUME_COLORS[v.role!] }} aria-hidden />
-                  <button type="button" className="min-w-0 flex-1 truncate text-left text-ink-2" onClick={() => store.select(v.id)}>{v.role === "support-enforcer" ? "Support enforcer" : "Support blocker"}</button>
+                  <button type="button" className="min-w-0 flex-1 truncate text-left text-ink-2" onClick={() => store.select(v.id)}>{VOLUME_LABELS[v.role!]}{v.overrides && Object.keys(v.overrides).length ? <span className="ml-1 text-accent">·</span> : null}</button>
                   <button type="button" className="text-muted hover:text-ink" aria-label={`Delete ${v.name}`} onClick={() => store.deleteIds([v.id])}><X size={12} /></button>
                 </li>
               ))}
@@ -705,21 +719,7 @@ function PrepareInspector(p: {
           </Section>
 
           {one.role ? (
-            <section className="border-b border-line px-4 py-3" data-testid="volume-panel">
-              <p className="flex items-center gap-1.5 text-[12.5px]"><span className="size-2.5 rounded-sm" style={{ background: VOLUME_COLORS[one.role] }} aria-hidden />
-                {one.role === "support-enforcer" ? "Supports are generated inside this volume (with supports on)." : "No supports are generated inside this volume."}</p>
-              <div className="mt-2 flex rounded-lg border border-line bg-sunken p-0.5" role="radiogroup" aria-label="Volume type">
-                {(["support-enforcer", "support-blocker"] as const).map((r) => (
-                  <button key={r} type="button" role="radio" aria-checked={one.role === r} onClick={() => store.setVolumeRole(one.id, r)}
-                    className={cn("flex-1 rounded-md px-2 py-1 text-[12px] font-medium", one.role === r ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink")}>{r === "support-enforcer" ? "Enforcer" : "Blocker"}</button>
-                ))}
-              </div>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                <button type="button" className={btn} onClick={() => one.parentId && store.select(one.parentId)}>Select its object</button>
-                <button type="button" className={btn} onClick={() => store.deleteSelected()}><Trash2 size={14} /> Delete</button>
-              </div>
-              <p className="mt-2 text-[11.5px] text-muted">Move, turn and scale it with the gizmo or the fields above. It moves with its object, is never printed or exported, and only changes where supports go.</p>
-            </section>
+            <VolumePanel store={store} one={one} base={p.modelCtx?.settings ?? null} onPaint={(k) => p.onPaint(one.id, k)} />
           ) : (<>
           <section className="border-b border-line px-4 py-3">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -735,18 +735,12 @@ function PrepareInspector(p: {
               </span>
               {a.components > 1 && <button type="button" className={btn} onClick={p.edit.split} data-testid="split"><Split size={14} /> Split into {a.components} objects</button>}
             </div>
-            <label className="mt-2 flex items-center gap-2 text-[12px] text-muted">Supports
-              <select className="h-7 rounded-md border border-line bg-surface px-1.5 text-[12px] text-ink" value="" aria-label="Add a support volume" data-testid="add-support-volume"
-                onChange={(e) => { const [role, kind] = e.target.value.split("|"); if (role) { const id = store.addSupportVolume(one.id, role as "support-enforcer" | "support-blocker", kind as "cube" | "cylinder"); if (id) { store.select(id); p.setTool("move"); } } }}>
-                <option value="">Add a volume…</option>
-                <option value="support-enforcer|cube">Enforcer (box)</option>
-                <option value="support-enforcer|cylinder">Enforcer (cylinder)</option>
-                <option value="support-blocker|cube">Blocker (box)</option>
-                <option value="support-blocker|cylinder">Blocker (cylinder)</option>
-              </select>
-            </label>
             <MoveToPlate store={store} snap={snap} ids={[one.id]} />
           </section>
+
+          <ObjectModelPanel store={store} one={one} volumes={snap.volumes.filter((v) => v.parentId === one.id)} base={p.modelCtx?.settings ?? null}
+            limits={p.modelCtx && size ? { min: p.modelCtx.layerMin, max: p.modelCtx.layerMax, first: p.modelCtx.settings.firstLayerHeight, height: +size[2].toFixed(4) } : null}
+            world={() => (asset ? toWorld(asset.positions, matrixOf(one.transform).elements) : null)} onPaint={(k) => p.onPaint(one.id, k)} />
 
           {p.readiness}
 

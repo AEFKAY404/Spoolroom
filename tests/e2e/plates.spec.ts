@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { type Page, expect, test } from "@playwright/test";
 import { ZipReader } from "../../src/lib/mesh/zip";
 
-const ENGINE = (() => { try { readFileSync("public/engines/orcawasm/2.4.2-patch29/slicer-mt.wasm", { flag: "r" }); return true; } catch { return false; } })();
+const ENGINE = (() => { try { readFileSync("public/engines/orcawasm/2.4.2-patch29-sr1/slicer-mt.wasm", { flag: "r" }); return true; } catch { return false; } })();
 type W = { __spoolroomPrepare?: { getSnapshot(): { meshes: { name: string }[]; allMeshes: { name: string; plateId?: string }[]; state: { plates: { id: string }[] }; issues: { code: string; severity: string }[] } } };
 const snap = (page: Page) => page.evaluate(() => {
   const s = (window as unknown as W).__spoolroomPrepare!.getSnapshot();

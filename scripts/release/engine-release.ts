@@ -14,6 +14,7 @@
  *   node --import tsx scripts/release/engine-release.ts [--check-only]
  */
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ORCAWASM } from "../../src/lib/slicing/engines/orcawasm/manifest";
@@ -47,7 +48,17 @@ export function complianceProblems(target: "preview" | "production"): string[] {
   if (lock !== null) for (const t of ["boost_1_83_0.tar.gz", "gmp-6.3.0.tar.xz", "mpfr-4.2.1.tar.xz", "CGAL-5.6.2.tar.xz", "eigen-5.0.1.tar.gz", "expat-2.5.0.tar.xz"]) {
     if (!new RegExp(`^[0-9a-f]{64}  ${t.replace(/\./g, "\\.")}$`, "m").test(lock)) p.push(`scripts/slicer/SOURCES.lock must pin ${t} (run PIN=1 scripts/slicer/corresponding-source.sh)`);
   }
-  if (cfg.engine !== `orcawasm-${ORCAWASM.engineVersion}-patch29`) p.push("release/engine-release.json names a different engine than the manifest");
+  if (cfg.engine !== `orcawasm-${ORCAWASM.basePath.split("/").pop()}`) p.push("release/engine-release.json names a different engine than the manifest");
+  // v2.6: Spoolroom's own build — the patch, the build script and the binaries must be in the
+  // repository (and so in the public source of this version), and the binaries must be the pinned ones.
+  for (const f of ["engine/orcawasm/spoolroom_model_patch.py", "engine/emscripten/proxying_fix.py", "scripts/slicer/build-engine.sh", "docs/ENGINE_CONTRACT.md"]) if (!existsSync(join(root, f))) p.push(`${f} is missing (the engine's corresponding source)`);
+  for (const a of Object.values(ORCAWASM.artifacts)) {
+    const path = (a as { path?: string }).path;
+    if (!path) continue;
+    const full = join(root, path);
+    if (!existsSync(full)) p.push(`${path} is missing`);
+    else if (createHash("sha256").update(readFileSync(full)).digest("hex") !== a.sha256) p.push(`${path} doesn't match its pinned SHA-256`);
+  }
   if (!/^https:\/\/github\.com\/[^/]+\/[^/]+$/.test(cfg.sourceRepository)) p.push("sourceRepository must be the public https://github.com/<owner>/<repo> URL");
   if (!cfg.engineSourceRelease.startsWith(`${cfg.sourceRepository}/releases/tag/`)) p.push("engineSourceRelease must be a release of sourceRepository");
   if (target === "production" && !cfg.engineSourceReleasePublished) p.push("the corresponding-source release must be published (engineSourceReleasePublished: true) before production");

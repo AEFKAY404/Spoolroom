@@ -1,6 +1,6 @@
 {
  "kind": "spoolroom-profile-harness",
- "engine": "wasm-v2.4.2-patch29-multithreaded",
+ "engine": "wasm-v2.4.2-patch29-multithreaded+spoolroom.1",
  "catalogVersion": "1.6.0-1",
  "results": [
   {
@@ -1616,12 +1616,30 @@
    "material": "PLA",
    "scenario": "multi-object",
    "process": "anycubic/0.20mm-standard-anycubic-i3megas",
-   "ok": false,
-   "failures": [
-    "engine: Invalid spacing supplied to Flow::with_spacing(), check your layer height and extrusion width"
-   ],
+   "ok": true,
+   "failures": [],
    "warnings": [],
-   "commands": []
+   "commands": [
+    "G21",
+    "G28",
+    "G4",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M109",
+    "M140",
+    "M190",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M73",
+    "M83",
+    "M84"
+   ],
+   "keysChecked": 135
   },
   {
    "variant": "anycubic-i3-mega-s-0.4-nozzle",
@@ -1900,12 +1918,32 @@
    "material": "PLA",
    "scenario": "overhang-supports",
    "process": "anycubic/0.20mm-standard-anycubic-kobra-2-neo-0.4-nozzle",
-   "ok": false,
-   "failures": [
-    "engine: Variable layer height is not supported with Organic supports."
-   ],
+   "ok": true,
+   "failures": [],
    "warnings": [],
-   "commands": []
+   "commands": [
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M109",
+    "M117",
+    "M140",
+    "M190",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M300",
+    "M420",
+    "M83",
+    "M84"
+   ],
+   "keysChecked": 332
   },
   {
    "variant": "anycubic-kobra-2-neo-0.4-nozzle",
@@ -2171,10 +2209,31 @@
    "process": "anycubic/0.16mm-optimal-anycubic-kobra-3-0.4-nozzle",
    "ok": false,
    "failures": [
-    "engine: Variable layer height is not supported with Organic supports."
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
    ],
-   "warnings": [],
-   "commands": []
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G17",
+    "G21",
+    "G90",
+    "G9111",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M117",
+    "M140",
+    "M400",
+    "M83",
+    "M84",
+    "M900",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 332
   },
   {
    "variant": "anycubic-kobra-3-0.4-nozzle",
@@ -2333,10 +2392,34 @@
    "process": "anycubic/0.20mm-standard-anycubic-kobra-3-max-0.4-nozzle",
    "ok": false,
    "failures": [
-    "engine: object-0 is too close to exclusion area, there may be collisions when printing.\n"
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
    ],
-   "warnings": [],
-   "commands": []
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "EXCLUDE_OBJECT_DEFINE",
+    "EXCLUDE_OBJECT_END",
+    "EXCLUDE_OBJECT_START",
+    "G21",
+    "G90",
+    "G9111",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M117",
+    "M140",
+    "M400",
+    "M73",
+    "M83",
+    "M84",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 371
   },
   {
    "variant": "anycubic-kobra-3-max-0.4-nozzle",
@@ -2639,12 +2722,32 @@
    "material": "PLA",
    "scenario": "overhang-supports",
    "process": "anycubic/0.20mm-standard-anycubic-kobra-neo-0.4-nozzle",
-   "ok": false,
-   "failures": [
-    "engine: Variable layer height is not supported with Organic supports."
-   ],
+   "ok": true,
+   "failures": [],
    "warnings": [],
-   "commands": []
+   "commands": [
+    "G21",
+    "G28",
+    "G29",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M109",
+    "M117",
+    "M140",
+    "M190",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M300",
+    "M83",
+    "M84"
+   ],
+   "keysChecked": 317
   },
   {
    "variant": "anycubic-kobra-neo-0.4-nozzle",
@@ -5969,12 +6072,26 @@
    "material": "PLA",
    "scenario": "cube",
    "process": "comgrow/0.20mm-standard-comgrow-t500",
-   "ok": false,
-   "failures": [
-    "engine: Invalid spacing supplied to Flow::with_spacing(), check your layer height and extrusion width"
-   ],
+   "ok": true,
+   "failures": [],
    "warnings": [],
-   "commands": []
+   "commands": [
+    "G21",
+    "G28",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "M84",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 133
   },
   {
    "variant": "comgrow-t500-0.4-nozzle",
@@ -6007,24 +6124,52 @@
    "material": "PLA",
    "scenario": "near-boundary",
    "process": "comgrow/0.20mm-standard-comgrow-t500",
-   "ok": false,
-   "failures": [
-    "engine: Invalid spacing supplied to Flow::with_spacing(), check your layer height and extrusion width"
-   ],
+   "ok": true,
+   "failures": [],
    "warnings": [],
-   "commands": []
+   "commands": [
+    "G21",
+    "G28",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "M84",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 133
   },
   {
    "variant": "comgrow-t500-0.4-nozzle",
    "material": "PLA",
    "scenario": "cube",
    "process": "comgrow/0.18mm-optimal-comgrow-t500",
-   "ok": false,
-   "failures": [
-    "engine: Invalid spacing supplied to Flow::with_spacing(), check your layer height and extrusion width"
-   ],
+   "ok": true,
+   "failures": [],
    "warnings": [],
-   "commands": []
+   "commands": [
+    "G21",
+    "G28",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "M84",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 133
   },
   {
    "variant": "comgrow-t500-0.6-nozzle",
@@ -7660,12 +7805,30 @@
    "material": "PLA",
    "scenario": "cube",
    "process": "creality/0.24mm-draft-creality-ender3-0.8",
-   "ok": false,
-   "failures": [
-    "engine: Invalid spacing supplied to Flow::with_spacing(), check your layer height and extrusion width"
-   ],
+   "ok": true,
+   "failures": [],
    "warnings": [],
-   "commands": []
+   "commands": [
+    "G21",
+    "G28",
+    "G4",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M109",
+    "M140",
+    "M190",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M73",
+    "M83",
+    "M84"
+   ],
+   "keysChecked": 138
   },
   {
    "variant": "creality-ender-3-pro-0.4-nozzle",

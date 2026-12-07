@@ -1,5 +1,6 @@
 import type { SlicerCapabilities, SliceProgress, SliceRequest, SliceResult } from "@/lib/slicing/contract";
 import { ORCAWASM } from "@/lib/slicing/engines/orcawasm/manifest";
+import { SLICER_PROTOCOL } from "./protocol";
 import type { SlicerIn, SlicerOut } from "./protocol";
 
 /**
@@ -77,7 +78,7 @@ export class SlicingClient {
     promise.catch(() => {});
     this.initWait = { resolve, reject, promise };
     this.set({ status: "loading", error: null, progress: { phase: "download", message: "Starting", fraction: null } });
-    this.post({ type: "init", gen: this.gen, base: this.o.base });
+    this.post({ type: "init", gen: this.gen, base: this.o.base, build: ORCAWASM.build, protocol: SLICER_PROTOCOL });
     this.armStall(this.o.stallMs, "The slicing engine stopped downloading.");
     this.initDeadline = setTimeout(() => this.fail("Timeout", "The slicing engine took too long to start."), this.o.initMs);
     return promise;

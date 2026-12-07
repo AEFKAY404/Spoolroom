@@ -5,8 +5,12 @@ import type { SlicerCapabilities, SliceProgress, SliceRequest, SliceResult } fro
  * carries the worker generation (`gen`) and, for slices, the request id, so a late reply from a
  * restarted worker or an earlier slice is ignored (stale-message protection).
  */
+/** v2.6: bumped when page and worker must agree on more than the message shapes. */
+export const SLICER_PROTOCOL = 2;
+
 export type SlicerIn =
-  | { type: "init"; gen: number; base: string }
+  /** `build`/`protocol`: the engine build and protocol the page expects; a worker from another deployment refuses to start. */
+  | { type: "init"; gen: number; base: string; build?: string; protocol?: number }
   | { type: "slice"; gen: number; id: number; request: SliceRequest }
   | { type: "cancel"; gen: number; id: number };
 

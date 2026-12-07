@@ -65,7 +65,7 @@ export function orcaCapabilities(environment: "browser-worker" | "node"): Slicer
       // -sINITIAL_MEMORY=268435456 in OrcaWasm's wasm/CMakeLists.txt (grows up to 4 GiB).
       initialMemoryBytes: 268_435_456,
     },
-    input: { multiObject: "supported", objectTransforms: "supported", modifierVolumes: "supported" },
+    input: { multiObject: "supported", objectTransforms: "supported", modifierVolumes: "supported", modelContract: ORCAWASM.modelContract ? "supported" : "unsupported" },
     settings: ORCA_SETTINGS_SUPPORT,
     output: { flavors: ["marlin", "klipper"], featureComments: true, layerComments: true, header: "full" },
     cancellation: "supported",
@@ -98,10 +98,11 @@ export class OrcaHost {
     this.catalogFiles = loader;
   }
 
-  static async create(artifact: OsArtifact, runtime: Record<string, unknown>, profiles: ProfileBundle, environment: "browser-worker" | "node"): Promise<OrcaHost> {
+  /** `previousEngine`: comparison tooling only — accepts the pre-v2.6 engine (no model contract). */
+  static async create(artifact: OsArtifact, runtime: Record<string, unknown>, profiles: ProfileBundle, environment: "browser-worker" | "node", opts: { previousEngine?: boolean } = {}): Promise<OrcaHost> {
     const engine = await artifact.createEngine({ runtime });
     if (engine.capabilities?.api?.version !== ORCAWASM.apiVersion) throw new Error(`Engine reports one-slicer-api ${engine.capabilities?.api?.version ?? "unknown"}, expected ${ORCAWASM.apiVersion}.`);
-    for (const f of ["project.slice", "runtime.cancellation", "runtime.progress", "config.profileApply"]) {
+    for (const f of ["project.slice", "runtime.cancellation", "runtime.progress", "config.profileApply", ...(ORCAWASM.modelContract && !opts.previousEngine ? ["spoolroom.model.v1"] : [])]) {
       if (engine.capabilities?.features?.[f] !== "supported") throw new Error(`Engine doesn't support ${f}.`);
     }
     return new OrcaHost(engine, profiles, environment);
@@ -186,7 +187,7 @@ export class OrcaHost {
       }
       if (opts.signal?.aborted) throw abortError();
       opts.onProgress?.({ phase: "prepare", message: "Sending the plate to the engine", fraction: null });
-      const { blob, manifest } = orcaProject(req.objects);
+      const { blob, manifest } = orcaProject(req.objects, { settings: req.settings, printer: req.printer });
       await session.setObjects(blob, manifest);
       const t1 = performance.now();
       const result = await session.slice(

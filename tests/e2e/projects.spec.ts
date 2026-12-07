@@ -7,7 +7,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { type Page, expect, test } from "@playwright/test";
 
-const ENGINE = existsSync("public/engines/orcawasm/2.4.2-patch29/slicer-mt.wasm");
+const ENGINE = existsSync("public/engines/orcawasm/2.4.2-patch29-sr1/slicer-mt.wasm");
 type Snap = { meshes: { name: string }[]; allMeshes: unknown[]; allVolumes: { role: string }[]; state: { plates: unknown[] } };
 type W = { __spoolroomPrepare?: { getSnapshot(): Snap } };
 const snap = (page: Page) => page.evaluate(() => (window as unknown as W).__spoolroomPrepare!.getSnapshot()).then((s) => ({ plates: s.state.plates.length, objects: s.allMeshes.length, volumes: s.allVolumes.map((v) => v.role) }));
@@ -30,7 +30,7 @@ test("project: save, reload, reopen, slice validity, recovery and recipes", asyn
   await page.getByTestId("studio-file-input").setInputFiles("tests/fixtures/models/tee_overhang.stl");
   await expect.poll(() => snap(page).then((s) => s.objects), { timeout: 60_000 }).toBe(1);
   await page.getByTestId("object-list").getByRole("button", { name: "tee_overhang", exact: true }).click();
-  await page.getByTestId("add-support-volume").selectOption("support-blocker|cube");
+  await page.getByTestId("add-volume").selectOption("support-blocker|cube");
   await setInfill(page, "35");
   // A second plate with a cube.
   await page.evaluate(() => { const st = (window as unknown as { __spoolroomPrepare: { addPlate(): void; addShape(k: string): void } }).__spoolroomPrepare; st.addPlate(); st.addShape("cube"); });

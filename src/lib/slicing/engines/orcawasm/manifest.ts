@@ -12,26 +12,45 @@ export const ORCAWASM = {
   id: "orcawasm",
   name: "OrcaSlicer (OrcaWasm)",
   engineVersion: "2.4.2",
-  build: "wasm-v2.4.2-patch29-multithreaded",
+  /**
+   * v2.6: OrcaWasm wasm-v2.4.2-patch29-multithreaded with Spoolroom's bridge patch
+   * (engine/orcawasm/spoolroom_model_patch.py), built by scripts/slicer/build-engine.sh from the
+   * published corresponding source. Upstream engine unchanged.
+   */
+  build: "wasm-v2.4.2-patch29-multithreaded+spoolroom.1",
   apiVersion: "0.7.0",
+  /** v2.6: the engine implements Spoolroom's model contract 1 (docs/ENGINE_CONTRACT.md). */
+  modelContract: true as boolean,
   license: "AGPL-3.0",
-  source: "https://github.com/Hiosdra/OrcaWasm/tree/wasm-v2.4.2-patch29-multithreaded",
+  source: "https://github.com/AEFKAY404/Spoolroom/tree/main/engine",
   upstreamSource: "https://github.com/SoftFever/OrcaSlicer/tree/v2.4.2",
-  /** Same-origin directory the fetch script writes to (under public/). */
-  basePath: "/engines/orcawasm/2.4.2-patch29",
+  /** Same-origin directory the fetch script writes to (under public/); versioned, so caches never mix builds. */
+  basePath: "/engines/orcawasm/2.4.2-patch29-sr1",
   artifacts: {
     js: {
       file: "slicer-mt.js",
-      url: "https://github.com/Hiosdra/OrcaWasm/releases/download/wasm-v2.4.2-patch29-multithreaded/slicer-mt.js",
-      sha256: "2ec6dced8758befae27f0e7adc7cb18273b14fb5db49f90c61876656ba2500fc",
+      /** Kept in the repository (engine/dist/); the URL is the public copy at the release tag. */
+      path: "engine/dist/2.4.2-patch29-sr1/slicer-mt.js",
+      url: "https://raw.githubusercontent.com/AEFKAY404/Spoolroom/main/engine/dist/2.4.2-patch29-sr1/slicer-mt.js",
+      sha256: "4b2ab82d639719c952c467dae5441b13a0edf0a3379d80e94d0c16eb59a94451",
       bytes: 150_156,
     },
     wasm: {
       file: "slicer-mt.wasm",
-      url: "https://github.com/Hiosdra/OrcaWasm/releases/download/wasm-v2.4.2-patch29-multithreaded/slicer-mt.wasm",
-      sha256: "34614074e543bf51ca923606279673efaf8b628f80b513b96cb51c923ed574b0",
-      bytes: 29_019_444,
+      path: "engine/dist/2.4.2-patch29-sr1/slicer-mt.wasm",
+      url: "https://raw.githubusercontent.com/AEFKAY404/Spoolroom/main/engine/dist/2.4.2-patch29-sr1/slicer-mt.wasm",
+      sha256: "a610b8254f6dc645c0b23c40c79594296d778f4a4012843963c1e573aed4d02a",
+      bytes: 29_042_836,
     },
+  },
+  /**
+   * The previous production engine (v2.5.0 and earlier), kept as the known-good rollback target:
+   * redeploying a v2.5.x build serves it from its pinned upstream URLs.
+   */
+  previous: {
+    build: "wasm-v2.4.2-patch29-multithreaded",
+    js: { url: "https://github.com/Hiosdra/OrcaWasm/releases/download/wasm-v2.4.2-patch29-multithreaded/slicer-mt.js", sha256: "2ec6dced8758befae27f0e7adc7cb18273b14fb5db49f90c61876656ba2500fc" },
+    wasm: { url: "https://github.com/Hiosdra/OrcaWasm/releases/download/wasm-v2.4.2-patch29-multithreaded/slicer-mt.wasm", sha256: "34614074e543bf51ca923606279673efaf8b628f80b513b96cb51c923ed574b0" },
   },
   profiles: {
     file: "profiles.json",

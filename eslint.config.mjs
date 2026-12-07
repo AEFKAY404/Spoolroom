@@ -15,6 +15,7 @@ const eslintConfig = defineConfig([
     // Third-party and generated files, never project code: the locally fetched slicing engine,
     // corresponding-source bundles and validation output, and test reports.
     "public/engines/**",
+    "engine/dist/**",
     "dist/**",
     "playwright-report/**",
     "test-results/**",

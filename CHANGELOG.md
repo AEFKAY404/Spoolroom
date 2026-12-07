@@ -2,6 +2,39 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.6.0 — Advanced engine integration
+
+The slicing engine is now Spoolroom's own build of OrcaWasm 2.4.2-patch29: the same OrcaSlicer
+2.4.2 with one patch to the engine's bridge that exposes what OrcaSlicer already does
+(`docs/ENGINE_CONTRACT.md`). Ordinary models slice exactly as before.
+
+- **Objects with parts:** add parts, negative volumes (holes and cavities the engine cuts out),
+  modifiers (settings that change only inside them) and support enforcers/blockers — boxes,
+  cylinders, spheres, or another object you attach. Each is selected, moved, turned, scaled
+  and undone like any object, copied with its object, and listed under it.
+- **Settings for one object, part or modifier:** each change shows the plate's value, is marked,
+  and can be reset. Only settings the engine applies at that scope are offered; precedence is
+  plate < object < height range < part/modifier.
+- **Settings by height:** ranges with their own infill, walls, shells, speeds or layer height.
+- **Variable layer height, by hand:** a profile editor (drag to change, Automatic, Smooth, Reset)
+  kept within the printer's limits; the engine refuses, rather than silently replaces, a profile
+  it can't use.
+- **Support and seam painting:** paint enforce/block or prefer/avoid on the model in the
+  viewport; the brush stays on the connected surface facing you. Each stroke is one undo step.
+  Preview can show where seams landed.
+- **Projects** (schema 2) keep all of it; v2.5 projects open unchanged. Lab experiments freeze
+  the plate's objects with their settings and painting; baseline comparison flags changes to them.
+- **Engine:** built from the published corresponding source by `scripts/slicer/build-engine.sh`
+  (patch in `engine/orcawasm/`, binaries in `engine/dist/`); requalified on every catalog
+  printer. Without the patch the build matches OrcaWasm's release except two OCCT routines used
+  only for STEP import. The previous engine remains the rollback target (v2.5.x).
+- **Fixed in the engine runtime:** a rare crash during long slicing sessions (a race in
+  Emscripten's thread proxying, fixed upstream after the version the engine uses; backported).
+- **Fixed:** for some catalog printers the settings panel showed a different value from the one
+  the engine used (bridge and ironing speeds written as percentages, support bottom interface
+  layers, tree supports with the brim turned off). G-code was unaffected unless you changed
+  those settings.
+
 ## 2.5.0 — Local projects and portable workspaces
 
 - **Projects:** save a whole Studio workspace as a `.spoolroom` file — plates, models (geometry

@@ -12,7 +12,7 @@ import { cn } from "@/components/ui/cn";
 import { cleanInputs } from "@/lib/budget/budget";
 import { analyzeMesh } from "@/lib/mesh/analysis";
 import type { MeshAsset } from "@/lib/mesh/types";
-import { PROJECT_EXT, ProjectError, validateProject, type PackInput, type ProjectV1, type UnpackedProject } from "@/lib/project/format";
+import { PROJECT_EXT, PROJECT_SCHEMA, ProjectError, validateProject, type PackInput, type ProjectV1, type UnpackedProject } from "@/lib/project/format";
 import { Autosave, idbBackend, ProjectLibrary, QuotaExceeded, storageEstimate, type ProjectSummary } from "@/lib/project/library";
 import { makeRecipe, parseRecipe, planRecipe, RECIPE_EXT, recipeFromFragment, recipeToFragment, RecipeError, type Recipe, type RecipePlan } from "@/lib/project/recipe";
 import { cleanProfile, loadProfiles, saveProfiles } from "@/lib/printers/user/store";
@@ -69,6 +69,17 @@ function describe(store: PrepareStore, slicing: ProjectSlicingApi, meta: Meta, o
   const sl = slicing.exportProject();
   const pathOf = new Map(w.assets.map((a, i) => [a.id, `geometry/${a.id.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 60)}-${i}.f32`]));
   const geometry = new Map(w.assets.map((a) => [pathOf.get(a.id)!, a.positions]));
+  // Painting (schema 2): one file per painted object and kind, named by content so autosave
+  // stores it once until it changes.
+  const paint = new Map<string, Uint8Array>();
+  const paintPath = (o: MeshEntity, kind: "support" | "seam") => {
+    const v = o.paint?.[kind];
+    const tris = (w.assets.find((a) => a.id === o.assetId)?.positions.length ?? 0) / 9;
+    if (!v || v.length !== tris || !v.some((x) => x)) return undefined;
+    const path = `paint/${o.id.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 50)}-${kind}-${fnv(v)}.u8`;
+    paint.set(path, v);
+    return path;
+  };
   const gcodeFiles = new Map<string, File>();
   const slices = opts.slices ? sl.slices.map((s, i) => { const path = `gcode/slice-${i}.gcode`; gcodeFiles.set(path, s.file); return { plateId: s.plateId, path, fingerprint: s.fingerprint, engine: s.engine, settingsHash: s.settingsHash, slicedAt: new Date().toISOString(), engineReported: s.engineReported, warnings: s.warnings }; }) : [];
   if (opts.baseline && sl.baseline) gcodeFiles.set("gcode/baseline.gcode", sl.baseline.file);
@@ -82,7 +93,16 @@ function describe(store: PrepareStore, slicing: ProjectSlicingApi, meta: Meta, o
         workspace: {
           plates: w.plates.map((p) => ({ id: p.id, name: p.name, ...(p.calibration ? { calibration: p.calibration } : {}) })),
           activePlate: w.activePlate,
-          objects: w.objects.map((o) => ({ id: o.id, name: o.name, assetId: o.assetId, format: o.format, plateId: o.plateId ?? w.plates[0].id, transform: o.transform, visible: o.visible, locked: !!o.locked, ...(o.role ? { role: o.role, parentId: o.parentId } : {}) })),
+          objects: w.objects.map((o) => {
+            const sp = paintPath(o, "support"), sm = paintPath(o, "seam");
+            return {
+              id: o.id, name: o.name, assetId: o.assetId, format: o.format, plateId: o.plateId ?? w.plates[0].id, transform: o.transform, visible: o.visible, locked: !!o.locked, ...(o.role ? { role: o.role, parentId: o.parentId } : {}),
+              ...(o.overrides && Object.keys(o.overrides).length ? { overrides: o.overrides as Record<string, string | number | boolean> } : {}),
+              ...(o.ranges?.length ? { ranges: o.ranges as { min: number; max: number; overrides: Record<string, string | number | boolean> }[] } : {}),
+              ...(o.layerProfile?.length ? { layerProfile: o.layerProfile } : {}),
+              ...(sp || sm ? { paint: { ...(sp ? { support: sp } : {}), ...(sm ? { seam: sm } : {}) } } : {}),
+            };
+          }),
         },
         assets: w.assets.map((a) => ({ id: a.id, name: a.name, format: a.format, fileName: a.fileName, sha256: a.sha256, unit: a.unit as "mm", sourceOffset: a.sourceOffset, triangles: a.positions.length / 9, path: pathOf.get(a.id)! })),
         printer: sl.printer, settings: sl.settings, ...(budget ? { budget } : {}),
@@ -90,8 +110,16 @@ function describe(store: PrepareStore, slicing: ProjectSlicingApi, meta: Meta, o
         ...(opts.baseline && sl.baseline ? { baseline: { path: "gcode/baseline.gcode", meta: sl.baseline.meta } } : {}),
       },
       geometry,
+      paint,
     },
   };
+}
+
+/** FNV-1a (32-bit) of a byte array, as 8 hex digits: names painting files by content. */
+function fnv(v: Uint8Array): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < v.length; i++) h = Math.imul(h ^ v[i], 0x01000193);
+  return (h >>> 0).toString(16).padStart(8, "0");
 }
 
 async function withGcode(d: ReturnType<typeof describe>): Promise<PackInput> {
@@ -117,7 +145,7 @@ export function useProject({ store, snap, slicing, recipes, support, notify, onO
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [plan, setPlan] = useState<{ recipe: Recipe; plan: RecipePlan } | null>(null);
-  const [recovery, setRecovery] = useState<{ at: string; project: unknown; geometry: Map<string, Float32Array> } | null>(null);
+  const [recovery, setRecovery] = useState<{ at: string; project: unknown; geometry: Map<string, Float32Array | Uint8Array> } | null>(null);
   const [autosaveOn, setAutosaveOn] = useState(false);
   const [autosaveStatus, setAutosaveStatus] = useState<string | null>(null);
   const backend = useMemo(() => (typeof window === "undefined" ? null : idbBackend()), []);
@@ -126,7 +154,7 @@ export function useProject({ store, snap, slicing, recipes, support, notify, onO
 
   // What a save captures: if it differs from the last save, there are unsaved changes.
   const settingsKey = JSON.stringify(recipes.changes()) + recipes.quality + (recipes.catalogId ?? "");
-  const key = useMemo(() => JSON.stringify([snap.state.plates, snap.state.entities.map((e) => e.kind === "mesh" ? [e.id, e.name, e.assetId, e.transform, e.plateId, e.visible, e.locked, e.role, e.parentId] : e.id), settingsKey]), [snap.state.plates, snap.state.entities, settingsKey]);
+  const key = useMemo(() => JSON.stringify([snap.state.plates, snap.state.entities.map((e) => e.kind === "mesh" ? [e.id, e.name, e.assetId, e.transform, e.plateId, e.visible, e.locked, e.role, e.parentId, e.overrides, e.ranges, e.layerProfile, e.paint?.support && fnv(e.paint.support), e.paint?.seam && fnv(e.paint.seam)] : e.id), settingsKey]), [snap.state.plates, snap.state.entities, settingsKey]);
   const hasContent = snap.allMeshes.length > 0 || snap.state.plates.length > 1;
   const dirty = hasContent && key !== savedKey;
   const markSaved = useCallback(() => { setSavedKey(key); store?.markSaved(); }, [key, store]);
@@ -156,6 +184,8 @@ export function useProject({ store, snap, slicing, recipes, support, notify, onO
     const objects: MeshEntity[] = p.workspace.objects.map((o) => ({
       id: o.id, kind: "mesh", name: o.name, format: o.format, assetId: o.assetId, visible: o.visible, locked: o.locked, transform: o.transform,
       sizeMm: assets.find((a) => a.id === o.assetId)!.analysis.size, plateId: o.plateId, ...(o.role ? { role: o.role, parentId: o.parentId } : {}),
+      ...(o.overrides ? { overrides: o.overrides } : {}), ...(o.ranges ? { ranges: o.ranges } : {}), ...(o.layerProfile ? { layerProfile: o.layerProfile } : {}),
+      ...(o.paint ? { paint: { ...(o.paint.support && u.paint.get(o.paint.support) ? { support: u.paint.get(o.paint.support) } : {}), ...(o.paint.seam && u.paint.get(o.paint.seam) ? { seam: u.paint.get(o.paint.seam) } : {}) } } : {}),
     }));
     store.loadWorkspace({ plates: p.workspace.plates as Plate[], activePlate: p.workspace.activePlate, objects, assets });
     if (p.budget) try { localStorage.setItem(BUDGET_KEY, JSON.stringify(cleanInputs(p.budget))); } catch { /* not remembered */ }
@@ -299,7 +329,9 @@ export function useProject({ store, snap, slicing, recipes, support, notify, onO
     try { on = localStorage.getItem(AUTOSAVE_KEY) === "on"; } catch { on = false; }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- per-browser preference read once
     setAutosaveOn(on);
-    if (!autosave) return;
+    // Autosave is opt-in and turning it off removes its data: with it off there is nothing to
+    // recover, and the browser's storage isn't touched at all (no database is created).
+    if (!autosave || !on) return;
     autosave.read().then((r) => { if (r) setRecovery(r); }, () => {});
   }, [autosave]);
   const setAutosave = async (on: boolean) => {
@@ -315,7 +347,7 @@ export function useProject({ store, snap, slicing, recipes, support, notify, onO
     if (!autosaveOn || !autosave || !store || !hasContent || recovery) return;
     const t = setTimeout(() => {
       const d = describe(store, slicing, meta, { slices: false, baseline: false });
-      autosave.write({ format: "spoolroom-project", schema: 1, ...d.input.project, extensions: {} }, d.input.geometry)
+      autosave.write({ format: "spoolroom-project", schema: PROJECT_SCHEMA, ...d.input.project, extensions: {} }, new Map<string, Float32Array | Uint8Array>([...d.input.geometry, ...(d.input.paint ?? [])]))
         .then(() => setAutosaveStatus(`Autosaved ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`))
         .catch((e) => {
           setAutosaveStatus(null);
@@ -329,7 +361,9 @@ export function useProject({ store, snap, slicing, recipes, support, notify, onO
     if (!recovery) return;
     try {
       const project = validateProject(recovery.project);
-      await openUnpacked({ project, geometry: recovery.geometry, gcode: new Map() }, {});
+      const geometry = new Map<string, Float32Array>(), paint = new Map<string, Uint8Array>();
+      for (const [k, v] of recovery.geometry) if (v instanceof Float32Array) geometry.set(k, v); else paint.set(k, v);
+      await openUnpacked({ project, geometry, gcode: new Map(), paint }, {});
       setMeta((m) => ({ ...m, name: project.name }));
       settleAfterOpen.current = false;
       setSavedKey(null);
@@ -402,10 +436,12 @@ export function useProject({ store, snap, slicing, recipes, support, notify, onO
   const control: ReactNode = (
     <div className="relative">
       <button type="button" onClick={() => setMenu((o) => !o)} aria-expanded={menu} aria-haspopup="menu" data-testid="project-button"
-        className="flex h-8 max-w-56 items-center gap-1.5 rounded-lg px-2 text-[12.5px] font-medium hover:bg-surface-2" title={dirty ? "Unsaved changes" : autosaveStatus ?? "Saved"}>
-        <span className="truncate" data-testid="project-name">{meta.name}</span>
+        className="flex h-8 max-w-24 shrink items-center min-[1440px]:max-w-40 2xl:max-w-56 gap-1.5 rounded-lg px-2 text-[12.5px] font-medium hover:bg-surface-2" title={`${meta.name} — ${dirty ? "unsaved changes" : autosaveStatus ?? "saved"}`} aria-label={`Project: ${meta.name}`}>
+        {/* Narrow headers show only the icon; the name is in the tooltip and the menu. */}
+        <FolderOpen size={14} className="shrink-0 text-muted min-[1180px]:hidden" aria-hidden />
+        <span className="hidden truncate min-[1180px]:inline" data-testid="project-name">{meta.name}</span>
         {dirty && <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-label="Unsaved changes" data-testid="project-dirty" />}
-        <ChevronDown size={13} className="shrink-0 text-muted" />
+        <ChevronDown size={13} className="hidden shrink-0 text-muted min-[1180px]:block" />
       </button>
       {busy && <span className="absolute top-full left-2 mt-0.5 text-[10.5px] text-muted" role="status">{busy}</span>}
       {menu && (

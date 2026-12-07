@@ -101,3 +101,23 @@ browser, the honest figure is the Node RSS above plus the browser's own overhead
 - **Production download time.** Engine download from a real host with compression and a CDN.
 - **Very large plates.** Slices longer than a few minutes; the watchdog allows 3 min without
   progress.
+
+## v2.6 engine against the previous engine
+
+`scripts/slicer/engine-bench.ts`, Node 22, 4 cores, one process per engine; slice time is the
+median of 3, memory the process RSS afterwards (WebAssembly memory only grows).
+
+| | v2.5 engine | v2.6 engine |
+|---|---|---|
+| Download (JS + wasm) | 27.82 MB | 27.84 MB (+23 KB) |
+| Start-up | 724 ms | 709 ms |
+| Cube 20 mm | 0.41 s · 1,071 MB | 0.36 s · 1,076 MB |
+| Overhang + supports | 0.54 s · 918 MB | 0.53 s · 933 MB |
+| 12 objects | 2.45 s · 987 MB | 2.34 s · 976 MB |
+| Sphere, 260k triangles | 14.01 s · 1,235 MB | 12.97 s · 1,256 MB |
+| Same, every triangle painted (support + seam) | — | 15.74 s · 1,329 MB |
+
+No change for ordinary models (differences are within run-to-run noise). Painting costs what
+OrcaSlicer's facet handling costs: about +20% time and +6% memory with the whole model painted.
+In Studio, painting state lives only on the main thread for the painted object; its overlay's
+GPU buffers exist only while painting.

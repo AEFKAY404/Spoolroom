@@ -5,20 +5,23 @@
  *   geometry/<n>.f32        — each mesh asset's triangles as little-endian Float32 (9 per triangle),
  *                             stored once however many objects use it
  *   gcode/<n>.gcode         — optional: slices, the comparison baseline
+ *   paint/<n>.u8            — schema 2: painting, one byte per triangle of the object's geometry
  *
  * Everything read from a project is untrusted: sizes, paths, geometry, settings and embedded
  * G-code are checked here and again where they are used (settings validation, slice checks).
  * A project never contains account identifiers, household records or credentials.
  *
- * The `extensions` object is reserved for the engine-integration milestone (support and seam
- * painting, modifier meshes, negative volumes, per-object settings, height ranges, materials per
- * object). Schema 1 writes it empty and ignores what it doesn't know.
+ * Schema 2 (v2.6) adds the model hierarchy and engine features: parts, negative volumes and
+ * modifiers (roles), per-object / per-volume settings, height ranges, manual layer-height
+ * profiles and support / seam painting. Schema-1 files open unchanged (they have none of these).
+ * `extensions` stays reserved (e.g. materials per object) and is written empty.
  */
 import { ZipReader, type ZipLimits } from "@/lib/mesh/zip";
 import { zipStore } from "@/lib/files/zip-write";
+import { pickScoped } from "@/lib/slicing/scopes";
 
 export const PROJECT_FORMAT = "spoolroom-project";
-export const PROJECT_SCHEMA = 1;
+export const PROJECT_SCHEMA = 2;
 export const PROJECT_EXT = ".spoolroom";
 
 type V3 = [number, number, number];
@@ -33,8 +36,16 @@ export interface ProjectObject {
   transform: ProjectTransform;
   visible: boolean;
   locked: boolean;
-  role?: "support-enforcer" | "support-blocker";
+  role?: "support-enforcer" | "support-blocker" | "part" | "negative-volume" | "modifier";
   parentId?: string;
+  /** Schema 2: Spoolroom settings for this object (object scope) or part / modifier (region scope). */
+  overrides?: Record<string, string | number | boolean>;
+  /** Schema 2, objects: settings by height (object Z, mm). */
+  ranges?: { min: number; max: number; overrides: Record<string, string | number | boolean> }[];
+  /** Schema 2, objects: manual layer heights (z, height pairs). */
+  layerProfile?: number[];
+  /** Schema 2, objects and parts: painting files (one byte per triangle). */
+  paint?: { support?: string; seam?: string };
 }
 
 export interface ProjectPlateCalibration {
@@ -78,7 +89,7 @@ export interface ProjectSlice {
 
 export interface ProjectV1 {
   format: typeof PROJECT_FORMAT;
-  schema: 1;
+  schema: typeof PROJECT_SCHEMA;
   app: string;
   name: string;
   created: string;
@@ -108,15 +119,26 @@ const isStr = (v: unknown, max = 200): v is string => typeof v === "string" && v
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const vec3 = (v: unknown, lim = 1e6): V3 | null => (Array.isArray(v) && v.length === 3 && v.every((x) => isNum(x) && Math.abs(x) <= lim) ? (v as V3) : null);
 const fail = (msg: string): never => { throw new ProjectError(msg); };
-const PATH = /^(geometry|gcode)\/[A-Za-z0-9_-]{1,80}\.(f32|gcode)$/;
+const PATH = /^(geometry|gcode|paint)\/[A-Za-z0-9_-]{1,80}\.(f32|gcode|u8)$/;
+const ROLES = ["support-enforcer", "support-blocker", "part", "negative-volume", "modifier"];
+/** Settings maps: scoped keys only, plain values (cleaned again when applied). */
+const cleanOverrides = (v: unknown, scope: "object" | "region" | "range"): Record<string, string | number | boolean> | null => {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const out = pickScoped(v as Record<string, unknown>, scope);
+  for (const [k, x] of Object.entries(out)) if (!(typeof x === "string" && x.length <= 60) && !isNum(x) && typeof x !== "boolean") delete out[k];
+  return out as Record<string, string | number | boolean>;
+};
 
-/** Brings an older project up to the current schema (schema 1 is the first). */
+/**
+ * Brings an older project up to the current schema. 1 → 2: nothing to convert (schema 2 only
+ * adds optional fields), so older files open as they were.
+ */
 export function migrate(raw: unknown): unknown {
   const r = raw as { format?: unknown; schema?: unknown };
   if (!r || typeof r !== "object" || r.format !== PROJECT_FORMAT) fail("This isn't a Spoolroom project.");
   if (typeof r.schema !== "number" || !Number.isInteger(r.schema) || r.schema < 1) fail("The project's schema version is invalid.");
   if ((r.schema as number) > PROJECT_SCHEMA) fail(`This project was saved by a newer Spoolroom (schema ${r.schema}). Update Spoolroom to open it.`);
-  return raw;
+  return { ...(raw as object), schema: PROJECT_SCHEMA };
 }
 
 export function validateProject(raw: unknown): ProjectV1 {
@@ -176,13 +198,32 @@ export function validateProject(raw: unknown): ProjectV1 {
       transform: { position: position!, rotationDeg: rotationDeg!, scale: scale! }, visible: q.visible !== false, locked: q.locked === true,
     };
     if (q.role !== undefined) {
-      if (q.role !== "support-enforcer" && q.role !== "support-blocker") fail("An object has an unknown role.");
+      if (!ROLES.includes(q.role as string)) fail("An object has an unknown role.");
       obj.role = q.role as ProjectObject["role"];
-      obj.parentId = isStr(q.parentId, 100) ? q.parentId : fail("A support volume has no object.");
+      obj.parentId = isStr(q.parentId, 100) ? q.parentId : fail("A volume has no object.");
+    }
+    const scope = !obj.role ? "object" : obj.role === "part" || obj.role === "modifier" ? "region" : null;
+    const ov = scope ? cleanOverrides(q.overrides, scope) : null;
+    if (ov && Object.keys(ov).length) obj.overrides = ov;
+    if (!obj.role && Array.isArray(q.ranges)) {
+      const ranges = (q.ranges as unknown[]).slice(0, 100).map((x) => x as Record<string, unknown>)
+        .filter((x) => isNum(x?.min) && isNum(x.max) && (x.min as number) >= 0 && (x.max as number) > (x.min as number) && (x.max as number) <= 10000)
+        .map((x) => ({ min: x.min as number, max: x.max as number, overrides: cleanOverrides(x.overrides, "range") ?? {} }));
+      if (ranges.length) obj.ranges = ranges;
+    }
+    if (!obj.role && Array.isArray(q.layerProfile)) {
+      const lp = q.layerProfile as unknown[];
+      if (lp.length >= 4 && lp.length <= 40000 && lp.length % 2 === 0 && lp.every((x) => isNum(x) && (x as number) >= 0 && (x as number) <= 10000)) obj.layerProfile = lp as number[];
+    }
+    const pt = q.paint as Record<string, unknown> | undefined;
+    if (pt && typeof pt === "object" && (!obj.role || obj.role === "part")) {
+      const paint: NonNullable<ProjectObject["paint"]> = {};
+      for (const k of ["support", "seam"] as const) if (isStr(pt[k], 120) && PATH.test(pt[k] as string) && (pt[k] as string).startsWith("paint/")) paint[k] = pt[k] as string;
+      if (paint.support || paint.seam) obj.paint = paint;
     }
     objects.push(obj);
   }
-  for (const o of objects) if (o.role && !objects.some((p) => p.id === o.parentId && !p.role)) fail("A support volume belongs to no object.");
+  for (const o of objects) if (o.role && !objects.some((p) => p.id === o.parentId && !p.role)) fail("A volume belongs to no object.");
   for (const p of plates) if (p.calibration && !objects.some((o) => o.id === p.calibration!.objectId)) delete p.calibration;
 
   const pr = r.printer as Record<string, unknown> | undefined;
@@ -203,7 +244,7 @@ export function validateProject(raw: unknown): ProjectV1 {
   const bl = r.baseline as Record<string, unknown> | undefined;
   const baseline = bl && isStr(bl.path, 120) && PATH.test(bl.path) && bl.meta && typeof bl.meta === "object" ? { path: bl.path, meta: bl.meta as Record<string, unknown> } : undefined;
   return {
-    format: PROJECT_FORMAT, schema: 1, app: isStr(r.app, 40) ? r.app : "", name,
+    format: PROJECT_FORMAT, schema: PROJECT_SCHEMA, app: isStr(r.app, 40) ? r.app : "", name,
     created: typeof r.created === "string" ? r.created.slice(0, 40) : "", modified: typeof r.modified === "string" ? r.modified.slice(0, 40) : "",
     workspace: { plates, activePlate, objects }, assets, printer, settings,
     ...(r.budget && typeof r.budget === "object" ? { budget: r.budget as Record<string, unknown> } : {}),
@@ -242,6 +283,8 @@ export interface PackInput {
   project: Omit<ProjectV1, "format" | "schema" | "extensions">;
   geometry: Map<string, Float32Array>;
   gcode?: Map<string, Uint8Array>;
+  /** Schema 2: painting files by path. */
+  paint?: Map<string, Uint8Array>;
 }
 
 /** Writes a project file. Geometry and G-code are stored as they are (no base64, no re-encoding). */
@@ -254,10 +297,11 @@ export function packProject(input: PackInput): Uint8Array {
     files.push({ name: a.path, data: le(g) });
   }
   for (const [path, data] of input.gcode ?? []) files.push({ name: path, data });
+  for (const [path, data] of input.paint ?? []) files.push({ name: path, data });
   return zipStore(files, { folders: true });
 }
 
-export interface UnpackedProject { project: ProjectV1; geometry: Map<string, Float32Array>; gcode: Map<string, Uint8Array> }
+export interface UnpackedProject { project: ProjectV1; geometry: Map<string, Float32Array>; gcode: Map<string, Uint8Array>; paint: Map<string, Uint8Array> }
 
 /** Reads and validates a project file (untrusted). */
 export function unpackProject(bytes: Uint8Array): UnpackedProject {
@@ -286,8 +330,20 @@ export function unpackProject(bytes: Uint8Array): UnpackedProject {
     const g = zip.read(path);
     if (g.byteLength <= PROJECT_LIMITS.maxGcodeBytes) gcode.set(path, g);
   }
+  // Painting: exactly one value (0–2) per triangle of the object's own geometry, or the file is damaged.
+  const paint = new Map<string, Uint8Array>();
+  for (const o of project.workspace.objects) {
+    const tris = project.assets.find((a) => a.id === o.assetId)!.triangles;
+    for (const path of [o.paint?.support, o.paint?.seam]) {
+      if (!path) continue;
+      if (!zip.has(path)) throw new ProjectError(`The painting of ${o.name} is missing from the project.`);
+      const v = zip.read(path);
+      if (v.byteLength !== tris || v.some((x) => x > 2)) throw new ProjectError(`The painting of ${o.name} doesn't match its model.`);
+      paint.set(path, v.slice());
+    }
+  }
   // Drop slices whose G-code is missing.
   if (project.slices) project.slices = project.slices.filter((s) => gcode.has(s.path));
   if (project.baseline && !gcode.has(project.baseline.path)) delete project.baseline;
-  return { project, geometry, gcode };
+  return { project, geometry, gcode, paint };
 }

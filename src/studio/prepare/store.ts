@@ -7,7 +7,7 @@ import { type PlateIssue, validatePlate } from "@/lib/mesh/validate";
 import { printableArea, type PrinterProfile } from "@/lib/printers/profile";
 import {
   type Command, History, type MeshEntity, type Plate, type PlateCalibration, type WorkspaceState, addEntities, addPlate, compound, emptyWorkspace, moveToPlate, patchEntity, plateOf, removeEntities,
-  removePlate, renamePlate, replaceGeometry, select, selectAll, setTransforms, type VolumeRole,
+  removePlate, renamePlate, replaceGeometry, select, selectAll, setTransforms, type VolumeRole, patchModel, VOLUME_LABELS, type ModelPatch,
 } from "../scene/workspace";
 import { Euler, Quaternion, Vector3 } from "three";
 import { analyzeMesh } from "@/lib/mesh/analysis";
@@ -376,8 +376,11 @@ export class PrepareStore {
     const asset: MeshAsset = { ...next, id: uid("asset") };
     this.assets.set(asset.id, asset);
     this.events.added(asset);
-    const swap = (from: string, to: string) => (st: WorkspaceState): WorkspaceState => ({ ...st, entities: st.entities.map((e) => (e.kind === "mesh" && e.assetId === from ? { ...e, assetId: to } : e)) });
-    this.run({ label, assets: [oldId, asset.id], apply: swap(oldId, asset.id), revert: swap(asset.id, oldId) });
+    // Repair renumbers triangles: painting on these objects can't follow and is cleared (Undo restores it).
+    const painted = new Map(this.state.entities.filter((e): e is MeshEntity => e.kind === "mesh" && e.assetId === oldId && !!e.paint).map((e) => [e.id, e.paint]));
+    const swap = (from: string, to: string, paint: boolean) => (st: WorkspaceState): WorkspaceState => ({ ...st, entities: st.entities.map((e) => (e.kind === "mesh" && e.assetId === from ? { ...e, assetId: to, paint: paint ? painted.get(e.id) : undefined } : e)) });
+    this.run({ label, assets: [oldId, asset.id], apply: swap(oldId, asset.id, false), revert: swap(asset.id, oldId, true) });
+    if (painted.size) this.notify("info", "Painting was cleared: repair changes the model's triangles. Undo brings it back.");
     return asset.id;
   }
 
@@ -693,9 +696,11 @@ export class PrepareStore {
         }
       }
       occupied.push({ x0: b.min[0], y0: b.min[1], x1: b.max[0], y1: b.max[1] });
-      out.push({ ...e, id: uid("obj"), name: this.uniqueName(name, out), assetId: asset.id, transform: t, sizeMm: piece.analysis.size });
+      // Pieces keep the object's settings; painting, height ranges and a layer profile belonged to the whole object and are not carried over.
+      out.push({ ...e, id: uid("obj"), name: this.uniqueName(name, out), assetId: asset.id, transform: t, sizeMm: piece.analysis.size, paint: undefined, ranges: undefined, layerProfile: undefined });
     });
-    // The object's support volumes belonged to the old geometry: they go (Undo brings them back).
+    if (e.paint || e.ranges?.length || e.layerProfile?.length) this.notify("info", "The pieces don't keep the object's painting, height ranges or layer profile (Undo brings them back).");
+    // The object's volumes (supports, parts, modifiers) belonged to the old geometry: they go (Undo brings them back).
     this.run(compound(label, [removeEntities(this.state, [entityId, ...this.childrenOf([entityId]).map((c) => c.id)]), addEntities(out, label)]));
     return out.map((x) => x.id);
   };
@@ -707,7 +712,13 @@ export class PrepareStore {
     if (!e || !src) return;
     const { analysis, hull } = analyzeMesh(positions, src.analysis.invalidTriangles);
     const asset = this.derivedAsset(src, positions, hull, analysis, src.name, edit);
-    this.run(replaceGeometry(this.state, new Map([[entityId, { assetId: asset.id, transform: dropToPlate(hull, e.transform), sizeMm: analysis.size }]]), label));
+    // Mirroring keeps every triangle's index, so painting stays on the same faces. Upside down
+    // (Z), height ranges flip with the model and a manual layer profile no longer fits.
+    const flip = edit === "mirrorz" && (e.ranges?.length || e.layerProfile?.length);
+    const h = this.boundsOf(e).max[2] - this.boundsOf(e).min[2];
+    const extra = flip ? { ranges: e.ranges?.map((r) => ({ ...r, min: Math.max(0, +(h - r.max).toFixed(3)), max: +(h - r.min).toFixed(3) })), layerProfile: undefined } : {};
+    this.run(replaceGeometry(this.state, new Map([[entityId, { assetId: asset.id, transform: dropToPlate(hull, e.transform), sizeMm: analysis.size, ...extra }]]), label));
+    if (flip && e.layerProfile?.length) this.notify("info", "The layer profile was reset: it doesn't fit the model upside down.");
   };
 
   /**
@@ -751,18 +762,18 @@ export class PrepareStore {
   }
 
   /**
-   * Adds a support enforcer or blocker (v2.1) to an object: a box or cylinder centred on it, half
-   * its size, on its plate. It follows the object, is never printed or exported, and only
-   * changes where the slicer generates supports.
+   * Adds a volume to an object: a support enforcer or blocker (v2.1), a part, negative volume or
+   * modifier (v2.6). A box, cylinder or sphere centred on the object, half its size, on its plate.
+   * It follows the object; only parts print, the others shape or tune the print.
    */
-  addSupportVolume = (parentId: string, role: VolumeRole, kind: "cube" | "cylinder") => {
+  addVolume = (parentId: string, role: VolumeRole, kind: "cube" | "cylinder" | "sphere") => {
     const parent = this.entity(parentId);
     if (!parent || parent.role) return null;
     const b = this.boundsOf(parent);
     const size: Vec3 = [b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]];
     const positions = shape(kind, 20);
     const { analysis, hull } = analyzeMesh(positions);
-    const label = role === "support-enforcer" ? "Support enforcer" : "Support blocker";
+    const label = VOLUME_LABELS[role];
     const asset: MeshAsset = { id: uid("asset"), name: label, format: "generated", fileName: `${label} (${kind})`, sha256: `volume:${kind}`, unit: "mm", positions, preview: null, hull, sourceOffset: [0, 0, 0], analysis, warnings: [] };
     this.assets.set(asset.id, asset);
     this.events.added(asset);
@@ -775,15 +786,48 @@ export class PrepareStore {
     this.run(addEntities([vol], `Add ${label.toLowerCase()}`));
     return vol.id;
   };
-  /** Switches a volume between enforcer and blocker. */
+  /** v2.1 name, kept for callers. */
+  addSupportVolume = (parentId: string, role: VolumeRole, kind: "cube" | "cylinder") => this.addVolume(parentId, role, kind);
+
+  /**
+   * Makes another object a volume of `parentId` (an imported mesh as a part, modifier or
+   * negative volume): it keeps its place and geometry; what only an object has (height ranges,
+   * layer profile, and painting unless it becomes a part) is dropped. One undo step.
+   */
+  attachAs = (childId: string, parentId: string, role: VolumeRole) => {
+    const child = this.entity(childId), parent = this.entity(parentId);
+    if (!child || !parent || child.role || parent.role || childId === parentId || this.childrenOf([childId]).length) return false;
+    const label = VOLUME_LABELS[role];
+    this.run(patchModel(this.state, childId, {
+      role, parentId, plateId: plateOf(this.state, parent), name: `${label} · ${child.name}`, ranges: undefined, layerProfile: undefined,
+      ...(role === "part" ? {} : { paint: undefined }), ...(role === "part" || role === "modifier" ? {} : { overrides: undefined }),
+    }, `Make ${child.name} a ${label.toLowerCase()}`));
+    return true;
+  };
+
+  /** Makes a part an object of its own again (other volumes only exist inside an object). */
+  detach = (id: string) => {
+    const e = this.entity(id);
+    if (!e || e.role !== "part") return;
+    this.run(patchModel(this.state, id, { role: undefined, parentId: undefined, name: e.name.replace(/^Part · /, "") }, "Detach part"));
+  };
+
+  /** Changes what a volume does; settings and painting stay only where the new role takes them. */
   setVolumeRole = (id: string, role: VolumeRole) => {
     const e = this.entity(id);
     if (!e?.role || e.role === role) return;
-    const label = role === "support-enforcer" ? "Support enforcer" : "Support blocker";
+    const label = VOLUME_LABELS[role];
     const parent = e.parentId ? this.entity(e.parentId) : null;
-    const prev = { role: e.role, name: e.name };
-    const put = (v: { role: VolumeRole; name: string }) => (st: WorkspaceState): WorkspaceState => ({ ...st, entities: st.entities.map((x) => (x.id === id ? { ...x, ...v } as MeshEntity : x)) });
-    this.run({ label: `Make ${label.toLowerCase()}`, apply: put({ role, name: `${label} · ${parent?.name ?? ""}` }), revert: put(prev) });
+    this.run(patchModel(this.state, id, {
+      role, name: `${label} · ${parent?.name ?? ""}`,
+      ...(role === "part" ? {} : { paint: undefined }), ...(role === "part" || role === "modifier" ? {} : { overrides: undefined }),
+    }, `Make ${label.toLowerCase()}`));
+  };
+
+  /** v2.6 model fields (settings, ranges, layer profile, painting) as one undo step. */
+  setModel = (id: string, patch: ModelPatch, label: string) => {
+    if (!this.entity(id)) return;
+    this.run(patchModel(this.state, id, patch, label));
   };
 
   setLocked = (id: string, locked: boolean) => this.run(patchEntity(this.state, id, { locked }, locked ? "Lock" : "Unlock"));

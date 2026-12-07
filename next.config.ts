@@ -2,6 +2,7 @@ import { execSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
+import { ORCAWASM } from "./src/lib/slicing/engines/orcawasm/manifest";
 
 const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
 /** The exact commit this build is made from: shown on /open-source so users can get its source. */
@@ -31,7 +32,7 @@ if (process.env.VERCEL && existsSync(new URL("./public/engines", import.meta.url
 // Whether this build ships the slicing engine at all. Without it, Studio never creates the
 // engine client, never probes for it, and shows slicing as unavailable. SPOOLROOM_SLICING=off
 // forces an engine-free build locally (the engine files must then also be absent from public/).
-const engineShipped = process.env.SPOOLROOM_SLICING !== "off" && existsSync(new URL("./public/engines/orcawasm/2.4.2-patch29/slicer-mt.wasm", import.meta.url));
+const engineShipped = process.env.SPOOLROOM_SLICING !== "off" && existsSync(new URL(`./public${ORCAWASM.basePath}/${ORCAWASM.artifacts.wasm.file}`, import.meta.url));
 if (process.env.SPOOLROOM_SLICING === "off" && existsSync(new URL("./public/engines", import.meta.url))) {
   throw new Error("SPOOLROOM_SLICING=off but public/engines/ exists: an engine-free build must not contain the engine files.");
 }

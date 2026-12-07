@@ -15,7 +15,7 @@ self.onmessage = (e: MessageEvent<In>) => {
       post({ id: m.id, ok: true, result: out }, [out.buffer]);
     } else {
       const r = unpackProject(m.bytes);
-      post({ id: m.id, ok: true, result: r }, [...[...r.geometry.values()].map((g) => g.buffer), ...[...r.gcode.values()].map((g) => g.buffer)]);
+      post({ id: m.id, ok: true, result: r }, [...[...r.geometry.values()].map((g) => g.buffer), ...[...r.gcode.values()].map((g) => g.buffer), ...[...r.paint.values()].map((g) => g.buffer)]);
     }
   } catch (err) {
     post({ id: m.id, ok: false, error: err instanceof RangeError ? "Not enough memory on this device for this project." : (err as Error).message });

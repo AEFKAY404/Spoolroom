@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { VolumeRole } from "../scene/workspace";
 import type { MeshAsset, Vec3 } from "@/lib/mesh/types";
 
 /**
@@ -28,11 +29,14 @@ export interface ModelInstance {
   issue: "error" | "warn" | null;
   /** Exact transformed bounds (printer coordinates) for the bounds box. */
   bounds: { min: Vec3; max: Vec3 };
-  /** v2.1: a support enforcer/blocker volume — drawn translucent in its role's colour, never as a part. */
-  role?: "support-enforcer" | "support-blocker";
+  /**
+   * A volume of an object: support enforcer/blocker (v2.1), negative volume or modifier (v2.6) —
+   * drawn translucent in its role's colour; a part (v2.6) is drawn like the model.
+   */
+  role?: VolumeRole;
 }
 
-export const VOLUME_COLORS = { "support-enforcer": "#22a55e", "support-blocker": "#e5484d" } as const;
+export const VOLUME_COLORS: Record<VolumeRole, string> = { "support-enforcer": "#22a55e", "support-blocker": "#e5484d", "negative-volume": "#8e4ec6", "modifier": "#2f80ed", "part": "#9ca3af" };
 
 export interface ModelHit {
   entityId: string;
@@ -112,8 +116,10 @@ export class ModelRenderer {
   private material(color: string, selected: boolean, role?: ModelInstance["role"]): THREE.Material {
     const key = `${this.appearance}|${color}|${selected}|${role ?? ""}`;
     let m = this.materials.get(key);
-    if (!m && role) {
-      m = new THREE.MeshBasicMaterial({ color: VOLUME_COLORS[role], transparent: true, opacity: selected ? 0.42 : 0.28, depthWrite: false, side: THREE.DoubleSide });
+    if (!m && role && role !== "part") {
+      // Negative volumes read as cut-outs (denser), modifiers as a light tint; both never print.
+      const opacity = role === "negative-volume" ? (selected ? 0.55 : 0.4) : selected ? 0.42 : 0.28;
+      m = new THREE.MeshBasicMaterial({ color: VOLUME_COLORS[role], transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
       this.materials.set(key, m);
     }
     if (!m) {
@@ -233,7 +239,7 @@ export class ModelRenderer {
       r.mesh.matrixWorldNeedsUpdate = true;
       r.mesh.visible = inst.visible;
       r.mesh.material = this.material(inst.color, inst.selected, inst.role);
-      r.mesh.renderOrder = inst.role ? 5 : 0;
+      r.mesh.renderOrder = inst.role && inst.role !== "part" ? 5 : 0;
       r.box.box.set(new THREE.Vector3(...inst.bounds.min), new THREE.Vector3(...inst.bounds.max));
       r.box.visible = inst.visible && (inst.selected || inst.issue !== null);
       (r.box.material as THREE.LineBasicMaterial).color.set(inst.issue === "error" ? "#dc2626" : inst.issue === "warn" ? "#d97706" : "#ff4f12");

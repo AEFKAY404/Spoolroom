@@ -137,7 +137,7 @@ export class Autosave {
   constructor(private readonly b: Backend) {}
 
   /** Saves the description and any geometry not stored yet, in one transaction; then drops unused geometry. */
-  async write(project: unknown, geometry: Map<string, Float32Array>): Promise<{ wroteAssets: number }> {
+  async write(project: unknown, geometry: Map<string, Float32Array | Uint8Array>): Promise<{ wroteAssets: number }> {
     this.known ??= new Set(await this.b.keys("assets"));
     const missing = [...geometry.keys()].filter((k) => !this.known!.has(k));
     const record: AutosaveRecord = { at: new Date().toISOString(), project, assets: [...geometry.keys()] };
@@ -152,13 +152,14 @@ export class Autosave {
   }
 
   /** The last autosave, if complete (every asset it refers to is present). */
-  async read(): Promise<{ at: string; project: unknown; geometry: Map<string, Float32Array> } | null> {
+  async read(): Promise<{ at: string; project: unknown; geometry: Map<string, Float32Array | Uint8Array> } | null> {
     const r = await this.b.get<AutosaveRecord>("autosave", "current");
     if (!r || !Array.isArray(r.assets)) return null;
-    const geometry = new Map<string, Float32Array>();
+    const geometry = new Map<string, Float32Array | Uint8Array>();
     for (const k of r.assets) {
-      const g = await this.b.get<Float32Array>("assets", k);
-      if (!(g instanceof Float32Array)) return null;
+      // Geometry is Float32Array; v2.6 painting is Uint8Array (one byte per triangle).
+      const g = await this.b.get<Float32Array | Uint8Array>("assets", k);
+      if (!(g instanceof Float32Array) && !(g instanceof Uint8Array)) return null;
       geometry.set(k, g);
     }
     return { at: r.at, project: r.project, geometry };

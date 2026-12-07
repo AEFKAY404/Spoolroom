@@ -10,9 +10,14 @@ covers two things:
    - the version, the source link and the build identifier appear on the **Open source**
      page (`/open-source`, no sign-in needed) and under **Settings → Open source**.
 2. **The slicing engine Spoolroom serves to browsers** (OrcaWasm, AGPL-3.0, conveyed as object
-   code: `slicer-mt.js` + `slicer-mt.wasm`):
-   - the complete corresponding source of **that exact build** is published as a release of
-     the public repository, named **`engine-orcawasm-2.4.2-patch29-source`**;
+   code: `slicer-mt.js` + `slicer-mt.wasm`). Since v2.6 Spoolroom builds it itself: OrcaWasm
+   `wasm-v2.4.2-patch29-multithreaded` plus **one Spoolroom patch** to its bridge
+   (build `wasm-v2.4.2-patch29-multithreaded+spoolroom.1`). Its complete corresponding source is:
+   - the release **`engine-orcawasm-2.4.2-patch29-source`** of the public repository — every
+     input of the build (OrcaWasm, OrcaSlicer, all dependencies, Emscripten), unchanged;
+   - plus, in the public repository at the tag of the deployed version: the patches
+     (`engine/orcawasm/spoolroom_model_patch.py`, `engine/emscripten/proxying_fix.py`), the build script that applies it to those
+     inputs (`scripts/slicer/build-engine.sh`) and the resulting binaries (`engine/dist/`);
    - it is linked from the Open source page, Settings and the slicing panel;
    - the licence texts of every component compiled into the engine are served with the app
      at `/licenses/engine/` (`scripts/licenses/engine-licenses.sh`).
@@ -24,10 +29,12 @@ covers two things:
 
 | | |
 |---|---|
-| Engine artifacts | `slicer-mt.js` (SHA-256 `2ec6dced…a2500fc`), `slicer-mt.wasm` (SHA-256 `34614074…bed574b0`). The full hashes are in `src/lib/slicing/engines/orcawasm/manifest.ts`. |
-| Built by | OrcaWasm's release workflow, from tag `wasm-v2.4.2-patch29-multithreaded` (commit `60a09e04f1990be39c8f6f35dffef1a2c9e224c4`) |
-| Engine | OrcaSlicer `v2.4.2` (commit `8500fcdccaa10b5099ac20d252af3a7c560046f1`) with OrcaWasm's patches (`patches/apply.py`) |
-| Modified by Spoolroom | **No.** Spoolroom redistributes the release binaries unchanged, verified by SHA-256. Its own code (the adapter and worker) talks to the engine through the published one-slicer-api. |
+| Engine artifacts (v2.6) | `engine/dist/2.4.2-patch29-sr1/slicer-mt.js` and `slicer-mt.wasm`; the full SHA-256 hashes are in `src/lib/slicing/engines/orcawasm/manifest.ts`. |
+| Built by | Spoolroom, `scripts/slicer/build-engine.sh`: OrcaWasm tag `wasm-v2.4.2-patch29-multithreaded` (commit `60a09e04f1990be39c8f6f35dffef1a2c9e224c4`), its own build script, Emscripten 3.1.74 |
+| Engine | OrcaSlicer `v2.4.2` (commit `8500fcdccaa10b5099ac20d252af3a7c560046f1`) with OrcaWasm's patches (`patches/apply.py`) — unchanged |
+| Modified by Spoolroom | **Yes, the bridge only** (`bridge/slicer.cpp`, OrcaWasm's C API layer): `engine/orcawasm/spoolroom_model_patch.py` exposes OrcaSlicer's existing part, negative-volume and modifier volumes, per-object settings, height ranges, layer-height profiles and support/seam painting (docs/ENGINE_CONTRACT.md). No OrcaSlicer source changes. |
+| Toolchain fix | Emscripten 3.1.74's `system/lib/pthread/proxying.c` with the backport of upstream emscripten-core/emscripten#26582 (`engine/emscripten/proxying_fix.py`): a use-after-free race in synchronous proxying that intermittently crashed long slicing runs. The patched file is compiled into the engine's libc. |
+| Previous build (v2.5 and earlier) | OrcaWasm's own release binaries, unmodified: `slicer-mt.js` `2ec6dced…a2500fc`, `slicer-mt.wasm` `34614074…bed574b0` — same source archive, without the patch. |
 | Profiles served with it | OrcaSlicer v2.4.2 `resources/profiles` files, listed with SHA-256 in the manifest. Their source is the OrcaSlicer archive below. |
 
 ## What the source release contains
@@ -107,8 +114,16 @@ the OrcaWasm archive:
 - the dependency archives above, in place of the workflow's downloads;
 - then `patches/apply.py` against the OrcaSlicer archive, and the CMake build in `wasm/`.
 
-Spoolroom hasn't reproduced the build bit for bit; the Emscripten build takes several hours.
-The distributed binaries are OrcaWasm's own release outputs for this exact source.
+Or run `scripts/slicer/build-engine.sh <unpacked archive> <work dir>`, which does exactly that
+offline from the archive (curl/git shims serve every pinned download, and Emscripten's
+zlib/libpng/libjpeg ports come from the archive), then applies Spoolroom's patch. About 3 hours
+on 4 cores and 25 GB.
+
+Reproducibility (v2.6): built from this archive **without** the patch, the engine differs from
+OrcaWasm's published binaries only in embedded build-directory paths (source file names in
+assertion strings: `/home/runner/work/OrcaWasm/OrcaWasm/…` versus the local path; a 48-byte data
+offset in `slicer-mt.js`), and its G-code is byte-identical on the representative printer set
+(see docs/PRINTER_VALIDATION.md, v2.6 requalification).
 
 ## Publishing the release (maintainers)
 

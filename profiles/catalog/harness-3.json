@@ -1,6 +1,6 @@
 {
  "kind": "spoolroom-profile-harness",
- "engine": "wasm-v2.4.2-patch29-multithreaded",
+ "engine": "wasm-v2.4.2-patch29-multithreaded+spoolroom.1",
  "catalogVersion": "1.6.0-1",
  "results": [
   {
@@ -6073,8 +6073,7 @@
    "process": "comgrow/0.20mm-optimal-comgrow-t300-0.4-official",
    "ok": false,
    "failures": [
-    "print-bounds: X -2.1–33.1, Y -2.1–33.1, Z up to 20.08 mm (bed 300 × 300 × 350).",
-    "move-bounds: Moves reach X -2.1–208.0, Y -6.0–33.1 (allowed: X 0.0–300.0, Y 0.0–300.0)."
+    "move-bounds: Moves reach X -2.0–208.0, Y -6.0–35.1 (allowed: X 0.0–300.0, Y 0.0–300.0)."
    ],
    "warnings": [
     "end"
@@ -6107,48 +6106,104 @@
    "material": "PETG",
    "scenario": "cube",
    "process": "comgrow/0.20mm-standard-comgrow-t500",
-   "ok": false,
-   "failures": [
-    "engine: Invalid spacing supplied to Flow::with_spacing(), check your layer height and extrusion width"
-   ],
+   "ok": true,
+   "failures": [],
    "warnings": [],
-   "commands": []
+   "commands": [
+    "G21",
+    "G28",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "M84",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 132
   },
   {
    "variant": "comgrow-t500-0.4-nozzle",
    "material": "PLA",
    "scenario": "multi-object",
    "process": "comgrow/0.20mm-standard-comgrow-t500",
-   "ok": false,
-   "failures": [
-    "engine: Invalid spacing supplied to Flow::with_spacing(), check your layer height and extrusion width"
-   ],
+   "ok": true,
+   "failures": [],
    "warnings": [],
-   "commands": []
+   "commands": [
+    "G21",
+    "G28",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "M84",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 133
   },
   {
    "variant": "comgrow-t500-0.4-nozzle",
    "material": "PLA",
    "scenario": "setting-change",
    "process": "comgrow/0.20mm-standard-comgrow-t500",
-   "ok": false,
-   "failures": [
-    "engine: Invalid spacing supplied to Flow::with_spacing(), check your layer height and extrusion width"
-   ],
+   "ok": true,
+   "failures": [],
    "warnings": [],
-   "commands": []
+   "commands": [
+    "G21",
+    "G28",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "M84",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 133
   },
   {
    "variant": "comgrow-t500-0.4-nozzle",
    "material": "PLA",
    "scenario": "cube",
    "process": "comgrow/0.20mm-standard-comgrow-t500-0.4",
-   "ok": false,
-   "failures": [
-    "engine: Invalid spacing supplied to Flow::with_spacing(), check your layer height and extrusion width"
-   ],
+   "ok": true,
+   "failures": [],
    "warnings": [],
-   "commands": []
+   "commands": [
+    "G21",
+    "G28",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "M84",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 248
   },
   {
    "variant": "comgrow-t500-0.6-nozzle",
@@ -47799,12 +47854,35 @@
    "material": "PLA",
    "scenario": "overhang-supports",
    "process": "sovol/0.20mm-standard-sovol-zero-0.4-nozzle",
-   "ok": false,
-   "failures": [
-    "engine: Variable layer height is not supported with Organic supports."
+   "ok": true,
+   "failures": [],
+   "warnings": [
+    "end"
    ],
-   "warnings": [],
-   "commands": []
+   "commands": [
+    "END_PRINT",
+    "EXCLUDE_OBJECT_DEFINE",
+    "EXCLUDE_OBJECT_END",
+    "EXCLUDE_OBJECT_START",
+    "G21",
+    "G28",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M400",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_PRINT_STATS_INFO",
+    "SET_VELOCITY_LIMIT",
+    "START_PRINT",
+    "TIMELAPSE_TAKE_FRAME"
+   ],
+   "keysChecked": 193
   },
   {
    "variant": "tiertime-up300-hs-0.4-nozzle",
@@ -49088,7 +49166,7 @@
    "process": "ultimaker/0.18mm-standard-ultimaker-2",
    "ok": false,
    "failures": [
-    "move-bounds: Moves reach X -1.9–150.0, Y 1.0–30.4 (allowed: X 0.0–224.0, Y 0.0–225.0)."
+    "move-bounds: Moves reach X -1.4–150.0, Y 1.0–30.4 (allowed: X 0.0–224.0, Y 0.0–225.0)."
    ],
    "warnings": [
     "temps-settings"

@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { type Page, expect, test } from "@playwright/test";
 import { addSpool, gotoStudio, signup } from "./helpers";
 
-const ENGINE = existsSync(join(process.cwd(), "public/engines/orcawasm/2.4.2-patch29/slicer-mt.wasm"));
+const ENGINE = existsSync(join(process.cwd(), "public/engines/orcawasm/2.4.2-patch29-sr1/slicer-mt.wasm"));
 const STL = "tests/fixtures/models/realworld/openscad-bracket-binary.stl";
 type W = {
   __spoolroomPrepare?: { getSnapshot(): { meshes: unknown[] } };

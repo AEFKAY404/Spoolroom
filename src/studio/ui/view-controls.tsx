@@ -1,12 +1,12 @@
 "use client";
 
-import { Eye, Grid3x3, Layers, Route, Scan, SquareDashed } from "lucide-react";
+import { CircleDot, Eye, Grid3x3, Layers, Route, Scan, SquareDashed } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ViewPreset } from "../engine/camera";
 import type { Appearance } from "../engine/model-renderer";
 import { cn } from "@/components/ui/cn";
 
-export type ViewToggles = { grid: boolean; volume: boolean; travel: boolean; bounds: boolean; ortho: boolean };
+export type ViewToggles = { grid: boolean; volume: boolean; travel: boolean; bounds: boolean; ortho: boolean; seams?: boolean };
 
 /** Small cube glyphs: one face filled marks the view direction (no letter icons). */
 function ViewGlyph({ face }: { face: "top" | "front" | "side" | "iso" | "ortho" }) {
@@ -61,7 +61,7 @@ export function ViewControls({ camera, toggles, setToggles, preview, quality, se
   const b = (on = false) => cn("flex size-8 items-center justify-center rounded-md text-ink-2 hover:bg-surface-2 hover:text-ink", on && "bg-ink text-bg hover:bg-ink hover:text-bg");
   const flip = (k: keyof ViewToggles) => setToggles((t) => ({ ...t, [k]: !t[k] }));
   const row = (k: keyof ViewToggles, label: string, icon: ReactNode) => (
-    <button type="button" role="switch" aria-checked={toggles[k]} onClick={() => flip(k)} aria-label={label}
+    <button type="button" role="switch" aria-checked={!!toggles[k]} onClick={() => flip(k)} aria-label={label}
       className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-[12.5px] hover:bg-surface-2">
       <span className="text-muted">{icon}</span><span className="flex-1">{label}</span>
       <span className={cn("h-4 w-7 rounded-full p-0.5 transition-colors", toggles[k] ? "bg-accent" : "bg-line-strong")}><span className={cn("block size-3 rounded-full bg-surface transition-transform", toggles[k] && "translate-x-3")} /></span>
@@ -95,6 +95,7 @@ export function ViewControls({ camera, toggles, setToggles, preview, quality, se
           {row("grid", "Grid", <Grid3x3 size={14} />)}
           {row("volume", "Build volume", <SquareDashed size={14} />)}
           {preview && row("travel", "Travel moves", <Route size={14} />)}
+          {preview && row("seams", "Seams", <CircleDot size={14} />)}
           {row("bounds", "Model bounds", <Layers size={14} />)}
           {preview && quality && setQuality && seg("Rendering quality", quality, setQuality, [{ v: "fast", label: "Fast" }, { v: "detailed", label: "Detailed" }])}
           {!preview && appearance && setAppearance && seg("Model appearance", appearance, setAppearance, APPEARANCES)}

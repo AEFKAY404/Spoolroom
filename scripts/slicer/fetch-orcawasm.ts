@@ -37,7 +37,10 @@ async function main() {
       console.log(`ok (cached) ${a.file}`);
       continue;
     }
-    const bytes = await get(a.url);
+    // v2.6: Spoolroom's own engine build is kept in the repository (engine/dist/); upstream builds by URL.
+    const p = (a as { path?: string }).path;
+    const local = p ? join(process.cwd(), p) : null;
+    const bytes = local && existsSync(local) ? new Uint8Array(readFileSync(local)) : await get(a.url);
     const h = sha(bytes);
     if (h !== a.sha256) throw new Error(`${a.file}: SHA-256 ${h} does not match the pinned ${a.sha256}`);
     writeFileSync(dest, bytes);

@@ -8,7 +8,7 @@ import { expect, test } from "@playwright/test";
 import release from "../../release/engine-release.json";
 import { login } from "./helpers";
 
-const ENGINE = process.env.E2E_EXPECT_SLICING !== "off" && existsSync("public/engines/orcawasm/2.4.2-patch29/slicer-mt.wasm");
+const ENGINE = process.env.E2E_EXPECT_SLICING !== "off" && existsSync("public/engines/orcawasm/2.4.2-patch29-sr1/slicer-mt.wasm");
 const ALLOWED_GITHUB = [release.sourceRepository, "https://github.com/Hiosdra/OrcaWasm", "https://github.com/SoftFever/OrcaSlicer"].map((u) => u.toLowerCase());
 
 test("licences and notices are reachable by anyone; source and engine links only when they exist", async ({ page, request }) => {

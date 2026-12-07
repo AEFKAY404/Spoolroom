@@ -131,6 +131,8 @@ export function deriveSettings(machine: Config, rawProcess: Config, filament: Co
   else if (brim && !["no_brim", "outer_only", "inner_only", "outer_and_inner", "brim_ears"].includes(brim) && raft === 0) foreign.adhesion = `The profile's brim is “${brim.replace(/_/g, " ")}”. It stays in effect unless you change bed adhesion.`;
   if (adhesion === "none" && skirt === 0 && brim === "auto_brim") adhesion = "none";
 
+  // Tree brim off entirely (no automatic brim, width 0): Spoolroom's 0 means "engine chooses".
+  if (["0", "false"].includes(cfgStr(process.tree_support_auto_brim)) && cfgNum(process.tree_support_brim_width) === 0) foreign.treeBrimWidth = "The profile turns the tree support brim off. It stays in effect unless you change the tree brim.";
   if (pattern && !INFILL[pattern]) foreign.infillPattern = `The profile uses the “${pattern}” infill pattern. It stays in effect unless you change the pattern.`;
   else if (pattern === "zigzag") foreign.infillPattern = "The profile uses the “zig-zag” infill pattern. It stays in effect unless you change the pattern.";
   if (seam && !SEAM[seam]) foreign.seamPosition = `The profile's seam position is “${seam}”. It stays in effect unless you change it.`;
@@ -193,14 +195,15 @@ export function deriveSettings(machine: Config, rawProcess: Config, filament: Co
     treeSupportStyle: (["default", "organic", "tree_slim", "tree_strong", "tree_hybrid"] as const).find((x) => x === cfgStr(process.support_style)) ?? "default",
     supportInterfacePattern: (["auto", "rectilinear", "concentric", "rectilinear_interlaced", "grid"] as const).find((x) => x === cfgStr(process.support_interface_pattern)) ?? "auto",
     supportInterfaceSpacing: n(process.support_interface_spacing, 0.5),
-    supportBottomInterfaceLayers: n(process.support_interface_bottom_layers, -1),
+    // OrcaSlicer's default when a profile doesn't set it is 0 (no bottom interface), not −1.
+    supportBottomInterfaceLayers: n(process.support_interface_bottom_layers, 0),
     supportBottomZDistance: n(process.support_bottom_z_distance, 0.2),
     supportExpansion: n(process.support_expansion, 0),
     treeBranchAngle: n(process.tree_support_branch_angle, 40),
     treeBranchDistance: n(process.tree_support_branch_distance, 5),
     treeBranchDiameter: n(process.tree_support_branch_diameter, 5),
     treeDiameterGrowth: n(process.tree_support_branch_diameter_angle, 5),
-    treeBrimWidth: cfgStr(process.tree_support_auto_brim) === "0" ? n(process.tree_support_brim_width, 3) : 0,
+    treeBrimWidth: ["0", "false"].includes(cfgStr(process.tree_support_auto_brim)) ? n(process.tree_support_brim_width, 3) : 0,
     adhesion,
     skirtLoops: Math.max(1, skirt || 1),
     skirtDistance: n(process.skirt_distance, 2),

@@ -11,7 +11,7 @@ import pg from "pg";
 import { addSpool, gotoStudio, openPrintSettings, waitForStudio } from "./helpers";
 import { signup } from "./helpers";
 
-const ENGINE = existsSync(join(process.cwd(), "public/engines/orcawasm/2.4.2-patch29/slicer-mt.wasm"));
+const ENGINE = existsSync(join(process.cwd(), "public/engines/orcawasm/2.4.2-patch29-sr1/slicer-mt.wasm"));
 const fixture = (f: string) => join(process.cwd(), "tests/fixtures/models", f);
 type W = { __spoolroomPrepare?: { getSnapshot(): { meshes: { id: string; transform: { position: number[] } }[] } } };
 

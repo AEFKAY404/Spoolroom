@@ -431,7 +431,7 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
   // material preset's 1.75 mm and density are used, and the settings say so.
   if (!spool && onRegister) blockers.push("Choose a spool: its filament diameter and density are needed.");
   // Support volumes need supports on (the engine ignores enforcers otherwise).
-  const enforcers = plateSnap.volumes.filter((v) => v.visible && v.role === "support-enforcer").length;
+  const enforcers = plateSnap.volumes.filter((v) => v.visible && v.role === "support-enforcer").length + plateSnap.meshes.filter((m) => m.visible && m.paint?.support?.some((x) => x === 1)).length;
   const volumeNote = enforcers && !settings.supportEnabled ? `${enforcers} support enforcer${enforcers === 1 ? "" : "s"} on this plate, but supports are off: turn supports on for them to have an effect.` : null;
   const busy = engine.status === "loading" || engine.status === "slicing" || lab.running;
   // Without the engine in this build, nothing else matters: one short, honest message.
@@ -1039,7 +1039,11 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
 
   // ---- comparison baseline (v2.4) ------------------------------------------------------------
   const [baseline, setBaselineState] = useState<Baseline | null>(null);
-  const geoKey = (meshes: typeof plateSnap.meshes) => geometryKey(meshes.map((m) => ({ assetSha: store?.assets.get(m.assetId)?.sha256 ?? "", assetId: m.assetId, transform: m.transform, visible: m.visible })));
+  const geoKey = (meshes: typeof plateSnap.meshes) => {
+    const volumes = plateSnap.volumes.filter((v) => meshes.some((m) => m.id === v.parentId));
+    const model = (m: (typeof meshes)[number]) => (m.role || m.overrides || m.ranges || m.layerProfile || m.paint ? plateSignature([m], store?.assets ?? new Map(), {} as PrintSettings, "") : undefined);
+    return geometryKey([...meshes, ...volumes].map((m) => ({ assetSha: store?.assets.get(m.assetId)?.sha256 ?? "", assetId: m.assetId, transform: m.transform, visible: m.visible, model: model(m) })));
+  };
   const statsOf = (g: GeneratedSlice, sum: SliceSummary | null): BaselineStats => {
     const dg = (mm: number | null | undefined) => (mm === null || mm === undefined ? null : gramsOf(mm, g.settings.filamentDiameter, g.settings.density));
     return {
