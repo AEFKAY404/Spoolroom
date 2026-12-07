@@ -1,7 +1,7 @@
 {
  "kind": "spoolroom-printer-catalog",
  "schema": 1,
- "version": "1.6.0-1",
+ "version": "1.7.0-1",
  "upstream": {
   "project": "OrcaSlicer",
   "tag": "v2.4.2",
@@ -11,14 +11,14 @@
   "license": "AGPL-3.0"
  },
  "engine": {
-  "build": "wasm-v2.4.2-patch29-multithreaded"
+  "build": "wasm-v2.4.2-patch29-multithreaded+spoolroom.2"
  },
  "counts": {
   "vendors": 64,
   "models": 383,
   "variants": 1001,
-  "experimentalModels": 240,
-  "experimentalVariants": 589,
+  "experimentalModels": 245,
+  "experimentalVariants": 596,
   "validatedVariants": 0
  },
  "vendors": [
@@ -110,7 +110,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "9d1805d605555b656826b39c7ffeaca230a7e22eb6ce2beb7364cf2775135a20"
+   "detail": "11dec7bc53aa8f5227f529b6e26c5264ecdd6999b890ab1e3419c38e3a6e16bc"
   },
   {
    "id": "afinia-h+1-hs-0.6-nozzle",
@@ -134,7 +134,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "9dfc3ae903aec65247098b38f834a07772492cf8dcd0bd753508c0879283a6a3"
+   "detail": "bc80db851d86966133f8473da3bc38d491236ef5a9020a13e505b068608e1871"
   },
   {
    "id": "anker-m5-0.2-nozzle",
@@ -160,7 +160,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "0b29d81af9d173adccd527e53aaef5eedd392b1c0c2d69a2620a9ca8cb8c7cf8"
+   "detail": "78ea4401efc7eb9e3d4babd2fe2524724625d3d3e342d762800d0a07022bb790"
   },
   {
    "id": "anker-m5-0.25-nozzle",
@@ -186,7 +186,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "4b3abe06e8023d28a292ee0879b306697c7eb4eeb44baefcf85f1c01527ec44f"
+   "detail": "fb929a5e78a33951b879704737d4efdc3174edebf6187a32a61ef424a922047b"
   },
   {
    "id": "anker-m5-0.4-nozzle",
@@ -212,7 +212,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "fcdfc327af01e9ca7c8a98a07db6a380d33a557c267038d40613b877c5ee05f7"
+   "detail": "2eb0e6dde61edc2365705d6aad02dcdbe34ab6c504a100c546d4715ece5c217b"
   },
   {
    "id": "anker-m5-0.6-nozzle",
@@ -238,7 +238,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "327600283b79c4b54e1ea1c3109f297999e8bd674baa7e9de6bdf1bfbb979c99"
+   "detail": "6f9a64fb0b56aa6a361e98915d625af9a515cb010615b9b3d91cd60518371269"
   },
   {
    "id": "anker-m5-all-metal-0.2-nozzle",
@@ -266,7 +266,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "59318138cd53aa4fec4a7a24ca3e2361b4f8ce39474c6a719cb73f0f695ef76c"
+   "detail": "1ddbe86f966df9d46fcdb1ef03fbb363bbf3a45262d5c42d4c457d5e1849dc30"
   },
   {
    "id": "anker-m5-all-metal-0.25-nozzle",
@@ -294,7 +294,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "bf0415f065f5139ea8c6f95218e8ce21680911284a6d0d02c6bedde664a9b243"
+   "detail": "31d8d1c9c00a78d1d653b32ad175f21617d4f49793061476e4003cdbd6f56935"
   },
   {
    "id": "anker-m5-all-metal-0.4-nozzle",
@@ -322,7 +322,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "ec58a131f3dc002dcdc0f72d3a152aa97008213574a45a67fbc38c84356f8ea5"
+   "detail": "7426a5efdcf3f94db3f98ca21366eca81016d5e108d1569eb83631e0f1ff1985"
   },
   {
    "id": "anker-m5-all-metal-0.6-nozzle",
@@ -350,7 +350,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "8b3edf226ddb3cde947394d56cda34539d541d41b3ae3205e61fbc9aa2a643d2"
+   "detail": "0aed321898fb240dd3d000c4ddf58dc78b1f1e8d94f46aadf9bd3a786f3dd4bd"
   },
   {
    "id": "anker-m5c-0.2-nozzle",
@@ -378,7 +378,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "bcaf0c7d8e85e95212f6b671f835b78475845a7699c54cbc0facd03b9e25dc7b"
+   "detail": "c67a596322663867ac5b87439a9e8dcd919658f65b9a042b44ce9b7c747250d4"
   },
   {
    "id": "anker-m5c-0.25-nozzle",
@@ -406,7 +406,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "affaa9dde9ebb2bf9a0d0fb2ca262920e4f795a499bf2ab9cc85bc3971c234ae"
+   "detail": "93e8f60579f881866838e870d8ae4abf8c6f92119c58988287caafd31b739bb9"
   },
   {
    "id": "anker-m5c-0.4-nozzle",
@@ -434,7 +434,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "5b1c3288554e21a3afc270e4c71ca2e1662bb224094f7b4a54d78986c12105b8"
+   "detail": "17819356ceaf6a0f34ed90dee9d3868aa2d59c3af40fdc6b32c24db71a17a8f9"
   },
   {
    "id": "anker-m5c-0.6-nozzle",
@@ -462,7 +462,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "b1de1a712aecb33da1809b53404c1d84d9613decd11d22762ce9a06f941d6d0d"
+   "detail": "db79e9523a21b9078c99d6b510cfafe45d7cbf1abecb261ed7a5bd24984e0bf2"
   },
   {
    "id": "anycubic-4max-pro-0.4-nozzle",
@@ -490,7 +490,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "41012eba66c5b9de14cdc113c7d1598e688bfbb0490a546e622687d91c582fcd"
+   "detail": "9e64524a22d0dc3dcd85841c913c5c2a509d1d7247e30b62685afdde340b6723"
   },
   {
    "id": "anycubic-4max-pro-2-0.4-nozzle",
@@ -518,7 +518,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "5a0dd0ee0ebcee24450cd523328a7f9e1377ebb1bb69167cc2326a93b5678660"
+   "detail": "341dff73ef5d958d1a81e0fa4cd667ebd63d5fdbcba7ffb75630e9c2f0eb120f"
   },
   {
    "id": "anycubic-chiron-0.4-nozzle",
@@ -546,7 +546,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "0e25fd2ad88fd5c57726d0b5b563e948c4b519fe27521119a41f24bed5aeec2e"
+   "detail": "b4adab322428bc0cbb9f7b1145f33c9125b78bc492704ffe4c7d5b71c6794d4d"
   },
   {
    "id": "anycubic-i3-mega-s-0.4-nozzle",
@@ -562,12 +562,19 @@
     205
    ],
    "firmware": "marlin",
-   "status": "unsupported",
-   "reasons": [
-    "The multi object test slice on the 0.4 mm nozzle failed: engine: Invalid spacing supplied to Flow::with_spacing(), check your layer height and extrusion width"
+   "status": "experimental",
+   "reasons": [],
+   "materials": [
+    "ABS",
+    "ASA",
+    "PA",
+    "PC",
+    "PETG",
+    "PLA",
+    "TPU"
    ],
-   "materials": [],
-   "popular": false
+   "popular": false,
+   "detail": "ea02e6d63efa1990cc3ecc79c663af0c2da26f5d443aa7baaec0cac1aa7c06c7"
   },
   {
    "id": "anycubic-kobra-0.4-nozzle",
@@ -595,7 +602,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "956295dc010599930a22e3a82ec101e1427aa17b27d0e9a42c5349233f24c9ca"
+   "detail": "3f73a5b3066197cd782f0f52dfa67eec1b0b3e9c711b149d5e2e2a4834a48ddf"
   },
   {
    "id": "anycubic-kobra-2-0.4-nozzle",
@@ -640,7 +647,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "874a709998518cf66c85ec971471198cff2b64d4b8d974e4af7371b7ef825b77"
+   "detail": "b7d660bbe787955ee653356b254228e065e7072986a839e364dea647e4058b07"
   },
   {
    "id": "anycubic-kobra-2-neo-0.4-nozzle",
@@ -656,12 +663,15 @@
     250
    ],
    "firmware": "marlin2",
-   "status": "unsupported",
-   "reasons": [
-    "The overhang supports test slice on the 0.4 mm nozzle failed: engine: Variable layer height is not supported with Organic supports."
+   "status": "experimental",
+   "reasons": [],
+   "materials": [
+    "PETG",
+    "PLA",
+    "TPU"
    ],
-   "materials": [],
-   "popular": true
+   "popular": true,
+   "detail": "54ef73e0d01c8e90bf0de62827d8d1a292fcbf9700305f3fd1ceed40ec7c938e"
   },
   {
    "id": "anycubic-kobra-2-plus-0.4-nozzle",
@@ -685,7 +695,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "af7b20293684d0dd3cd30f4a0527d1b4bf0621ccacb8590e799c2f46a7dbc92f"
+   "detail": "309f28e83c9baddb441ed628f416951c5771f4876b3192fb7da3b389fac2480b"
   },
   {
    "id": "anycubic-kobra-2-pro-0.4-nozzle",
@@ -709,7 +719,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "889b0a30dad46e2b78a1e409d1e373ce34c0097f787b6576d5baaef4c91608ec"
+   "detail": "dc3270b80af9e0646a3de359f29f232e74692191435be22d93e7be67531f5629"
   },
   {
    "id": "anycubic-kobra-3-0.2-nozzle",
@@ -893,12 +903,15 @@
     250
    ],
    "firmware": "marlin2",
-   "status": "unsupported",
-   "reasons": [
-    "The overhang supports test slice on the 0.4 mm nozzle failed: engine: Variable layer height is not supported with Organic supports."
+   "status": "experimental",
+   "reasons": [],
+   "materials": [
+    "PETG",
+    "PLA",
+    "TPU"
    ],
-   "materials": [],
-   "popular": false
+   "popular": false,
+   "detail": "4e7ec9e72118194cf46f7ad3d99d632251a808835fa42b981c3afd9491e97415"
   },
   {
    "id": "anycubic-kobra-plus-0.4-nozzle",
@@ -1113,7 +1126,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "e281545a3b6ead61a2a2c3827a0c98723ec467b532d160f7aca0197dc75adbc5"
+   "detail": "ca3ab6b2f94b9c2aa0390459397d0819a949f18eb26a1c08ecf68323ac6d2f63"
   },
   {
    "id": "artillery-genius-pro-0.4-nozzle",
@@ -1139,7 +1152,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "14f8b7fe81ce8ee60625f5fc83f81d97bcce8b3c6f4e01366c269fbe56e448c1"
+   "detail": "132d510467e1044c21d282c6e267a9c7986a3bb5138a72f0415b3d418df89bb3"
   },
   {
    "id": "artillery-hornet-0.4-nozzle",
@@ -1165,7 +1178,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "ec62926f3f97321b6b32ea860784767f3ce33857911da8c0bc11f603d6e1b3f2"
+   "detail": "ba7c234708a2775c0ac22d0284737f77d04867df58b49b280aa3d1ed1c4e6629"
   },
   {
    "id": "artillery-m1-pro-0.2-nozzle",
@@ -1210,7 +1223,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "cc73a1d10850b3f3d8caffabc08c076657e6ba87eb71fde009c352c2e24ac0ce"
+   "detail": "71a71f0cd73aa9abf1d84fa5f0cff31c2e05603c7fe99fae77b3fe48d2e90a60"
   },
   {
    "id": "artillery-m1-pro-0.6-nozzle",
@@ -1278,7 +1291,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "58271fdc4b4d8d5a8d4da011bc8e644ad57fb65ccf9e715e1ab5d194be938de6"
+   "detail": "c0da779d37f4d692fca23e15c2eea078a9d2912021373207ff5dd42e44cbe0f7"
   },
   {
    "id": "artillery-sidewinder-x2-0.4-nozzle",
@@ -1365,7 +1378,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "af2be9b7afd417e39de17dd93a12fcee197e9e0e98bb0b17735e64d86d5e0a1e"
+   "detail": "c3ea293a7eceae160a7e22775fecef30adba53434e8795eaa93c631c02659de9"
   },
   {
    "id": "artillery-sidewinder-x4-pro-0.4-nozzle",
@@ -1389,7 +1402,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "10ff71e694bb505f4c6def6a265f8777f4556a6b67fbfab3593c9486f215e765"
+   "detail": "4b4ad99dc26ba09c3bf442b16aadfa0733a347267a28586ca081dab953f5b580"
   },
   {
    "id": "bambu-lab-a1-0.2-nozzle",
@@ -2485,7 +2498,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "cd68c82975065fdab726c7d2a4fba750bd378459b8714c04f8c926547d1192a4"
+   "detail": "5b290832c9a2ca97bb016d8599735fe749ae52b323fe267ebbd07bc2651ff157"
   },
   {
    "id": "biqu-bx-0.4-nozzle",
@@ -2509,7 +2522,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "c1464f15fac364a91db70a8325edd594c3e6bc5fc9c946739a0f8dcd02b04643"
+   "detail": "99c7358722bc61c49f613a7e6c60a3882a4f5b1a67143e588d02499faeb73e31"
   },
   {
    "id": "biqu-hurakan-0.4-nozzle",
@@ -2533,7 +2546,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "dc6a0358d26b069ba18cd17a4426a9a8c49d934cf5ce1b5ea847602d722a6011"
+   "detail": "c01573de79b40c216b51172103a7992a28064bd8e8e82e4229b26cf62d81b60b"
   },
   {
    "id": "blocks-pro-s100-0.4-nozzle",
@@ -2557,7 +2570,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "a4185352a4c1740952124d5b4de8f6a1a9fbd979425223b90010edecbd030d0a"
+   "detail": "1b5d42cc6e1ad72c52718dbb6ca7220b7e26c5093da71b25c7bb22161240888f"
   },
   {
    "id": "blocks-pro-s100-0.6-nozzle",
@@ -2581,7 +2594,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "f575460de4aa6c54c46adecd640e9f8ac7f4ac7643d4855759277a09c2e7464b"
+   "detail": "ef0899d9ef04e639c0b90b460c9fb6a8b8417f0aafc1ba2b9342795cdebbb1b4"
   },
   {
    "id": "blocks-pro-s100-0.8-nozzle",
@@ -2605,7 +2618,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "2ce5d49917af6c25de07709765c97898cf805ef11f255a2770674e021977f5a6"
+   "detail": "0ccd86f1f5df87ef6c1b794277d464527fd120495403610c7759a9ec78e49640"
   },
   {
    "id": "blocks-pro-s100-1.0-nozzle",
@@ -2629,7 +2642,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "7ff2c4fd8e618a63b11eff561181459354c9d1af07613868e9e3d74b56d76803"
+   "detail": "778029ba0dda925eebba08a07ca2d8ed5efd4a5ead7782a521d70eedee81d6c6"
   },
   {
    "id": "blocks-pro-s100-1.2-nozzle",
@@ -2653,7 +2666,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "8023152a6422c5d9de3293435686f549e458b0266be3d1139116ae59bdfb4814"
+   "detail": "082b1d834313423f8395542b118b3ff34929a51088df7ba4d2b03acb83db6b86"
   },
   {
    "id": "blocks-rd50-v2-0.4-nozzle",
@@ -2681,7 +2694,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "9b9ba2098f2cec6ef2d8c1a2f59c59da672d8db89f090681c9a9019f592e04f8"
+   "detail": "7bbf4bc4a8a448cbb182ccd5a5c529a82642aa26c830e844eaa76d85819559c4"
   },
   {
    "id": "blocks-rd50-v2-0.6-nozzle",
@@ -2709,7 +2722,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "10391fb0a7b1bc689d1501e434f0d912ab5f1094bb796eb5a83dab0292d10699"
+   "detail": "42b917b23d5fb967056508216fc23c3ea969da49039e74dac8a0ab2d749d890b"
   },
   {
    "id": "blocks-rd50-v2-0.8-nozzle",
@@ -2737,7 +2750,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "162039605ab9236e52c6565fb6c3eaf0841be86245140acf19c01627915d8c23"
+   "detail": "3754a25689f2c4f3a378024ee78b587962cf94d825e80b26af7ab8cba993ba60"
   },
   {
    "id": "blocks-rf50-0.4-nozzle",
@@ -2765,7 +2778,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "8637a81765a27498c20bc8f689f5bc0ca03da0d7ea470f40531ffe24b391999c"
+   "detail": "a1e6df871587a992b782e007a5cdbd41c9d271755712d80fe7ae85f16f95c80b"
   },
   {
    "id": "blocks-rf50-0.6-nozzle",
@@ -2793,7 +2806,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "1516103ebf22efd4dc61120d4d4bcb24e32d4fb074e2ce05a39aaf0c0a7d4793"
+   "detail": "62c4ae7cb2ff9108b4f08dc90e9b0f4549a26d9f44d336b53cf9bdb48bd6f0ed"
   },
   {
    "id": "blocks-rf50-0.8-nozzle",
@@ -2821,7 +2834,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "53c721146c304f9f5c57ed496495ff80a69f5a2d9d4272c3e583be8802faa057"
+   "detail": "a05bb814f5c999162211c3fb8cce70711d2dd8fa95dc79348ff9f123ccab5c0a"
   },
   {
    "id": "chuanying-x1-0.25-nozzle",
@@ -2839,7 +2852,7 @@
    "firmware": "klipper",
    "status": "unsupported",
    "reasons": [
-    "The printable area starts at -110, -110 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "The first layer test slice on the 0.4 mm nozzle failed: homing: No homing command (G28)."
    ],
    "materials": [],
    "popular": false
@@ -2860,7 +2873,7 @@
    "firmware": "klipper",
    "status": "unsupported",
    "reasons": [
-    "The printable area starts at -110, -110 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "The first layer test slice on the 0.4 mm nozzle failed: homing: No homing command (G28)."
    ],
    "materials": [],
    "popular": false
@@ -2881,7 +2894,7 @@
    "firmware": "klipper",
    "status": "unsupported",
    "reasons": [
-    "The printable area starts at -110, -110 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "The first layer test slice on the 0.4 mm nozzle failed: homing: No homing command (G28)."
    ],
    "materials": [],
    "popular": false
@@ -2902,7 +2915,7 @@
    "firmware": "klipper",
    "status": "unsupported",
    "reasons": [
-    "The printable area starts at -110, -110 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "The first layer test slice on the 0.4 mm nozzle failed: homing: No homing command (G28)."
    ],
    "materials": [],
    "popular": false
@@ -3013,7 +3026,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "45700af336966c1e477f48bd726f41d451cf4567d0f0dca66703d5ffae422b36"
+   "detail": "69219e149a1128779387e2ea8855248818e3ba0ae9f627e5d8640e6dff53fc2b"
   },
   {
    "id": "colido-diy-4.0-0.4-nozzle",
@@ -3038,7 +3051,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "6e5eebd1ee2eb66431532918a0350a8110607ddf08e9af7dad6bde646e29e149"
+   "detail": "d2d368b27647fbecc64488287f20a54e1cd7ecfe1c864ed0d5ac8c4bec4cb0a3"
   },
   {
    "id": "colido-diy-4.0-v2-0.4-nozzle",
@@ -3062,7 +3075,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "7498f3b04e00943d719c4456bbacd97b86aadc36c6f6498a897ee34a70f6c7c0"
+   "detail": "027f2003fd068756c391124b10938daf4ea0ac958bc7cfad0c8904ddb48c2b4f"
   },
   {
    "id": "colido-sr1-0.4-nozzle",
@@ -3086,7 +3099,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "1c6648515a3c5da83efa9c972b8b6790c4c15be4cd07b8e877e7514cc9a1a793"
+   "detail": "7b0a59f72ae9995d1eaae66e4b6e31da9bdd9b3260f3c5da465fa41f944d24a1"
   },
   {
    "id": "colido-x16-0.4-nozzle",
@@ -3110,7 +3123,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "ae1f456b52b38b0b4b24fca3cdcdad87fa58281d9854cbcbfdde07ca8236fadc"
+   "detail": "2f639932b6e6c9ef72e988eaea792bc3f3cbab395f4910bb1678549a0d7f9a3a"
   },
   {
    "id": "comgrow-t300-0.4-nozzle",
@@ -3147,12 +3160,16 @@
     500
    ],
    "firmware": "klipper",
-   "status": "unsupported",
-   "reasons": [
-    "The multi object test slice on the 0.4 mm nozzle failed: engine: Invalid spacing supplied to Flow::with_spacing(), check your layer height and extrusion width"
+   "status": "experimental",
+   "reasons": [],
+   "materials": [
+    "ABS",
+    "PETG",
+    "PLA",
+    "TPU"
    ],
-   "materials": [],
-   "popular": false
+   "popular": false,
+   "detail": "2ec04189735b96da54fbaacc90eba8de201727869f190025f3dd27e5ebcf28c1"
   },
   {
    "id": "comgrow-t500-0.6-nozzle",
@@ -3168,12 +3185,16 @@
     500
    ],
    "firmware": "klipper",
-   "status": "unsupported",
-   "reasons": [
-    "The multi object test slice on the 0.4 mm nozzle failed: engine: Invalid spacing supplied to Flow::with_spacing(), check your layer height and extrusion width"
+   "status": "experimental",
+   "reasons": [],
+   "materials": [
+    "ABS",
+    "PETG",
+    "PLA",
+    "TPU"
    ],
-   "materials": [],
-   "popular": false
+   "popular": false,
+   "detail": "2b90a97933d782039958b37db01e0a3592461a716a571d4cfa67e43f93087f9b"
   },
   {
    "id": "comgrow-t500-0.8-nozzle",
@@ -3189,12 +3210,16 @@
     500
    ],
    "firmware": "klipper",
-   "status": "unsupported",
-   "reasons": [
-    "The multi object test slice on the 0.4 mm nozzle failed: engine: Invalid spacing supplied to Flow::with_spacing(), check your layer height and extrusion width"
+   "status": "experimental",
+   "reasons": [],
+   "materials": [
+    "ABS",
+    "PETG",
+    "PLA",
+    "TPU"
    ],
-   "materials": [],
-   "popular": false
+   "popular": false,
+   "detail": "30b757a8f541d4d3a056359fd6ff022f557192edf917311db5908a98397283c3"
   },
   {
    "id": "construct-1-0.4-nozzle",
@@ -3263,7 +3288,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "7fbb2a02f751c0efe4a5a29b62bd3656d8c7b87c1923dcb1eb3c78b9a7620db6"
+   "detail": "fbce6f086a18d6d7bb6066e937ca51d6fdadfe8880dd18e55f1478852625bcb4"
   },
   {
    "id": "creality-cr-10-se-0.2-nozzle",
@@ -3309,7 +3334,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "8918b8ba2baa9e9bf3dcd2443929e121ed6b1d0968b59ab5e1a2cfc3a44a90f7"
+   "detail": "a4edde3e9cf4209b0a6ed4518c714c75316e43071236ca4b10ba67c861720c3e"
   },
   {
    "id": "creality-cr-10-se-0.6-nozzle",
@@ -3334,7 +3359,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "d90471c20cc53adce1ba0701eeb8db08443c5d43fd7386494f1fc9155759bf65"
+   "detail": "56016128c69162477e46611df944a367fe27db2d3fb20870a4e9e6baad741ee2"
   },
   {
    "id": "creality-cr-10-se-0.8-nozzle",
@@ -3359,7 +3384,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "9fc8f726f9b9a7cc25527c583db3f98475d2cefc2044c10e97046b6c2826320a"
+   "detail": "e85e99f1c6f2371f5a22bb1d06de289bee0fb28ac7d2a54e79ae1b006cdc74bd"
   },
   {
    "id": "creality-cr-10-v2-0.4-nozzle",
@@ -3385,7 +3410,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "27f8ae3f2fd85f0b9944fae3b90c3a534cf981e612745ab63c6d3f6e2b14e2a0"
+   "detail": "74179fb580d4ab79aaaebeef5b39db5e435712ab837be70cebd759a1f598c15e"
   },
   {
    "id": "creality-cr-10-v3-0.4-nozzle",
@@ -3411,7 +3436,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "fb37036990e69080b63906d5b4c32fc652d1eaa090509ce90b4c5444c9f7b665"
+   "detail": "e967b00bc97f9a8d1468062da714dc76960d68db6982a9afbbfc8217a097af2c"
   },
   {
    "id": "creality-cr-10-v3-0.6-nozzle",
@@ -3437,7 +3462,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "3505e05e1ec33568d97b1842dacccc1d8edb9ffa778db1b945a925c8e7dcc52c"
+   "detail": "a8500abe09a29e2fbced2a5b4ad1b64fd5c028060d9ed0aaf62169c459c850c4"
   },
   {
    "id": "creality-cr-6-max-0.2-nozzle",
@@ -3463,7 +3488,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "74a45e1b83f6bc74b47685ffe3a6abf9818522181f2b63cd1751b133836f2ca2"
+   "detail": "f952458d47a27f9e7438bc0e0180ed6e29c2eb826c05afa2cef3ce44595a8145"
   },
   {
    "id": "creality-cr-6-max-0.4-nozzle",
@@ -3489,7 +3514,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "930b1eb21f23ef502e21613eea711e8a39a0e35228da44484ba834f6fc2a9471"
+   "detail": "cf646f9489a9e95320e2be34c33ad1e8f6732006221ac038309691014033fac0"
   },
   {
    "id": "creality-cr-6-max-0.6-nozzle",
@@ -3515,7 +3540,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "31107441e6caf8673475ed6dec69e8c2f2fa36040b130942ea726039e8ae2af5"
+   "detail": "84ece35b2f0b8273f689e83e59d621e9c9a6977bf45de67fbd279676871206c7"
   },
   {
    "id": "creality-cr-6-max-0.8-nozzle",
@@ -3541,7 +3566,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "d53323f9e1e4bffa7e2d223b12a324a07d3e92b9d86c0cdc10240523d3df5be9"
+   "detail": "d97752a52f7b0bcbd51e0cddfda9069e3c9f7023627660e472c5130eb966cc9a"
   },
   {
    "id": "creality-cr-6-se-0.2-nozzle",
@@ -3567,7 +3592,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "13ae6ea4cb79281169cd55b300dd248a9699fcf60c6cbef6a85a7ce5f52dfafc"
+   "detail": "78f4094c577a15c9af2ee4df552571a78148c71bd6500bf00d2b379c7c874e5e"
   },
   {
    "id": "creality-cr-6-se-0.4-nozzle",
@@ -3593,7 +3618,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "287972b5f5dd81e8a32cd38b8bd1f3ca384ef7e5961f18cfadfcbe7ccfc97cff"
+   "detail": "4409c3b145153ed24f7c107f12b1045d01bb8638580305e4e2bbd75126bd2f7c"
   },
   {
    "id": "creality-cr-6-se-0.6-nozzle",
@@ -3619,7 +3644,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "2c320ec95f014291b2fbf5fb4465e0d9b23c37711e60f190dcedac352691db88"
+   "detail": "7a5061dcaccd0e4f9420fa4f0869266ac8a12ddb8f45605149ab1ec8cfcd9f7d"
   },
   {
    "id": "creality-cr-6-se-0.8-nozzle",
@@ -3645,7 +3670,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "24fc4790fb19d9c86757291c5d01b7a442922707052c089666ff21a9a85029fb"
+   "detail": "315fd59a33b0c08f28da423301ac0353cd20ef9d9e347bec38b109b6c134ce48"
   },
   {
    "id": "creality-cr-m4-0.4-nozzle",
@@ -3670,7 +3695,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "7cecf8319cc76ae132e58faa9eb9c5106470ab0617f01c77ec7ff5d5c27462db"
+   "detail": "78d2d4996c97119cf45aa4abe6d0dcd1cf17f17e09591dc941ad817d679e00b4"
   },
   {
    "id": "creality-ender-3-0.2-nozzle",
@@ -3717,7 +3742,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "8d8125e1c5f35d06ef3c67b6a5668b00af4bce61992197bc75d38b79f2fa253c"
+   "detail": "49d695eff381ac2daf0c5692f0c797fd7fd5896c1152de725473caa680e2ce37"
   },
   {
    "id": "creality-ender-3-0.6-nozzle",
@@ -3743,7 +3768,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "0072d95374df84766a591014c6dc031cfc4442b2b400abfa994d8fd15aeb366c"
+   "detail": "90b675504464c77a9365633118c927325096e58ffd6ca06dde6233f9ca5123cd"
   },
   {
    "id": "creality-ender-3-0.8-nozzle",
@@ -3769,7 +3794,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "c709b0df56167689883b9415b8d88401bbe7ce127893a6803683ff3a2e03ebdd"
+   "detail": "95895044a122012149c2e59867dedc4955129163a5f12780704b93378a2b304c"
   },
   {
    "id": "creality-ender-3-pro-0.2-nozzle",
@@ -3816,7 +3841,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "5670a68ae6094d77aa273c9794c53e63a6c123dc8a5d1a19c6b1fb959561d467"
+   "detail": "865ee9f16e08aca6ec5ec401ca48dfba1d2eda748c57e9bb902bf61034e75233"
   },
   {
    "id": "creality-ender-3-pro-0.6-nozzle",
@@ -3842,7 +3867,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "aacef8f9ba56e2195e69e1f28c48a7cfa0ca2e5c0c906774390e23c496af3754"
+   "detail": "5d05b80087f9d631229ae92d0e76484669a1306cfbd0c400f2372d2b1d252da1"
   },
   {
    "id": "creality-ender-3-pro-0.8-nozzle",
@@ -3868,7 +3893,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "eb2fc4d4ecc0b199523ba29142253859eaa0907fb0bd5c4e30cf9c81a19603ef"
+   "detail": "8ff4ab21640ee3831f618fcad9bb3095bb5357722d5903e57e08b9b00a3a6139"
   },
   {
    "id": "creality-ender-3-s1-0.4-nozzle",
@@ -3894,7 +3919,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "6e478cdd2c5a483de250cd1c18480c7ffae57e85392c67c302dde0e5bbd4e0dc"
+   "detail": "17a150ee4833d3af068477c38d0f39a7a3c500c41c2175517528df9f3d95905b"
   },
   {
    "id": "creality-ender-3-s1-plus-0.2-nozzle",
@@ -3940,7 +3965,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "3a4f2b6490eb6fa549734b6186fd14bed6a84501b56100fc36b9d25709f129e7"
+   "detail": "67b65ce7658f352caeb9e78b50a3efffd29c48c95111537d81a39241a5b6738e"
   },
   {
    "id": "creality-ender-3-s1-plus-0.6-nozzle",
@@ -3965,7 +3990,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "40479653718f300ac57e204874bbc4202bad2da0d417a4765ac4d606f5434a8d"
+   "detail": "e1c5757786bbfa0774ba6e685fa521e5852f6962c367a17d923565f426cf1018"
   },
   {
    "id": "creality-ender-3-s1-plus-0.8-nozzle",
@@ -3990,7 +4015,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "0bb9e71286d5fb918ee79d1a1822a92c553abded2fc1116712767372b0ef72e5"
+   "detail": "2afe18e5ad30adf9a6499d72d53c47198e2c843be8f93b7655d26066216017e7"
   },
   {
    "id": "creality-ender-3-s1-pro-0.4-nozzle",
@@ -4016,7 +4041,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "5333eb02aa94a15a8549b7a98568d0f7cf32c81b6d3341fcb4acb7eea2e28516"
+   "detail": "067909f1c29d54174fc23c947568090020750902e89f8a00778e14c85475d821"
   },
   {
    "id": "creality-ender-3-v2-0.4-nozzle",
@@ -4042,7 +4067,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "ed8ff655fc61cba2e0109d2294e52c67a02318296289d197472895437322f49e"
+   "detail": "3b3d873fd9f15453aa27a737a8220c0208ee0c0c834a22cd78e649dcc88477a7"
   },
   {
    "id": "creality-ender-3-v2-neo-0.4-nozzle",
@@ -4068,7 +4093,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "5bc8e05e799156ed5cc20a42cb9a78b8441d0ec33e92ce152f9972656fa05861"
+   "detail": "1c431bb229352d8fa87cf94b4e837e9446edfa563d25ba5d571e5d27aea3794c"
   },
   {
    "id": "creality-ender-3-v3-0.4-nozzle",
@@ -4094,7 +4119,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "281caf0a60fd8d0a1307ed5223d690c52bbed6181c585a33f7c891719701e680"
+   "detail": "a9f158666ffea2c6f35dd4082f7dd1936f1cf5afca509b6d485b6fae0b1b3ae3"
   },
   {
    "id": "creality-ender-3-v3-0.6-nozzle",
@@ -4120,7 +4145,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "7969133f9daa463e565d866d7ff4b6edbd7b74f8facc735c939e3764247c3ac7"
+   "detail": "cefa6066b174d5c13c9703e13fad9bf371cd75dc15cfb214631b65d3d7bdb969"
   },
   {
    "id": "creality-ender-3-v3-ke-0.2-nozzle",
@@ -4167,7 +4192,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "84dbe4232b7a31f73c98c36fbf8dca73c8c0d4b3b130286b4b259ac1be8620d0"
+   "detail": "12c6bf68387d3f9c6fd89352ca1666123f09a2f85b5567456da78dd0e502d93a"
   },
   {
    "id": "creality-ender-3-v3-ke-0.6-nozzle",
@@ -4191,7 +4216,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "342c59847195f29f3a6984bc01f448e9653af7dd7f236ca5cd40f34fbe85dd06"
+   "detail": "6887301fa79579753b245dc2123b0ee553b7c1d7936f5ad37dcdef1bad606ddb"
   },
   {
    "id": "creality-ender-3-v3-ke-0.8-nozzle",
@@ -4215,7 +4240,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "dafd38830bdaa8709ae9b348beb536b1a71326b971b9a7018f6e465216ac1860"
+   "detail": "19ec15379379afc86fcf4cfd2084c38fbc23e69d43e8d8590ea5c446e765cc68"
   },
   {
    "id": "creality-ender-3-v3-plus-0.4-nozzle",
@@ -4241,7 +4266,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "e06939b85e23a899645d65cab86b4a68f682e4f9af3ae9f94bd008633d3bb1f9"
+   "detail": "a6d4273049d89603426c62a565433963224718cb22c66e65511e6c0e83ed44ae"
   },
   {
    "id": "creality-ender-3-v3-plus-0.6-nozzle",
@@ -4267,7 +4292,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "dd0998103c76e3fafcce5b06eea18e4dbad270bfb6cf3b6649f565891763bc90"
+   "detail": "f378c525f51ee9f3661a79f4b0d8058ee538dd69b232e6437670c4dd30b5cb75"
   },
   {
    "id": "creality-ender-3-v3-se-0.2-nozzle",
@@ -4314,7 +4339,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "bec90f3b4d302c518c0d8e61eed362ef0867cdb42a668ba4f6bc279834dbd43b"
+   "detail": "cac1e59d7e9a98c827579db27efca47ac57e9e2b24e24f2a78ba2de8b1aab225"
   },
   {
    "id": "creality-ender-3-v3-se-0.6-nozzle",
@@ -4340,7 +4365,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "0fd566141551b6f2a030f771daa3f291f1187b8209081a1c7ba705f0d4c8b01a"
+   "detail": "96d6894fb0260b3b7a7ae757db3c35dc221b0d057e71b4a6cfe8033d6d03ea50"
   },
   {
    "id": "creality-ender-3-v3-se-0.8-nozzle",
@@ -4366,7 +4391,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "a7e2f7ea305cffe00317c78d7494be156cfca786b80259fc98af01426cc12ab1"
+   "detail": "37b8a101c2ba5d237557244ef1bfe69abd1ee1bd17e128745284467b0e1d6086"
   },
   {
    "id": "creality-ender-3-v4-0.4-nozzle",
@@ -4391,7 +4416,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "2524c9cd9f61f49887bdbb882145479cd033f9b55981a6ea799e27b21ed99480"
+   "detail": "6632aec3465fbea849c8853709d5d95075bc76461e10a1fae6263bc5926d8e79"
   },
   {
    "id": "creality-ender-5-0.4-nozzle",
@@ -4417,7 +4442,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "f12162d0fa76b344c5480d33d7264e1dc564d68d0bfc18285db3373361d14da5"
+   "detail": "cb223d2dd1ada559799e7205c9370ff239ad6f0f8366b7079ba4b91ccbac76ff"
   },
   {
    "id": "creality-ender-5-max-0.4-nozzle",
@@ -4444,7 +4469,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "07f23c87207533a86b59e19988f2cb35334287cbabadd893c7ea74a55dce7c8a"
+   "detail": "7f803d50d070331ed6e672be30c5b8397dd8711b50972122cc6b91b120c4edd3"
   },
   {
    "id": "creality-ender-5-max-0.6-nozzle",
@@ -4468,7 +4493,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "fb27f3daec9bdc738bf0aa05636984b8a29c0690dbe92869a9f64927be8056e1"
+   "detail": "cc30167bf37eeb9d3b0d8036dd9a928fb3f2e3f725d01f6c56c79c25dc85a1cb"
   },
   {
    "id": "creality-ender-5-max-0.8-nozzle",
@@ -4492,7 +4517,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "824767df6c48d2d99f364ccc05542a98206fd5b7caeacd8969a8f402b82e8b4e"
+   "detail": "1af067cbdd06d95f28d817895fbf6caafaf5453660ea9e8a3c7ef40f4f8c56cd"
   },
   {
    "id": "creality-ender-5-plus-0.4-nozzle",
@@ -4518,7 +4543,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "283cd81e45b68a7978e9fdb048bec6ed519ad9532e3c45783d6f4a6c89c1acd9"
+   "detail": "54c11adeaf274e8b32973ef2262996f7d048a120c12653e2aec05a6d034eb769"
   },
   {
    "id": "creality-ender-5-pro-2019-0.2-nozzle",
@@ -4544,7 +4569,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "c99006e029eb96e8e48b40253a05d87f62c25be17fc7d2770685a7c85c5d66bd"
+   "detail": "a154837e1fd24225820191d77eb1bb57cc00bc7855c0ea9cf1a88b88c3f68581"
   },
   {
    "id": "creality-ender-5-pro-2019-0.25-nozzle",
@@ -4570,7 +4595,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "bdfa325270a85d45a98f96198e16cd671264dfdaeb0dc9095b5e876c525933c6"
+   "detail": "e4d9aa5a72c2600e994aae7eb8d31f42f143cafe040a86ef185ef5285faf1d4b"
   },
   {
    "id": "creality-ender-5-pro-2019-0.3-nozzle",
@@ -4596,7 +4621,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "45564de615e165870e651a5b9ca8e81bb9d1c0a70f04c45482a75e9b97c7a437"
+   "detail": "8e822bd4327ff5e98838dc678691c1b0da36dff48f8d21e75acd7527f5655a75"
   },
   {
    "id": "creality-ender-5-pro-2019-0.4-nozzle",
@@ -4622,7 +4647,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "c7cd191a20d8a5c99eb7b1ce9c27cc7c2edcc3a3dcb00bdbbf3ede4d045799ce"
+   "detail": "32035105ec1392834ee532b37bdbf87a659aaaf34f38bd46f97eca42054ce115"
   },
   {
    "id": "creality-ender-5-pro-2019-0.5-nozzle",
@@ -4648,7 +4673,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "cd2f99dd0abfe00af89d1a209927d17b76b184fdb00225567d5389c9202be5e2"
+   "detail": "7e9a162565e65a05a8a6d49df6f898d41588d17576806d1171c61887ea912cba"
   },
   {
    "id": "creality-ender-5-pro-2019-0.6-nozzle",
@@ -4674,7 +4699,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "7fb659a5009890d7087ac533eeca9b5ffe7819aef8cf8b79a0966f17c6f96582"
+   "detail": "6d0bc26b58a0e07632f382ff65f00c55c811151423747da144f15abed3637bfe"
   },
   {
    "id": "creality-ender-5-pro-2019-0.8-nozzle",
@@ -4700,7 +4725,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "1744c553eb9aaf35b689be6a8d1d3dc2cc0f5508ed4e82c86d184bbb0d7bd3f4"
+   "detail": "1fad24e9489ec0703f24e3118e050138bdcda4fef2ff37b0e878dea964efd483"
   },
   {
    "id": "creality-ender-5-pro-2019-1.0-nozzle",
@@ -4726,7 +4751,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "01b5e5b2d4adcd384ebf4325497d7c60a6738547fe95bb908c2edb65c93cee52"
+   "detail": "1341ff859b21e0a952751919c1415ff51063a58f0f7ed771aa1a0a463fc01e24"
   },
   {
    "id": "creality-ender-5-s1-0.4-nozzle",
@@ -4752,7 +4777,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "2a322d018718219ab1bfbd4e7bbb85c337768d9ec6e9808fd80d67cedecb3711"
+   "detail": "f466d02005bda8003818f10cb5b200b579dae89d93ff39f4596fd2b61daa1806"
   },
   {
    "id": "creality-ender-5s-0.4-nozzle",
@@ -4778,7 +4803,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "5e8b4cad21f646ddfef4c14814da5c5b3bacbbd32edfe67d47e8e6fdcd99b13c"
+   "detail": "b45db2b526ce0217c9919d89f688c5c8594685d67d8d10c513165e2cbff1ac10"
   },
   {
    "id": "creality-ender-6-0.4-nozzle",
@@ -4804,7 +4829,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "b3ae27cc2e0124707c2d3084a54935c16266aa7202fbb1c1ea824b272b996723"
+   "detail": "93e8b0d97fee93633ce49707d4ec0f2744d6d5286f0f6569168f37836aca042e"
   },
   {
    "id": "creality-hi-0.2-nozzle",
@@ -4828,7 +4853,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "9d2fac493978b030f505fc4ee3df0cf68875e153525c2d161d3d34dc5c0c4c4e"
+   "detail": "a75b6c71882c0832c28949eb2f72c5ff9b4d45df7beecd6bed627023a2322f92"
   },
   {
    "id": "creality-hi-0.4-nozzle",
@@ -4854,7 +4879,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "8b4f4b6c9b1f5dac7eba79d40f360c528a70303f1c410304d9aa7a62eb1dee52"
+   "detail": "8daddb1f145334b027e6a7b60155ffb79e4f3f357efb4a78e45260dfb2260dcf"
   },
   {
    "id": "creality-hi-0.6-nozzle",
@@ -4880,7 +4905,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "001dd3ba98f6d74b9db4aeb4380df6bd40aa5adf0521befdbcdf16203b4c21ee"
+   "detail": "5f1598d586bf70c5fc0ba94f9d6dc8eee6375246c50c6220415625afccc7b8b7"
   },
   {
    "id": "creality-hi-0.8-nozzle",
@@ -4904,7 +4929,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "683979e53154e561a31e0a408500c97a677f4e34706a8907aa0b6e73fe739995"
+   "detail": "04352cf43ea17c350d9639f58e7642c07e5825a728cbab85b43b98c5f0eeea17"
   },
   {
    "id": "creality-k1-0.4-nozzle",
@@ -4931,7 +4956,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "8da4d222d657c8de12b835b65ac37867c1cb5ee7d4e1215c88ace345f20c02de"
+   "detail": "fba9172d32593087ad9a5fb5262b4a3169b5b842e740a030e3d0bff3843edfd3"
   },
   {
    "id": "creality-k1-0.6-nozzle",
@@ -4958,7 +4983,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "332d6546e3bfc3c026294a320a94d7936d32e6d4761d91750d9b1db81bf7e881"
+   "detail": "66e0c047e38acaac582adac579174c2adf208a6f9e40eb5e15ba058cb8772430"
   },
   {
    "id": "creality-k1-0.8-nozzle",
@@ -4985,7 +5010,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "24cf023a45051351553810dfa25b14fbd6fa55d0fe65aaadaca0e7bfeff3aab4"
+   "detail": "e43e58e0fd28a67d3c8ba1294786337b8f1819f8ba6701ff85348db095920c30"
   },
   {
    "id": "creality-k1-max-0.4-nozzle",
@@ -5012,7 +5037,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "349a655a2d8239a16f06eaa1c5131748b6e0aed8c5d94d9395f4d8428c64e00d"
+   "detail": "ef9f044f58053eda7d2fbd5de2bd53ab3cfce9d6cf3dd1427a271b6c90834ff3"
   },
   {
    "id": "creality-k1-max-0.6-nozzle",
@@ -5039,7 +5064,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "49b9a3f0a899d189bcd8fc427a1c0701707933389ee1b4258c2ae15a79321c35"
+   "detail": "18139bc64cb79ef5880f5ff953d25178e1c8544c2848aeb84110bf4476728457"
   },
   {
    "id": "creality-k1-max-0.8-nozzle",
@@ -5066,7 +5091,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "c1687beca655a7322e85bd3e98209c9aee82c28a1388f68b48c18bb59322c5aa"
+   "detail": "6a5d8825ac233f0f631ec86c9e8e3dff719325200558603148ded83a5dc5f747"
   },
   {
    "id": "creality-k1-max_cfs-c-0.4-nozzle",
@@ -5092,7 +5117,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "e631aa2f5bd2b52c9a312b0648c1b6f7c9397ad95b6a75112f339c18b8458ffa"
+   "detail": "1dcc6b500f862832aa6f8e5ad03631ad4d845c1fb1d219fac112061c5ece0858"
   },
   {
    "id": "creality-k1-se-0.4-nozzle",
@@ -5119,7 +5144,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "79a3edbcf567f7ad894412646f67dffb00f309edf2e64182317f22e1c217c8ca"
+   "detail": "1e95fc0232dd95e97f291b7ba719406b6b967448114ea1f3f0ea1c248fccafd0"
   },
   {
    "id": "creality-k1-se-0.6-nozzle",
@@ -5143,7 +5168,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "b52a6c2119e8663bbf51efd3b6f7f1106047cae824835c1d3b5d425b41d06040"
+   "detail": "d285e47ef11a28629bc7dd9ab08cbc886d219d7f5cc21c9ec32e5ce5f5e786a1"
   },
   {
    "id": "creality-k1-se-0.8-nozzle",
@@ -5190,7 +5215,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "32319ea0c8c30c7ef40b23920b725102ed54700a27dfe00cf9674754d08fd00b"
+   "detail": "ea001180bd28cc68b961eae9801d4d61a49204aa9d85fc5ba6c156978a29ace6"
   },
   {
    "id": "creality-k1_cfs-c-0.4-nozzle",
@@ -5216,7 +5241,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "6d04d821ba4f33fa358bf91bf4c5defe8cf662b28bbd54a9c2a76aa4f1525fc2"
+   "detail": "d73558b8884aed4d15826651af0cbb9b845bf2628f8d400c4b304fa78ff83800"
   },
   {
    "id": "creality-k1c-0.4-nozzle",
@@ -5242,7 +5267,7 @@
     "PLA"
    ],
    "popular": true,
-   "detail": "09a569b246900ba4d61bdee9b63962b7eba72ae83cee4ea483fbf1cab3c6d3d3"
+   "detail": "99a28f66d5f83d7ce1660bdc6614363786bda573f2c9e00399b69614df654f6d"
   },
   {
    "id": "creality-k1c-0.6-nozzle",
@@ -5269,7 +5294,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "377044a0312f6e8fe103b406cdef8716539e041645c267a36256c4a4b81bcd65"
+   "detail": "1d71d1074831356ee53eb73ce35cee79efdfde1fa06eeefbbc03985e22df8289"
   },
   {
    "id": "creality-k1c-0.8-nozzle",
@@ -5296,7 +5321,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "24c4b0919ad6dd8948ef122a1d36d7d0c4a0b4ebdd561d90a21502d93be54be9"
+   "detail": "ef59fbd24cdc35eba97ace48fe2a3dc6616a7b90c81b67eefc12fb3da25f09ac"
   },
   {
    "id": "creality-k1c_cfs-c-0.4-nozzle",
@@ -5322,7 +5347,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "4600fba947a31f603fc8265d8c582052f8a5c4491587b250c7b284ffd0a17325"
+   "detail": "9cc8007986423f34f7af3235488727ac69d4c904b64fae81a7c4287dc3a0a78a"
   },
   {
    "id": "creality-k2-0.2-nozzle",
@@ -5348,7 +5373,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "ff177abd1046827012119e07aabc52f90c9b964d409e26afcd788a485f6df5cc"
+   "detail": "d7377ac3a56d21a620ed7fe4d61a2c6939faefc86b78a87b1c1e6ab8f50c2441"
   },
   {
    "id": "creality-k2-0.4-nozzle",
@@ -5372,7 +5397,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "e7ef1488fac72be600dc8d10029c226a7f0a861046c83e14f48941dd16204bde"
+   "detail": "363cf79ab86768bd34cc91e0f841ba14995523bdfa6c671c7051026022f9b831"
   },
   {
    "id": "creality-k2-0.6-nozzle",
@@ -5398,7 +5423,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "19c4153fcff672da01126c26d31429d2081aa3f805e800f85d14c3345cd62504"
+   "detail": "3335deaca39be06aca8e29adcdc54e96636ba581cf235a1bc87c6bd077fffe1c"
   },
   {
    "id": "creality-k2-0.8-nozzle",
@@ -5424,7 +5449,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "8b6f0b111ccce01b72b96b564b4cecdf74ae92a66d30cc674517f104f7e0996e"
+   "detail": "5235083085f1634ac1134f333c126eb8bd22367c7313862b5de7d821d6a4143f"
   },
   {
    "id": "creality-k2-plus-0.2-nozzle",
@@ -5450,7 +5475,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "899255bcd7418f038afbe87f48523b45d8f6eb5e59b6f432f2bfd8c63ba0f208"
+   "detail": "f762ae1b858341ebec847eac187bcf29e374fbbfb7ad78a054e19e4f833f90b9"
   },
   {
    "id": "creality-k2-plus-0.4-nozzle",
@@ -5472,7 +5497,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "43f48186ab4274b6bce11481b4d09e8abe7a695ecb49016e818e885157d4ec0d"
+   "detail": "7579c5dc38111923cee1f53d0ceaaedd854cf0c4b4b68a2430d2576641160601"
   },
   {
    "id": "creality-k2-plus-0.6-nozzle",
@@ -5496,7 +5521,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "d15a9ae25579121ed9ceda944a12ff65c7548f05a8a28f32b0d43124aaf760a1"
+   "detail": "0c0ba32e3da4e182dde21bbfa4c4caccfba0d489531eba8f75a8aa96ec47b668"
   },
   {
    "id": "creality-k2-plus-0.8-nozzle",
@@ -5520,7 +5545,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "069bab6932395d964a9b53f5edfbea51590b2e79fcd97cc7b1849784f9d93121"
+   "detail": "47d9ab59809965a13f5002392dde229498c5cfc1f4ed238595305fddce258c9c"
   },
   {
    "id": "creality-k2-pro-0.2-nozzle",
@@ -5546,7 +5571,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "2604c7f7666fc0778f9125345628a9f1bbcdf6d294454f20abcdefa4fc447d26"
+   "detail": "cb4d354c3827d18d6b4ddcd9e93b2e04c8383605ac168d26258f2a8233b7358e"
   },
   {
    "id": "creality-k2-pro-0.4-nozzle",
@@ -5569,7 +5594,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "8eac07ccc1d001bea8fcefcf33f88683c1b0c05bfae287770a56202f9b27c0a5"
+   "detail": "3f94c7f2584f1f9bf130a7b16acc51cc786ad37ab0fda236a52d922984d30c90"
   },
   {
    "id": "creality-k2-pro-0.6-nozzle",
@@ -5595,7 +5620,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "fc77e17952716e223a21285a8819cf6c0c9855328c48f89133ce3f871aeb5f90"
+   "detail": "a2e121eb1c62af28165495a2cad3c0ca3ac6f3b37249d673b006cbb3af9aa439"
   },
   {
    "id": "creality-k2-pro-0.8-nozzle",
@@ -5621,7 +5646,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "7ffe8e6f8a4a9e226d7cca941735b04f05c33ed0fbcaaac13aca7f022d1b91e5"
+   "detail": "1b1e589fdbfce97311badebacf92939b00b743507afe7f7dd3507ee337337d43"
   },
   {
    "id": "creality-k2-se-0.4-nozzle",
@@ -5647,7 +5672,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "d372cf02eae501592b98122ee07cd36f8ee0662ea755699b0ce254977652ce10"
+   "detail": "ec99542edd66311089a94d1142b999c9a5d0367641fcdd42b6215a1326b50764"
   },
   {
    "id": "creality-sermoon-v1-0.4-nozzle",
@@ -5692,7 +5717,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "1d348ce0811f63790ffb6995f615883c629ba52abe70a537e0a27115a88188cd"
+   "detail": "d9e358bcb1de7cc6c67ccf8ebce7e6ff4d2be96d4a268210deeeeb99b74ea43d"
   },
   {
    "id": "creality-sparkx-i7-0.4-nozzle",
@@ -5716,7 +5741,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "3b23a89601429f9e9f43bb0f7f085634526c5e36db9da5e9dce83b5b79bed2e5"
+   "detail": "d083161713c77ad8fdd76611647b05498e9316006726a714812f4b16ca88bfc8"
   },
   {
    "id": "creality-sparkx-i7-0.6-nozzle",
@@ -5740,7 +5765,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "a2915411ed6dbacbe6cf8d5ba56bfeef619f7dbfeceee836b0f5f9fd831286f4"
+   "detail": "ab480a43d4ed8d135d3e458edc11e896081cfd3176bcecd70a6331e19f03d32c"
   },
   {
    "id": "creality-sparkx-i7-0.8-nozzle",
@@ -5764,7 +5789,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "42fd7028384bed6dafefb604b5ffbc4c6d2a68ce835abe2a7dab408845545d8d"
+   "detail": "69b5abb9fbc52e531982c7af4bda5750a4a93a3f1781b2855b140ee781b3b2df"
   },
   {
    "id": "cubicon-xceler-i-0.4-nozzle",
@@ -5788,7 +5813,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "1adc13313f7c17cdb95bfba4b54088e01eb540fc2d3548334a039b7e64f13dd7"
+   "detail": "4f5301445946bcf1ab1174022dd63ec9a195d8fca1e1f7c7337036b9e1747e0d"
   },
   {
    "id": "cubicon-xceler-mini-0.4-nozzle",
@@ -5812,7 +5837,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "8629a7bb3007b3a3d51e81b41ead70778f164da2865eb2ce8472898a319e07b5"
+   "detail": "e5b5846d1cf5bb68e02418ee295ea3c0074c9bbd4338cc83ef1b25ef30597da0"
   },
   {
    "id": "cubicon-xceler-plus-0.4-nozzle",
@@ -5836,7 +5861,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "16d1c7b985b2218d97f198fa69377ac978964e6af43a0fff1635051571ebf5a2"
+   "detail": "86c1e05339596e0ecb290c05d089e3f993cec79dc3390a4286e374e7e3c1060a"
   },
   {
    "id": "myklipper-0.2-nozzle",
@@ -5881,7 +5906,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "3f93eb2c4ffea01a4bad1934185aebc4d99c3f5c7ed7fd8043c9108beae3696d"
+   "detail": "1dd01c04bcd98ca296502e4b48a77e76fac4d899e17748d0125ed92eb0dd9ec3"
   },
   {
    "id": "myklipper-0.6-nozzle",
@@ -5905,7 +5930,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "f74540a4d17fb952b7c2f33b1cdb26ebd183fa6878c73dd0281c148b130691f4"
+   "detail": "284be96bbb2b3406d06c1d6e288f0c0fe9fd3bcbcc391c29da971292e119d6d3"
   },
   {
    "id": "myklipper-0.8-nozzle",
@@ -5929,7 +5954,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "dc0470a6d4175ee82a92d8f3a9684873757f3361a18f02cf182ca6d3ad1ce959"
+   "detail": "0d21e54bb61c68ffb3c034af34d3ff509eaf2053fe4bf6dc014e6d56170c8f8d"
   },
   {
    "id": "mymarlin-0.4-nozzle",
@@ -5953,7 +5978,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "319594ac8c0c52865adad944c2ef75b8b8228298ef2989d9d3caf777430d18d6"
+   "detail": "2ed4ec8e68fd787265fc36e0128e62ed88280645c65bb79863a25a0bcdd69d2c"
   },
   {
    "id": "myrepetier-0.4-nozzle",
@@ -6182,7 +6207,7 @@
    "firmware": "marlin",
    "status": "unsupported",
    "reasons": [
-    "The printable area starts at -127.5, -77.5 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "The first layer test slice on the 0.4 mm nozzle failed: engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
    ],
    "materials": [],
    "popular": false
@@ -6203,7 +6228,7 @@
    "firmware": "marlin",
    "status": "unsupported",
    "reasons": [
-    "The printable area starts at -127.5, -77.5 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "The first layer test slice on the 0.4 mm nozzle failed: engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
    ],
    "materials": [],
    "popular": false
@@ -6230,7 +6255,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "46f8f740b07761991c9ff8c3f822f09c438f6db1fbf43ef0259657efe9d101b8"
+   "detail": "5ff50b79db00c8860b296ded171fdf0cb9cd1bdf359bd14151ccab25c5465804"
   },
   {
    "id": "elegoo-centauri-0.4-nozzle",
@@ -6257,7 +6282,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "6d41bfdc53d96c97e054dfb0f2b38736b377e9ad298a22b49da72228fed8b9ef"
+   "detail": "ecc5478ae8b3ae594bd007e665891de53a8f4ce85b1517b8a869c627abbcd34d"
   },
   {
    "id": "elegoo-centauri-0.6-nozzle",
@@ -6284,7 +6309,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "075c9121f40c776a98b106b0e01afda0999ddcca98cb0a26881c182c8c8496ad"
+   "detail": "dbc7ebd40f19cfb446a2f3a79b63d5cf78a1e2e94439be6fa68ad8bebbc744e6"
   },
   {
    "id": "elegoo-centauri-0.8-nozzle",
@@ -6311,7 +6336,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "ad3e7dba2db2193454021d1630b486b7a8570ce137b617674980dc15c505b9d1"
+   "detail": "f941ff854a24375bc39d03092d115960ed7dbf75305c43dbd6d3d2359ce4cd99"
   },
   {
    "id": "elegoo-centauri-2-0.2-nozzle",
@@ -6335,7 +6360,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "b7b50b895e8ba8befb86f707214402cfac97e9f6b43a1584b0b4e04e462fec96"
+   "detail": "d573a1b16bb03d4840d1de192ce7de1fe6b8679e4a3f08e363c065bfa999e5b1"
   },
   {
    "id": "elegoo-centauri-2-0.4-nozzle",
@@ -6359,7 +6384,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "072ddf2512a13ffd309184b7f5cd8053952279d5639ba2fe556ea94401d92c42"
+   "detail": "3da6b93ad9b5e9bfee6894f0fd6031676cbf3a7b2ab691ee2f27275799947609"
   },
   {
    "id": "elegoo-centauri-2-0.6-nozzle",
@@ -6383,7 +6408,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "60d0804d1fc18566d34b36513a525241fa1e7fa3e6321adfad5dbd27a516fc4e"
+   "detail": "69b6c7f131bb4f094277aa1b1cf5213d726cc61b1f364191d5aa86b376a77231"
   },
   {
    "id": "elegoo-centauri-2-0.8-nozzle",
@@ -6407,7 +6432,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "3eeb14e2e5bcd9233732d1494c10f45ef377a9f07eef43ff63198a80f34f328a"
+   "detail": "b9c0acb2fbaf3ee59534af8e96d4346862ee8151df0b89d12444d903d0a7f31f"
   },
   {
    "id": "elegoo-centauri-carbon-0.2-nozzle",
@@ -6431,7 +6456,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "8ff822bab3ce756af682f3638e4d36520567db737dd39adca0842ae2fb45b4e6"
+   "detail": "b698a3e10aa1fef6893b5bc502bbd6a84281ee19a4972bd22a3faff5624eedd2"
   },
   {
    "id": "elegoo-centauri-carbon-0.4-nozzle",
@@ -6458,7 +6483,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "74fa062632558c32045d2bfd6155164ab9f6642e38fec5d45a8e7173dd9ff0f0"
+   "detail": "86d8fc4fb8ffb95c845652e6442026d58304f228a9e9fdc3072ad185e5e77a88"
   },
   {
    "id": "elegoo-centauri-carbon-0.6-nozzle",
@@ -6485,7 +6510,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "b79512890f638518e542f810e969b48349afb695cfbc25fd903b81221a60af2e"
+   "detail": "d283dcb3a21760dbf065122b75836dcf9c5da7167c4003fd3b3a97622d741ff6"
   },
   {
    "id": "elegoo-centauri-carbon-0.8-nozzle",
@@ -6512,7 +6537,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "1ca5e69705849a49a89537254539cb9f3338546b917712b428dc55472599e895"
+   "detail": "168220826f3b742c081a249ff6da482417382ca0cbd8cf509278cdffbcbd3370"
   },
   {
    "id": "elegoo-centauri-carbon-2-0.2-nozzle",
@@ -6536,7 +6561,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "2dfe2664c1b582b10446d2ba1747b77bbdfed1f51ad9b61ec15a45147852e674"
+   "detail": "0ff96211c52ab83c76ebfa412c44653a01b35f5d3426b3591e89a58f35433bb6"
   },
   {
    "id": "elegoo-centauri-carbon-2-0.4-nozzle",
@@ -6563,7 +6588,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "ec84fd162eb3213d67038ce39048c207208e82bd60e933700cfef37a3f967811"
+   "detail": "dfe8f2068e2b373f3c0fec78cb361b819cc9c62850c748621de6910f24f0987c"
   },
   {
    "id": "elegoo-centauri-carbon-2-0.6-nozzle",
@@ -6590,7 +6615,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "eb84ecd3122b7937a7cbeed788a74806fc2eff8a7d3c7ccbf1b5f5422fafa5de"
+   "detail": "824486e58a148cd75482c3def654716b5f48c108a8d7f9ef3738bb366ea7695b"
   },
   {
    "id": "elegoo-centauri-carbon-2-0.8-nozzle",
@@ -6617,7 +6642,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "b69fbb331d565c1a7a8f4dc684e21462b4764a361a2822a68715c1e99f438f46"
+   "detail": "885eedb2a1eb518105d11d433e1b6df31b4a838c008701beaa994f620d05ec5a"
   },
   {
    "id": "elegoo-neptune-0.4-nozzle",
@@ -6643,7 +6668,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "e9d96896207536a363618cad460e721f1d656ad3f93ba7f487f5dacdd56a2bf3"
+   "detail": "00703040754f59444a02fd3240aa17fa4a7b743498ce828018ca8293a796a0fe"
   },
   {
    "id": "elegoo-neptune-0.6-nozzle",
@@ -6669,7 +6694,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "ed7149013047368897061aeb96c25ad15db82fae9fb270a6351c7bab734518ad"
+   "detail": "2fd97e802fb15688d4a7c442c376d56c2ea0409079c73ec5fdd91a0299395287"
   },
   {
    "id": "elegoo-neptune-0.8-nozzle",
@@ -6695,7 +6720,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "ffc9b08ea5e0d9577a5b30d8e690bd7e30f39f1e8035664d25a655260070f2d5"
+   "detail": "e4c6dbe6c476a92982742aa2078b22aeae90abac1b9083b52978438f1b24d72a"
   },
   {
    "id": "elegoo-neptune-2-0.4-nozzle",
@@ -6721,7 +6746,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "db81d83e3c1dac0587910b188a80ef6ac6f89b8c8e0cc2596785135b11b47680"
+   "detail": "8ece66342fd29cc3331f1be83bb4526280a610bbe40a716b16da134d0805853a"
   },
   {
    "id": "elegoo-neptune-2-0.6-nozzle",
@@ -6747,7 +6772,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "44c69acc28147924d54fc1d1e202fcdeebd43cf6a0e241d9700d4261ff12cdd9"
+   "detail": "c3ff8267a71b78dbba5b810adc5a4d502a705d81da46bca2ca66070c18eb6f23"
   },
   {
    "id": "elegoo-neptune-2-0.8-nozzle",
@@ -6773,7 +6798,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "1761c8e1d4aebbfe5671bfc4e93eb3d79d7968b9649c6d157ac8dda39b6d5003"
+   "detail": "8a784d81a8e4f70d127fdb9d54100baf6bda211fe4ddeb9cef773dc88e35aabd"
   },
   {
    "id": "elegoo-neptune-2d-0.4-nozzle",
@@ -6862,7 +6887,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "2936a2680b70a99d36bfcd23b89af63904769d9db6ba65e8eb60e9820693f37d"
+   "detail": "020a643e47dc3aafdf6f1c5327784fb8b144dd67b93049c67442ea4493fb851a"
   },
   {
    "id": "elegoo-neptune-2s-0.6-nozzle",
@@ -6888,7 +6913,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "1bca027dda4f66b9ca7fedc0532da90c70b62095a033ef3b25c2ed7256569e15"
+   "detail": "bff829f3a6ce6dc8adfedbfa46df681edeb3f23fe198bdef9c4e7e84be34d30b"
   },
   {
    "id": "elegoo-neptune-2s-0.8-nozzle",
@@ -6914,7 +6939,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "81b8f9bf3f0d02cc0aa83964066b08b14cf02947cec0dc5628f83478ec4df967"
+   "detail": "6cdd60c69263246748e271e34b35e4552b133bcdb1f8aa7b833ff59f4f96f22e"
   },
   {
    "id": "elegoo-neptune-3-0.4-nozzle",
@@ -6940,7 +6965,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "3897b513170730fc3d24c3f0a2d76db2541fe534b6dba4a2fb151eaa696849c4"
+   "detail": "68f919e5a082c29911f75fbd77bcb3360b081c1f79dfcb1e768be5e8946264a4"
   },
   {
    "id": "elegoo-neptune-3-0.6-nozzle",
@@ -6966,7 +6991,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "388c5b8cbbd7ff7409a8e478f94b5d3799ba6f349f5b1cf75a41e6ad3064ca8b"
+   "detail": "f8ebd2448843d3bab3baddc93437c2d01b442f1e259fc6ec39a0857e42dc9f9a"
   },
   {
    "id": "elegoo-neptune-3-0.8-nozzle",
@@ -6992,7 +7017,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "fe08f078d4171ba8ba034393c81ac51f783a70c549b61be82d5668ee0ba29b2b"
+   "detail": "3ff4f5aaeca5f9a70f8dc3458a1ad7ebcb847dfe9e71b7b6d8f637075d022639"
   },
   {
    "id": "elegoo-neptune-3-max-0.2-nozzle",
@@ -7016,7 +7041,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "e3f5a8c68c0be0dc44f299685f899bcd59f44a3b118a430317ef335a3fe4683c"
+   "detail": "89d48ccb7326c43edfd8dbe4047a1789993efddad2aa7445c702ed4c83eb6346"
   },
   {
    "id": "elegoo-neptune-3-max-0.4-nozzle",
@@ -7043,7 +7068,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "9d2dbfccf904f327bf1bf004bfa233e93f7cbeaa8f96f8e77c1ff6d3cc9277a5"
+   "detail": "8b574f1e62dd6655199dabaf61966effe7251b75b254ca3f829b84cd6f25a626"
   },
   {
    "id": "elegoo-neptune-3-max-0.6-nozzle",
@@ -7069,7 +7094,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "78ee17bdc6d761e221efbc48cbedb20ab5fbdf453bfb58df51fc2eddc7de2834"
+   "detail": "5e36fb797aaf28e55510f127eff1b7e9c0d0f7160f8c092fcd816750bbaf8807"
   },
   {
    "id": "elegoo-neptune-3-max-0.8-nozzle",
@@ -7095,7 +7120,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "03bc9f25dd9c82a5e3024bd3bb9080a9a5eed4602fa6d40d92328b7d3adc0f64"
+   "detail": "db21b31fc4ff4d4e40ebb6ebbc1025eec1db89f44c31ce94ccf2718c8707bc03"
   },
   {
    "id": "elegoo-neptune-3-max-1.0-nozzle",
@@ -7121,7 +7146,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "86422d7accb4409e9e0b1127057af8a3c0ec54cc3b53a212ccb4c8c3779ed459"
+   "detail": "5d473ed317ac8b5660e6e16961ea9e188d07439a5824e073d2b50057697985a2"
   },
   {
    "id": "elegoo-neptune-3-plus-0.2-nozzle",
@@ -7145,7 +7170,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "1112a1c5e8a2f44b88366582c137eccca8e55c798a705eafa76ea9a6f0a4d336"
+   "detail": "bf85d092db6aeba462ffdc1e5150abf51cdff4f4b90846ee6546688dc5ae9233"
   },
   {
    "id": "elegoo-neptune-3-plus-0.4-nozzle",
@@ -7172,7 +7197,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "abc167ce2544c6adb3b0f80873247bd6b11d527793f6ce0def11ad3d021ce086"
+   "detail": "ca3f90471ec659d7cef819447b0dae9fc7d0360226010e2bd47d2dabddcfe8db"
   },
   {
    "id": "elegoo-neptune-3-plus-0.6-nozzle",
@@ -7198,7 +7223,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "311a6d834e3e858a300cb8eef7c3653c6f8fe70d86bf0c9479710f1eaa950138"
+   "detail": "b7d2bf8ea026dc0de2348c23476c6f9f172920c1547e53d137b2fe4ae9f01191"
   },
   {
    "id": "elegoo-neptune-3-plus-0.8-nozzle",
@@ -7224,7 +7249,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "4a09bc37b4493b93f0c3f608c3d408d26bc1ae122c18fc85766cbb3f3410e38c"
+   "detail": "3f5bbc4a0a949e041cb6c96303bc2780b6656a90ba17fde3a89b2f0d039e2318"
   },
   {
    "id": "elegoo-neptune-3-plus-1.0-nozzle",
@@ -7250,7 +7275,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "9e7ec51ce7d4048e53b79d11a2a9160fd8eecea5e93c8731fd8474bca9336fa8"
+   "detail": "a6f1883483145b7a71484e13de5359eab48ea79be94d662f55d1b5df28cfed6b"
   },
   {
    "id": "elegoo-neptune-3-pro-0.2-nozzle",
@@ -7274,7 +7299,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "bd2c6c7f0c6fbb8871419c564cc0f788a097980d6b2563ce21914ad2397cea20"
+   "detail": "43b763b9cb5d6b241de0a660366a4e95f8f14b225fbf72aacc5bf772fe03ab18"
   },
   {
    "id": "elegoo-neptune-3-pro-0.4-nozzle",
@@ -7301,7 +7326,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "be7a7da7e697ba0768353e5a0415061677ef53a09798881ec23cf9ad0bc5fa47"
+   "detail": "cc0a3e378172d22be79e29504b2a4502c21fa61bbc75b4ce06609aab0be913b3"
   },
   {
    "id": "elegoo-neptune-3-pro-0.6-nozzle",
@@ -7327,7 +7352,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "867accda279625fb8038799abf906f7a640a93beaf938981ff21be5a0c6279b2"
+   "detail": "9e6fe79f053e4106b02e22dfa069e000a8001ecdf1f3891be2da96133c85f789"
   },
   {
    "id": "elegoo-neptune-3-pro-0.8-nozzle",
@@ -7353,7 +7378,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "624b350001e6e8ed6ab05f0831393a99c2aef555fdb8a4a674c3e63dcc29ae3a"
+   "detail": "a9c7399e2a503ff8ea9d5f451055eb952aa9b1ca46c6758f3df9e39b5721de7a"
   },
   {
    "id": "elegoo-neptune-3-pro-1.0-nozzle",
@@ -7379,7 +7404,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "231cca1264cab0860e4f428ad33f56ff7dee1035d71c1999646152fbb5758f97"
+   "detail": "d2b1518d824459ed460d36db2455f58f9e11cca0dbf009d7558336aab3108cc9"
   },
   {
    "id": "elegoo-neptune-4-0.2-nozzle",
@@ -7405,7 +7430,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "4a12461db271931d7b7f99959612d7002e9f07c5be6d2ae8e302fdb58b86906b"
+   "detail": "6b49fa8042defc1a6c2ab634aace6395ac979a6bd46ed2348434b5a7f4230a93"
   },
   {
    "id": "elegoo-neptune-4-0.4-nozzle",
@@ -7433,7 +7458,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "d0b997fa14dbb73ad7e3cbd1a6cbdb6a48f761d10a46bfef61c43c963a21bff4"
+   "detail": "6f9db27273709eeb0039f20a4c593d7081bfc0c20aaf7adf56bf7dde3cc49b39"
   },
   {
    "id": "elegoo-neptune-4-0.6-nozzle",
@@ -7461,7 +7486,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "a5da612cd0518b45b963c2ccfc730fafdee21b98efdb3f5a68619e8ac149971d"
+   "detail": "816180c10da629f132efa9d90fcdfceba4050b78e30ef216164de83d12079f64"
   },
   {
    "id": "elegoo-neptune-4-0.8-nozzle",
@@ -7489,7 +7514,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "8ab6e005af5bd3cff62a0b9d84250f99c7f5ea0ad042f3d6add88d2e5af7dbd9"
+   "detail": "3ec17e9c30997b29ef93ae5516b96f6890a83bd109fc784d81b00b0261b09dca"
   },
   {
    "id": "elegoo-neptune-4-1.0-nozzle",
@@ -7517,7 +7542,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "bce321487549d0c4f0951dedbe3c246dd4e2fde5464650d5fb255d81a14c8ea7"
+   "detail": "9235938b782c172e87d5d37833a04899f3e17d524bbea55d19603a6fc6c87b68"
   },
   {
    "id": "elegoo-neptune-4-max-0.2-nozzle",
@@ -7543,7 +7568,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "a968a66a52d42f5d88b1cf347cfd2c5218b8ec385cb48deca97e5872207b08ec"
+   "detail": "bf57b1624cec043e659e92c485371cdaee4e15db30f673a94d7670e405a7b289"
   },
   {
    "id": "elegoo-neptune-4-max-0.4-nozzle",
@@ -7571,7 +7596,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "ef82e4c0691cfdce36ebf2cc30396a4b663b8e3fd138e24fa43066180d141adf"
+   "detail": "ae77b157babc82a25771c7f9becf265639003d9bccc761ddbf173e694631d4ac"
   },
   {
    "id": "elegoo-neptune-4-max-0.6-nozzle",
@@ -7599,7 +7624,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "b0983bc07bd6337ad6c6789dcc4806b36dffae8e6362f2c61c7359b28e663ae9"
+   "detail": "a62a07add9e235bead68dfb995feac2b77cc7d8412a18fba0362518526e698f3"
   },
   {
    "id": "elegoo-neptune-4-max-0.8-nozzle",
@@ -7627,7 +7652,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "e0e26badb1ede2f33463c0fd41c51a3ee6cc324c72788495d475539a87075c0c"
+   "detail": "bde5c26e4f5a4a897f06e5f5cf3edc1713d740548015d7ea91bd77804ae95ff7"
   },
   {
    "id": "elegoo-neptune-4-max-1.0-nozzle",
@@ -7655,7 +7680,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "baacd4995e8167e5ca233d7a608f20cee692eae81455e698741f5b2b63be3911"
+   "detail": "b6e2ab2b96ec2ae1ee3e17fbadff6112f1d5ffe183c210ff340eda551ee588f1"
   },
   {
    "id": "elegoo-neptune-4-plus-0.2-nozzle",
@@ -7681,7 +7706,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "07cf10a421a80c9e35ff4ebb7dc58111426f088b6b8ffc1d4ae3b45b22e7cc13"
+   "detail": "a40e08a2865e0c424e11c9e3e5f9e721879d0e3de87d990d7a640e874e47b539"
   },
   {
    "id": "elegoo-neptune-4-plus-0.4-nozzle",
@@ -7709,7 +7734,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "7bd7fba6e36330a22f5080acda74dd01a3480a73da5a3bd944cbad7ae975a6a4"
+   "detail": "b46f64912022c7d70a9aa1ceab4fdfd563ee4a26434b8315492dbc679a851214"
   },
   {
    "id": "elegoo-neptune-4-plus-0.6-nozzle",
@@ -7737,7 +7762,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "a059da2f94cf81781cb27ff41fae565b00bffe741ffb9b72799e9c29f8362fa5"
+   "detail": "063d96c277255cdfb8b52a8d8666ce09fb4fcb94d8fa2385f52259350059bcda"
   },
   {
    "id": "elegoo-neptune-4-plus-0.8-nozzle",
@@ -7765,7 +7790,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "968c866e2b2e51480ef031662b2f7db27c963db51331df60ef3272348f121979"
+   "detail": "1010bfd6ec1b978445e9d59c5f30403371a6b2b350c24ac995694111bd67d5ea"
   },
   {
    "id": "elegoo-neptune-4-plus-1.0-nozzle",
@@ -7793,7 +7818,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "f0a00c06e45ea03299651f0605d06d744994dc5732d82fefb421e46bff2f657e"
+   "detail": "002b616d5ddf83b703b769ed99c0cb6e0aa194c002ce55cbff3786533862f74f"
   },
   {
    "id": "elegoo-neptune-4-pro-0.2-nozzle",
@@ -7819,7 +7844,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "890f6f62ae0725c8efe55c016c11526aae49740fd2ce65fa12b643bcfce57b3f"
+   "detail": "b3415d70cf4a0969fcc3c899393ede2f6d1cd2afbc6ff84148aae5bad1a7623b"
   },
   {
    "id": "elegoo-neptune-4-pro-0.4-nozzle",
@@ -7847,7 +7872,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "8887cbd970f4f14063f06ef4d727e5322420f1de10712e5d0627b93b7d3ad7fe"
+   "detail": "20a836847984a70ac2cf9ede0b45997d220511ee2fef619bd3cab6439111683b"
   },
   {
    "id": "elegoo-neptune-4-pro-0.6-nozzle",
@@ -7875,7 +7900,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "34e80f63f307f778a677b30dd62d6ab01d81b3390e49a20a4a5e51afed3b4bc1"
+   "detail": "e678b0e8339d884755d010bf88ae93f4b7fa94574a58e26fb8f806ad251688b5"
   },
   {
    "id": "elegoo-neptune-4-pro-0.8-nozzle",
@@ -7903,7 +7928,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "5f88a0efeca324f02e7ac63f7bac1e217d4bb5ae6cd688e42e7c0ed6ce94a0ae"
+   "detail": "c22a2002de5b5daa74499874db3c2d449f70e33ad12c2bb8b17c7203a80443fa"
   },
   {
    "id": "elegoo-neptune-4-pro-1.0-nozzle",
@@ -7931,7 +7956,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "5ce23518ef0f3944334823fc160079115ecf470605866e0304ac5e73844e08c9"
+   "detail": "c42ec432b9c0faef883855314ab0bc515c4de2f348f7f1ae4dc09d340ba4a5d5"
   },
   {
    "id": "elegoo-neptune-x-0.4-nozzle",
@@ -7957,7 +7982,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "afd37c92c252d1eddd66a07801e8ed5ff5243085515c02f54a1d8cb3b2a2707c"
+   "detail": "da7c5aff0212628390b491c721a55bce48bb96a4cfeb9699ff6846989c1ab8bf"
   },
   {
    "id": "elegoo-neptune-x-0.6-nozzle",
@@ -7983,7 +8008,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "21a20e7ac4e8f44991b706c3a5233b60f68641f3682dc6abb5ef9d176bc7c8f8"
+   "detail": "df5c6d8aa4607efcf7856674887f313504d30095d92aa8a88fac2cf51e1147fd"
   },
   {
    "id": "elegoo-neptune-x-0.8-nozzle",
@@ -8009,7 +8034,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "df9f4970dfb39a37a2152ddf936e79a69c247603a68347355381f98793be6322"
+   "detail": "5bfe443605bf43e3fa28fa0716bfb83109c95196ee1d8153c5126b6469ea7e99"
   },
   {
    "id": "elegoo-orangestorm-giga-0.4-nozzle",
@@ -8138,7 +8163,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "ac77d6f8ee21d20e09674d6a624afd9251af6ea62b446e185f0a3a875a4b20a2"
+   "detail": "0b2c15f16e85255cf795085af08a1a5b8a309ff2c11a05f57a302646da1129ad"
   },
   {
    "id": "eryone-er20-0.5-nozzle",
@@ -8162,7 +8187,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "e756ce1ee572ef81de3ec38b1ad1d9d30058e6893a9561e9e4cee6a078f45afe"
+   "detail": "904c55cf09cf9f68ae9f59dc81383d9774dfe2f281b4659bb7752b17c2b2a8ab"
   },
   {
    "id": "eryone-er20-0.6-nozzle",
@@ -8186,7 +8211,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "575b166b4baee4781db390ce11ec2b772dcd604f3510acf622be820a484962dc"
+   "detail": "9758dae7792dd360a62cd52f05c8eb235254975e5180a2a71dc99e1fbb3676f1"
   },
   {
    "id": "eryone-er20-0.8-nozzle",
@@ -8210,7 +8235,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "b321a39689254473847472ed8dcb099c57b82324ebb189d9b00a13a2ff52e95a"
+   "detail": "dcc5527f4e47c6005affafac504145208ce0226bef7c271d6666c790ca3f0eed"
   },
   {
    "id": "eryone-er20-klipper-0.2-nozzle",
@@ -8255,7 +8280,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "3f93ee07fd05b72b71344a309553179cf2a3f19796b3c97dbef1e5822eeeb082"
+   "detail": "4e237faaba3e03ce02f95e315e2a9794d0e7f0b56f2737174bcd103d13ad02e4"
   },
   {
    "id": "eryone-er20-klipper-0.5-nozzle",
@@ -8279,7 +8304,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "cba5a13b48517a82aae1747a8f3bb710a41008e7e2bb375b209ae3a387e4f4ea"
+   "detail": "9ae0e20062fc989cc3da982d0cba6b48ead3bd85a523c36256dbf01c3c2d28e2"
   },
   {
    "id": "eryone-er20-klipper-0.6-nozzle",
@@ -8303,7 +8328,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "fa0cc00dbebe99f0bb340b2966e3b2e639206ad23e3881bba9df23541f66e492"
+   "detail": "854be640c7493910395802ef1caa3bdc4b849b53b569aa783b73549f01695969"
   },
   {
    "id": "eryone-er20-klipper-0.8-nozzle",
@@ -8327,7 +8352,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "a0132778fd251e9d3d15d45e6fa66fcf6e4074bb545dc531e772803a0464551e"
+   "detail": "fd54ec59ac56d5a8dbddfa561b642035af578acc31dcbf3376bf2e60c51c4086"
   },
   {
    "id": "thinker-x400-0.2-nozzle",
@@ -8351,7 +8376,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "b0698ff8f10e78ac7daf8735da73dd9133890b8bf1cc48518890fb49a93bf558"
+   "detail": "5de291283d38270b4d495b4049dfa0a78d978e22c48409305d96d67a3168adba"
   },
   {
    "id": "thinker-x400-0.4-nozzle",
@@ -8375,7 +8400,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "cca24c7dc7d545727ca2f75ae8f48490801986165bf2436215fbb76e77b43d93"
+   "detail": "f4b5c12945415c71a3abf9719e07e330dd79fd86fffb22b4454ffeb9cfd703b4"
   },
   {
    "id": "flashforge-ad5x-0.25-nozzle",
@@ -8477,8 +8502,7 @@
    "firmware": "marlin",
    "status": "unsupported",
    "reasons": [
-    "2 extruders or tool heads: Spoolroom slices for single-extruder printers only.",
-    "The printable area starts at -75, -75 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "2 extruders or tool heads: Spoolroom slices for single-extruder printers only."
    ],
    "materials": [],
    "popular": false
@@ -8499,8 +8523,7 @@
    "firmware": "marlin",
    "status": "unsupported",
    "reasons": [
-    "2 extruders or tool heads: Spoolroom slices for single-extruder printers only.",
-    "The printable area starts at -75, -75 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "2 extruders or tool heads: Spoolroom slices for single-extruder printers only."
    ],
    "materials": [],
    "popular": false
@@ -8521,7 +8544,7 @@
    "firmware": "marlin",
    "status": "unsupported",
    "reasons": [
-    "The printable area starts at -110, -100 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "The first layer test slice on the 0.4 mm nozzle failed: heating: Never waits for the nozzle to heat (M109)."
    ],
    "materials": [],
    "popular": false
@@ -8542,7 +8565,7 @@
    "firmware": "marlin",
    "status": "unsupported",
    "reasons": [
-    "The printable area starts at -110, -100 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "The first layer test slice on the 0.4 mm nozzle failed: heating: Never waits for the nozzle to heat (M109)."
    ],
    "materials": [],
    "popular": false
@@ -8563,7 +8586,7 @@
    "firmware": "marlin",
    "status": "unsupported",
    "reasons": [
-    "The printable area starts at -110, -100 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "The first layer test slice on the 0.4 mm nozzle failed: heating: Never waits for the nozzle to heat (M109)."
    ],
    "materials": [],
    "popular": false
@@ -8584,7 +8607,7 @@
    "firmware": "marlin",
    "status": "unsupported",
    "reasons": [
-    "The printable area starts at -110, -100 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "The first layer test slice on the 0.4 mm nozzle failed: heating: Never waits for the nozzle to heat (M109)."
    ],
    "materials": [],
    "popular": false
@@ -8605,7 +8628,7 @@
    "firmware": "klipper",
    "status": "unsupported",
    "reasons": [
-    "The printable area starts at -110, -110 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "The first layer test slice on the 0.4 mm nozzle failed: homing: No homing command (G28)."
    ],
    "materials": [],
    "popular": true
@@ -8626,7 +8649,7 @@
    "firmware": "klipper",
    "status": "unsupported",
    "reasons": [
-    "The printable area starts at -110, -110 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "The first layer test slice on the 0.4 mm nozzle failed: homing: No homing command (G28)."
    ],
    "materials": [],
    "popular": true
@@ -8647,7 +8670,7 @@
    "firmware": "klipper",
    "status": "unsupported",
    "reasons": [
-    "The printable area starts at -110, -110 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "The first layer test slice on the 0.4 mm nozzle failed: homing: No homing command (G28)."
    ],
    "materials": [],
    "popular": true
@@ -8668,7 +8691,7 @@
    "firmware": "klipper",
    "status": "unsupported",
    "reasons": [
-    "The printable area starts at -110, -110 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "The first layer test slice on the 0.4 mm nozzle failed: homing: No homing command (G28)."
    ],
    "materials": [],
    "popular": true
@@ -8689,7 +8712,7 @@
    "firmware": "klipper",
    "status": "unsupported",
    "reasons": [
-    "The printable area starts at -110, -110 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "The first layer test slice on the 0.4 mm nozzle failed: homing: No homing command (G28)."
    ],
    "materials": [],
    "popular": true
@@ -8710,7 +8733,7 @@
    "firmware": "klipper",
    "status": "unsupported",
    "reasons": [
-    "The printable area starts at -110, -110 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "The first layer test slice on the 0.4 mm nozzle failed: homing: No homing command (G28)."
    ],
    "materials": [],
    "popular": true
@@ -8731,7 +8754,7 @@
    "firmware": "klipper",
    "status": "unsupported",
    "reasons": [
-    "The printable area starts at -110, -110 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "The first layer test slice on the 0.4 mm nozzle failed: homing: No homing command (G28)."
    ],
    "materials": [],
    "popular": true
@@ -8752,7 +8775,7 @@
    "firmware": "klipper",
    "status": "unsupported",
    "reasons": [
-    "The printable area starts at -110, -110 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "The first layer test slice on the 0.4 mm nozzle failed: homing: No homing command (G28)."
    ],
    "materials": [],
    "popular": true
@@ -8773,7 +8796,7 @@
    "firmware": "marlin",
    "status": "unsupported",
    "reasons": [
-    "The printable area starts at -95, -97.5 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "The first layer test slice on the 0.4 mm nozzle failed: heating: Never waits for the nozzle to heat (M109)."
    ],
    "materials": [],
    "popular": false
@@ -8920,7 +8943,7 @@
    "firmware": "marlin",
    "status": "unsupported",
    "reasons": [
-    "The printable area starts at -140, -125 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "The first layer test slice on the 0.4 mm nozzle failed: heating: Never waits for the nozzle to heat (M109)."
    ],
    "materials": [],
    "popular": false
@@ -8941,7 +8964,7 @@
    "firmware": "klipper",
    "status": "unsupported",
    "reasons": [
-    "The printable area starts at -150, -165 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "The first layer test slice on the 0.4 mm nozzle failed: homing: No homing command (G28)."
    ],
    "materials": [],
    "popular": false
@@ -8962,7 +8985,7 @@
    "firmware": "klipper",
    "status": "unsupported",
    "reasons": [
-    "The printable area starts at -150, -165 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "The first layer test slice on the 0.4 mm nozzle failed: homing: No homing command (G28)."
    ],
    "materials": [],
    "popular": false
@@ -8983,7 +9006,7 @@
    "firmware": "klipper",
    "status": "unsupported",
    "reasons": [
-    "The printable area starts at -150, -165 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "The first layer test slice on the 0.4 mm nozzle failed: homing: No homing command (G28)."
    ],
    "materials": [],
    "popular": false
@@ -9390,7 +9413,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "7e9f25cc6e5ae8992ebc21a5b5009a9a2ceec300f32935795ab950e9fa8290e3"
+   "detail": "4650e525ec3f3d4f14e8ced73da8e194de0a3a6fcf9c50e526d3507a1d5b10a6"
   },
   {
    "id": "flyingbear-ghost7-0.4-nozzle",
@@ -9414,7 +9437,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "999511807aee8da177fa4b972d53224d14b319a3abd584f850f208649e21df44"
+   "detail": "95acd16fd24b9bf572b0097561d2722d10dd3144dd53e1f73ed3f8e4a64cd218"
   },
   {
    "id": "flyingbear-reborn3-0.4-nozzle",
@@ -9440,7 +9463,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "ee0ec347526e7cb6afc6fca8d0353afe1bc4c1a3d441ed61e4d29c80f998baa1"
+   "detail": "ef2829ad68fde9161153f1a4a126f81945fa5e13b80fc4a4f7cd60e0f3b0922a"
   },
   {
    "id": "flyingbear-s1-0.4-nozzle",
@@ -9464,7 +9487,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "576c1bb982d53abb2a09bfde23601ee28544c0ca2b496bdd6b3e96ba4385d854"
+   "detail": "b16ebb028ed56b1b8dc0e3f18438924a4a5da78d05903a67a2974061c668fe53"
   },
   {
    "id": "folgertech-ft-5-0.4-nozzle",
@@ -9614,7 +9637,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "bd00e611d12d8693747e3d8c5ac533075b25410badf2ba1ba8230a4c813f47b6"
+   "detail": "d55c791734486a454cdaa89cd69a8de1d10af06791190e87f8638f3db9b5dd2d"
   },
   {
    "id": "geeetech-a10-pro-0.2-nozzle",
@@ -9638,7 +9661,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "6b8cd867f1a2133927b700d7d06a69ef8dc1e95c34d98992e9f757fb912d9f42"
+   "detail": "bd186129b4dd36e6cbe98138684e8ac4fbcd96c2cfb2fa60b6aaa0db42e0e889"
   },
   {
    "id": "geeetech-a10-pro-0.4-nozzle",
@@ -9662,7 +9685,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "36f87926c0aaa488537db9d1ca910b3c0f12cdd97f40aad21cf9fb657544a508"
+   "detail": "7a745b5a9a1f73c621a9ca00bd5de35d7fcfdd9dcc5751e13ebd4aae62a44473"
   },
   {
    "id": "geeetech-a10-pro-0.6-nozzle",
@@ -9686,7 +9709,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "76cf4342146f5a43b4e269196d07a04862795f333be380cbbcbb7924eb1fab47"
+   "detail": "bcfaa583ef93918a593f8bfbbb36a9ef3aae1c66c79f0748652f826f68464d04"
   },
   {
    "id": "geeetech-a10-pro-0.8-nozzle",
@@ -9710,7 +9733,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "94ebf86a862b90f750cdd25ea27afe22c23764c48436b2154b0f1af6eff69d2f"
+   "detail": "1a2e01d0260c09ee073d2c3e00765fd4958aa5bcd8a7d1ef592b4cfaecd8eb50"
   },
   {
    "id": "geeetech-a10-t-0.4-nozzle",
@@ -9734,7 +9757,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "9815179728f50293a8c3656015bfa9fda401b2186601aae1ddf3e95279b7471e"
+   "detail": "adb8b51e4407b8d2bf0ca5f8b3c325f48a871f506b9ff51d8645a0519cc53634"
   },
   {
    "id": "geeetech-a20-0.2-nozzle",
@@ -9758,7 +9781,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "43dbb72ee794a468f2766513f614a3a16b90b07e8610b7522749681dcd7d2acc"
+   "detail": "4ccdbe1d9b17f520a24e25834f4d423c29896758eccd672dae6fa19500998c71"
   },
   {
    "id": "geeetech-a20-0.4-nozzle",
@@ -9782,7 +9805,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "d95050b04869903f79e1eb3864f0d40b452bc0f63826d6ef07caabff04492546"
+   "detail": "2c300fba2b771dfeb6e2e6132d9dd6bbbb48949dd4e1202cae4e66ad2940d8fb"
   },
   {
    "id": "geeetech-a20-0.6-nozzle",
@@ -9806,7 +9829,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "0252df9e1d756f4ed605c007b06a3bc231558f93816d09138f53b97b74ced964"
+   "detail": "92eea241c2bb77aef04b9e979cb566f7a95e4d7ac636357d3fa4f649515752b6"
   },
   {
    "id": "geeetech-a20-0.8-nozzle",
@@ -9830,7 +9853,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "23bc51325c4f5393f474820ec3b17c11e28ee07a021fce3422b154e222ebb46e"
+   "detail": "30fdcc254548cecea515e703d3fd3a0ccff4c4ed83a0298fc7da35f398d1d8b4"
   },
   {
    "id": "geeetech-a20-m-0.4-nozzle",
@@ -9854,7 +9877,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "0279942ea416cf8e94e7418ec8514135ff4b5dc07202d526d9415ac15d164493"
+   "detail": "10b6808c4277d45d5f0506ad9d945e89ee6de4ded963e6ea4dcc50183167a5d1"
   },
   {
    "id": "geeetech-a20-t-0.4-nozzle",
@@ -9878,7 +9901,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "d1483cc2e348eff10fe8f870a1b1f6452094a39520964e8240b272585319ea74"
+   "detail": "251744e6f6aeb31dcd02cdd827343c81b89aaff696a61c457132734068f9d381"
   },
   {
    "id": "geeetech-a30-m-0.4-nozzle",
@@ -9902,7 +9925,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "2225edcacfba9b680b0a3c3e93ea87a93515780f7f988339aa2745ae916a0f83"
+   "detail": "9aa86814189f96803edef413cce89130c732539fca153235d827d4ee3a30b2b0"
   },
   {
    "id": "geeetech-a30-pro-0.2-nozzle",
@@ -9926,7 +9949,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "9ff3b61a4624f049da73d04a9b712b5aade159e4fcb4164378786b2d82811fe0"
+   "detail": "8c7eb61c4fafc259714d3ea78214df178fc7b3af33bb49c1ab08dd18f1fa783b"
   },
   {
    "id": "geeetech-a30-pro-0.4-nozzle",
@@ -9950,7 +9973,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "f06fec129a21102e6d7752483c794a8fff8da7cc0449f2aad5d382a4ea375bd6"
+   "detail": "1f69291d6a37366337108ab1171d55ef930c862f99f52e8545fe8f74d5bf1a5a"
   },
   {
    "id": "geeetech-a30-pro-0.6-nozzle",
@@ -9974,7 +9997,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "07f1dd86354c75d8e25fd808d27055f47d4054e2fc65af56e63a5dac9fad3c76"
+   "detail": "3a87e14df91bf0e2b67ddf351a1942e80804c2cd0a6bc540d79a74d0c2a613e5"
   },
   {
    "id": "geeetech-a30-pro-0.8-nozzle",
@@ -9998,7 +10021,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "6e82554a205c7a679b36ce52fecc1469ae703f4fc789446c97130bc21a735c7d"
+   "detail": "1cca767df5429af0ae962deb972b7631a48c82edfb33c5c64241ff3b29e65219"
   },
   {
    "id": "geeetech-a30-t-0.4-nozzle",
@@ -10022,7 +10045,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "b5d04d8af1bc9defdf238b921c8fd3bde3880cd79a91bc4e341c4dd169c264f1"
+   "detail": "dc31fcf87108b5b859fd3ae57912966e89ae2862e9e0aebefb8c1b96e484cb01"
   },
   {
    "id": "geeetech-m1-0.2-nozzle",
@@ -10046,7 +10069,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "4b5bdc1184167ed0cacd898196e905338bf4fa046a5a8267e0101e7191165cdf"
+   "detail": "8f1292edfd54e12120441cb2c725d737752def0ae83ddc1f09e1c51b35f2251e"
   },
   {
    "id": "geeetech-m1-0.4-nozzle",
@@ -10070,7 +10093,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "0cbc513dbfa611a7c3f251ebce3c6b297e30e4e9989638ea25a8d692d8f084a7"
+   "detail": "e499269cefd682236e83d0c2753644a50bf212b143b761c3025c495e3d066657"
   },
   {
    "id": "geeetech-m1-0.6-nozzle",
@@ -10094,7 +10117,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "24da7c27538b3d4957acd7eade131c8b7f38eabd743118b362893d48f0fbff10"
+   "detail": "c13e16b5de5afbdf3c20577b4692d59090b88155f50c6bcb130e3b9eeeccdf45"
   },
   {
    "id": "geeetech-m1-0.8-nozzle",
@@ -10118,7 +10141,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "bba821b1e5b255b8a7264b0bb6faeffda599d14ff620ac4260047181a617606e"
+   "detail": "2f6a026cbdc34a85698169e34eb06ae3b5f67a63aa6811474f8fcdb5d395ec0b"
   },
   {
    "id": "geeetech-mizar-0.2-nozzle",
@@ -10142,7 +10165,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "4e2c14d2b6c7074fa612081f2406da5f648637a1a530792f1964af6a90e0b687"
+   "detail": "f37409d9097aad2885050b613b23e96db26e23e4e75ebe0f8dc54fc25bdc5941"
   },
   {
    "id": "geeetech-mizar-0.4-nozzle",
@@ -10166,7 +10189,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "f441ccc2cdea69d603fba4095b0823510f7906b7ee6579fecb8a880fc52c0376"
+   "detail": "17e9ca1116bb49c423ce81fb7559f788b8885e06dd1d6eeab357fdb405bdcc68"
   },
   {
    "id": "geeetech-mizar-0.6-nozzle",
@@ -10190,7 +10213,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "236ccdfb69c3598a10d21d1fcf5185b46c1ee380b685c4450e658a17f6c1c1c7"
+   "detail": "6bf257297011b6deea071fb07213a1cb9a00cb69ad5bedc2b285ac23cfe93dc7"
   },
   {
    "id": "geeetech-mizar-0.8-nozzle",
@@ -10214,7 +10237,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "e6dfc9b5e80444072f09b44c32614279036837aefb88befa2478cd0882c09137"
+   "detail": "6ad2a107f056bd07e9cc761b69bffe28a9a83b620ce8ebfd8e1457e9f2c238bb"
   },
   {
    "id": "geeetech-mizar-m-0.4-nozzle",
@@ -10238,7 +10261,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "fa0f61acec2613f097e7f9f7bcfc5609d218b7c12f157cf798903b8cd8c6862d"
+   "detail": "e7f81aa9a10871fde93fc16186872c7a08bcf3f17918fad5daeb74de5352067a"
   },
   {
    "id": "geeetech-mizar-max-0.2-nozzle",
@@ -10262,7 +10285,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "c509b654657962dc755abb8c69998dc3bfb34801af2da2f4ec656df2ad9ad66a"
+   "detail": "986d1599ba04584b7baa72cac27c1212af3ff77c007b4872e9a967235d56721c"
   },
   {
    "id": "geeetech-mizar-max-0.4-nozzle",
@@ -10286,7 +10309,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "1b0481b1a4105d8e8746016f461e42e91503b5aa28f7092e0116c8e1fef36c32"
+   "detail": "a67a0afc0a8153809b83eb8a883d044d491220b0700cf4911769aa5dc2816e48"
   },
   {
    "id": "geeetech-mizar-max-0.6-nozzle",
@@ -10310,7 +10333,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "e07f4fd452a11205e5221f42f63fb1cd2e5d9a20b2a43a483c2a743dbfb0eb24"
+   "detail": "b99bbe3793370945195810fdf9d53876b583ca479d5c0bc2ed94174646d0c4bd"
   },
   {
    "id": "geeetech-mizar-max-0.8-nozzle",
@@ -10334,7 +10357,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "8295f2a2caab7d1cd8391b51f8f779d25e3f5f9ff94efd0e1f903851fab534f2"
+   "detail": "8702cbaf72b240ab1452723fcb5e49c0d8035329cdc0353feb10f069508c0f84"
   },
   {
    "id": "geeetech-mizar-pro-0.2-nozzle",
@@ -10358,7 +10381,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "951e39dc642719ec0703452a943b36cbb1bae8e9c8a4f825c9aa3698eb1e0ab9"
+   "detail": "c6aca11001a81312055fdc89b3a81b39912dd1974e693070874ddd994daf0622"
   },
   {
    "id": "geeetech-mizar-pro-0.4-nozzle",
@@ -10382,7 +10405,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "b18765c4163d306ee7f335733bdae8bde0f037f3ce8326fb74822ecef909d209"
+   "detail": "9a481ad912df966823ce71ced567f8c559ca3c7f911c4ea75298ff0f1b3d7230"
   },
   {
    "id": "geeetech-mizar-pro-0.6-nozzle",
@@ -10406,7 +10429,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "8875ba4ffef976063ab6de4b507ca081035b71d9db5cd69db57e2977f52236ec"
+   "detail": "745f2c4bd61260b9ae70df8083557532505bbcd9933359b358145be574d2d68c"
   },
   {
    "id": "geeetech-mizar-pro-0.8-nozzle",
@@ -10430,7 +10453,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "5f82c9ff433ed87f0229970e542af8c916f87f62ca7574a7643681160ee5c58b"
+   "detail": "3ca3e9281655c8ef6aa124c275788b41bad87834e617755d0beeae0940980f28"
   },
   {
    "id": "geeetech-mizar-s-0.2-nozzle",
@@ -10454,7 +10477,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "5b985689604d59c21626d8d9e300525709095fa8c747c4bceb820d4e3f925ef2"
+   "detail": "37e8463a046c0eb973d22b762a24f74f9bbb84e6f689d44bf4543fa953d30a0a"
   },
   {
    "id": "geeetech-mizar-s-0.4-nozzle",
@@ -10478,7 +10501,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "f698985b91abe616cbae2c68524f6dbfa4a024d7a579bf03eecf39e756249edd"
+   "detail": "1a267954c88e00ba318c93c213c8d013a93ebd61f0c2e50bdc438f6cfc46b51b"
   },
   {
    "id": "geeetech-mizar-s-0.6-nozzle",
@@ -10502,7 +10525,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "d5b507d41dd5be291f8a2c095168d03811c24a2cdab55b7de0ad4af1074abe85"
+   "detail": "0f1965dbe85bf9a07b029a702f4c0ce3b076298896c796ced29fd57c76c9c4d6"
   },
   {
    "id": "geeetech-mizar-s-0.8-nozzle",
@@ -10526,7 +10549,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "7a1a50c560d03d9a74bc229e438ace8aaadf0e9b3f2b3a9bf70f4d75e0e2dc12"
+   "detail": "09700822f7ad74e7f0cdd1d09756df98f91abf14b172d8a7db818fa66e1e67b1"
   },
   {
    "id": "geeetech-thunder-0.2-nozzle",
@@ -10550,7 +10573,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "2212f35537d9c2b7ac0feb62ea71704eec15ca4c3c57378282de2822cd5a4450"
+   "detail": "3bd97d424336fea9f3e1dc2e2e7b70cef17da83fd4413a32f4d1d18da9d9149a"
   },
   {
    "id": "geeetech-thunder-0.4-nozzle",
@@ -10574,7 +10597,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "5dcebe9742b19fbe55b60a6c5ed600f55bb6d6b67a612cdb7b52dc7c6484a536"
+   "detail": "789f16edd867653f0f11ef75b668043513cecb8c2722de8cecf7e8ea2f8a0478"
   },
   {
    "id": "geeetech-thunder-0.6-nozzle",
@@ -10598,7 +10621,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "ccde5092e66023e984260835138ed9939bd401e9f9ad8fa0c7922bd1134ba781"
+   "detail": "9f77a4ae649a25ad1636c0d49a6f88d3d70abaa78907c56f4b7ce0186716b77d"
   },
   {
    "id": "geeetech-thunder-0.8-nozzle",
@@ -10622,7 +10645,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "2951b9ebdafcccd7a1c96b14cc69472502ab578d313092569c1dc99fb2a1a06d"
+   "detail": "1b17c85d9bffc434c7d75cb124f6e9e8cda4535e46938c70ae3411d5083718fa"
   },
   {
    "id": "ginger-g1-1.2-nozzle",
@@ -10730,7 +10753,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "43cbcab6d896e678d5b407b342ac22f69d2e413bca2c9762c60bb26b525af692"
+   "detail": "2cce0749908f1d6b5511eea1b65dbec66ea8575342eebe24c396d6ad83ff6d75"
   },
   {
    "id": "infimech-ex+aps-0.4-nozzle",
@@ -10754,7 +10777,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "6822bc8eb9718b9c1b71abb94b18f2f6d60f97dfc48dac4748dec36062135365"
+   "detail": "687e5df9d870f3886d8561d25a25ff9413a8ca710c64b55a64bbd57cc3e1a70e"
   },
   {
    "id": "infimech-tx-0.4-nozzle",
@@ -10780,7 +10803,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "3e888d18846de23b7a0382a382906140082d2f0de8d5f75be78b275cde76e2fe"
+   "detail": "82d9f20eb97d62da5c600adcf7f8ecca07e931ccca962fe4f3245d0e59071cf9"
   },
   {
    "id": "infimech-tx-hsn-0.4-nozzle",
@@ -10804,7 +10827,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "000ee9739a0f9f20c2c27380d8d9c3ae5c0cee1109b2d47da42f0a71ffe283e9"
+   "detail": "6e87f0fa9bc3e850f38214069f2b3a56461186fa2ae71539989ba1f7e26159bf"
   },
   {
    "id": "iq-tiq2-0.25-nozzle",
@@ -11002,7 +11025,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "e3b76b8d7570c023946f6782b427ad4d9db2a6b15ba59cba6ce4d0515a55a90a"
+   "detail": "db6c86363c018fb0a93e690b794f2c973334742e14e99a8c47dba6e7f311f3d2"
   },
   {
    "id": "kingroon-kp3s-3.0-0.4-nozzle",
@@ -11026,7 +11049,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "5da1c26fc84c0303f236c469bc34795b94c89f21e5da79a340783493e7634e17"
+   "detail": "0de57f881902a2991257d52d155e97e7b4610937eada049b012f7d6b296df6b8"
   },
   {
    "id": "kingroon-kp3s-pro-s1-0.4-nozzle",
@@ -11050,7 +11073,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "31d01829487c94325c2796da4c840433500c9f1743b7661fe091b35479bae987"
+   "detail": "0bc874c65c0ac04b320102e09f4b237cc0a94018bdb764d073db5155cebefb69"
   },
   {
    "id": "kingroon-kp3s-pro-v2-0.4-nozzle",
@@ -11074,7 +11097,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "3a94bf0ceb819861594d0407ea260a059345bd9c41c2c0e18404056025d19fb9"
+   "detail": "21461dfe2493639bcdb68bf9db035bb79c303d0aaed81af7f150cbcd657e3515"
   },
   {
    "id": "kingroon-kp3s-v1-0.4-nozzle",
@@ -11119,7 +11142,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "b9f18424d60dba1dba73da56860944830cbb482e7c536e37d000402117af70d2"
+   "detail": "fb7e26fdd71951bb8c751d952d0474f7bda750258cf83ec7130511525d93409d"
   },
   {
    "id": "lh-stinger-mmu-0.4-nozzle",
@@ -11143,7 +11166,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "976d66da9da8f4baf61d9633bde7a7d4546bf0c6f1aebb7a98acb3eba6ed4a3a"
+   "detail": "01c508757adf3a11ead46017c6a8de8ef858cdbb599d3be3f29a703018960109"
   },
   {
    "id": "longer-lk10-0.2-nozzle",
@@ -11444,7 +11467,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "b99500ff0a53ecfc4dd30b1e84e3a6f5e654b6a36402231aef3dde9fec5aaf63"
+   "detail": "522b2d5b5aac4fada30cf0caf1dd589ba1f60d106a05db16a1843ead2b42fb18"
   },
   {
    "id": "mm-hj-sk-0.4-nozzle",
@@ -11468,7 +11491,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "366bd5bf7782fe42ad7e1aa639c3b121bd9c28a9420c223273a81dd270227b7c"
+   "detail": "3f5e5cfae687c75bc559dcaa811bfcc407fe6a44213ca646513f5ef03ccfc6ed"
   },
   {
    "id": "mm-hqs-hj-0.4-nozzle",
@@ -11492,7 +11515,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "62eba0ad1c0f441cb627c0067dbd35f2e5d526031b4eb69bed396eeef04f585b"
+   "detail": "3afd40be4945f9632dc91cc782f7041460e8736bd58a06f795d0dbcf4b4018da"
   },
   {
    "id": "mm-hqs-sf-0.4-nozzle",
@@ -11516,7 +11539,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "c84ec89427b28fa0ac97564701db57529875f8b1a20d4bc832672bea6104bdaa"
+   "detail": "ed5d4bf3341e94a9aa7284b14f031b7848813c29f2020b39e422e9ac42e0bf96"
   },
   {
    "id": "mm-slb-0.4-nozzle",
@@ -11540,7 +11563,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "23e41e27b468f8d519097a365a3412277a539d2f8c8c16ad9ff00cc288280db3"
+   "detail": "c784321edd72fec33bb899a15b3f64e4f6cf05e3a58be185e3b23a9b1e1018d1"
   },
   {
    "id": "m1-0.2-nozzle",
@@ -11585,7 +11608,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "3580653b7cb8860cf3f020a4cdcc6b7f83e8595564beb71e963ef239335b5111"
+   "detail": "f5e4ce00777d7f1d2c9575824cfa2b63378a010ca40c5ab94cb12c5117bca5e4"
   },
   {
    "id": "m1-0.6-nozzle",
@@ -11609,7 +11632,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "8aaef3e75383342f6218511dc06fba783d9d68cb3de464d89c37f57c763eeb65"
+   "detail": "560dbd87465240793dbcb7a1722850175c79de229eb0a5f7d491724884249ef2"
   },
   {
    "id": "m1-0.8-nozzle",
@@ -11633,7 +11656,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "7a5e85b6b49e638dab23546f243a44063d1c0d2d75ebae48088344d0e78b52e2"
+   "detail": "da646ef41b1fb09b9216a9e07f96a5b909c209c62b5bbf60fe76b85b838da1dc"
   },
   {
    "id": "openeye-peacock-v2-0.2-nozzle",
@@ -11657,7 +11680,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "6090a329facde31d6bac255e9afa45533e3901ed0b3df8965a0ee86e2c873d6e"
+   "detail": "a1272a349507102b43619d84d58840a6d357e61c909dec3fb803820dff6a3b40"
   },
   {
    "id": "openeye-peacock-v2-0.4-nozzle",
@@ -11681,7 +11704,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "d191a473829892dbbf383a4ffb09e1b9bbf67e1e6f629a94313a19fea4ddaa53"
+   "detail": "45657cc8564f87fa21a01777df4d06932d5d612938f7d2f295bc8128a9a1b691"
   },
   {
    "id": "openeye-peacock-v2-0.6-nozzle",
@@ -11705,7 +11728,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "f3b24272eec956c92dbe1e1a45217b4b9224e96ffd20d81956d34fabe330f530"
+   "detail": "3d4fb0421b1ccb9e4946b3a21070bc2cbbf9fa8877f625984957296631a2d6e8"
   },
   {
    "id": "openeye-peacock-v2-0.8-nozzle",
@@ -11729,7 +11752,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "d0fb9b2e800da49d48db81ad8780aedea661c4b0a7b7214568c35dad784ee091"
+   "detail": "97fa169a3d56d803993f84b12b1278db2c36809dc2fcfe7c80c539ca7f440eb4"
   },
   {
    "id": "orca-arena-x1-carbon-0.2-nozzle",
@@ -11756,7 +11779,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "9305b763019254c56466ecc400432a481d06f9bb3b3c3e27a4a8f15714c63aec"
+   "detail": "f7e12399c1572588f36d8f5ec6b1bcc5f72d19dad75d0871aaa4b6bce5f857f3"
   },
   {
    "id": "orca-arena-x1-carbon-0.4-nozzle",
@@ -11784,7 +11807,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "7011953bab3195a3ce837c5b28ceddfce1eecbd96b6557b87d457007af16f95b"
+   "detail": "2d908898500de491ab5eaf5b10f9079511392fdea5dd32bd57f2ab0517360e08"
   },
   {
    "id": "orca-arena-x1-carbon-0.6-nozzle",
@@ -11812,7 +11835,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "91c96317b82ec2519fff65854dbf96ef35150e768294ed045e1df1125f33abb8"
+   "detail": "c9293ffe9778e759757713d1e773f688d285539e850ebfeaeb31b6351bff2a19"
   },
   {
    "id": "orca-arena-x1-carbon-0.8-nozzle",
@@ -11840,7 +11863,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "0bc5243812091d53577c54cce152a35828416c6355a09abcb36a7b63357f4ef8"
+   "detail": "d246f386b7873a4d7291d6bd5402840e86209c5f9140d05a0d827e24f8fe130a"
   },
   {
    "id": "peopoly-magneto-x-0.4-nozzle",
@@ -11969,7 +11992,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "c54fc174385460ec999015ca3ea20dbf555eb9c84c10ebb93077b6c8b3a2b2a6"
+   "detail": "25c7c9b19b1359f34aef5aa1b502f203b32aa3fa41fd6205212a7341e50bfdc9"
   },
   {
    "id": "the-positron-0.6-nozzle",
@@ -11993,7 +12016,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "7b6953f4320bf585ea03d2b90fd05fd0dabc25efa45a227273618e527b8df517"
+   "detail": "285639d77febc8af7cae8c0d0a3c08a0bcc437baeea9d27a1168761f5f84bc98"
   },
   {
    "id": "the-positron-0.8-nozzle",
@@ -12017,7 +12040,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "8501256b4815729278d162a5c8ece6720c1886397d5c0136bcada47f81b86f9e"
+   "detail": "b11d9f653744dd2e181b70a8a43cedff6f1ca7a65932933f014ba6e2fed4320b"
   },
   {
    "id": "prusa-core-one-0.25-nozzle",
@@ -12043,7 +12066,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "1b148038377392ab50ed6579006ef1481f711269f3129ed6e17fb49d3893dfd6"
+   "detail": "6acc0436c7b375a32d3189cfdd6966392afa5a446cd4b3b502e98cbc30b1f310"
   },
   {
    "id": "prusa-core-one-0.3-nozzle",
@@ -12069,7 +12092,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "e95b4fcfd02b6dcc0d1ad11039c46eb3cde33437c98f9e7946432a157b091bc1"
+   "detail": "6213762a4a432bb8e332ac5f5c25126af732df45f238e703083b0ce3c0c63616"
   },
   {
    "id": "prusa-core-one-0.4-nozzle",
@@ -12095,7 +12118,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "a2e00f15b1cedfc0f53c12b24efd3c49c67266c68b0d7c8f9d51c67a17641ea9"
+   "detail": "77c349551f2c42ad5d440b1d17aeb0e899c90c26d3283501c5d826d58d3485e0"
   },
   {
    "id": "prusa-core-one-0.5-nozzle",
@@ -12121,7 +12144,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "b1b866873af9857a850d5ab8f48f66c7b6f9cbfa28bb62d38b2195fc58c01e54"
+   "detail": "600abf1a7135dc876c5098e8ba60f7d3f20e7c49283e1b0c4063c7928bfa6c55"
   },
   {
    "id": "prusa-core-one-0.6-nozzle",
@@ -12147,7 +12170,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "4a4ad8942319c078ce7fd609fb26533bc0cdab90e8608960127f47904096fb71"
+   "detail": "e6c385e30406f85bf794402871b3e199dc22bae3965ed7892cac4d0bd4fb047f"
   },
   {
    "id": "prusa-core-one-0.8-nozzle",
@@ -12173,7 +12196,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "927e9f9ece6e8dc6a25e713eb021998ba136503a2b77a05de416d8ff41eb811d"
+   "detail": "854e0e3fcd3abc6d639a00bdcc996496034234619e13d74494f3bae2fda47116"
   },
   {
    "id": "prusa-core-one-hf-0.4-nozzle",
@@ -12199,7 +12222,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "a7f04e4a15e37c184375b777131b4f65e2266e987c2af5a4ed1cebc913311018"
+   "detail": "f33f9f56ca83f8be89a421ffef1646a9394e7f5c6dedc859a985d0fff56bd23a"
   },
   {
    "id": "prusa-core-one-hf-0.5-nozzle",
@@ -12225,7 +12248,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "97fd74426a7b002441c4c26ce5856d21b881e0e7d41481e5ce841e4f27bce33c"
+   "detail": "b1f884164db2268fb54c288f2eb0c350de03f742e94d1bdb823a1f9431ee7de7"
   },
   {
    "id": "prusa-core-one-hf-0.6-nozzle",
@@ -12251,7 +12274,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "e49a8376c4a52e5657765c1a9370d2b1b11c204cece8b9b5345ac1b74845a105"
+   "detail": "478e3333136cef1ada8cabae9080c186bf12cb03bcc573434c36bd5a710d15b7"
   },
   {
    "id": "prusa-core-one-hf-0.8-nozzle",
@@ -12277,7 +12300,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "4216d7af6f7fd93fedb2950f440c36f0614acffdcfb8406ad6dae01aad4764d2"
+   "detail": "3a3b9fc95d842897c744a7bbbab9bef4a67ff8f3fda4bf0a21cfb1e1e78ebcd4"
   },
   {
    "id": "prusa-core-one-l-0.4-nozzle",
@@ -12301,7 +12324,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "0a5cf5a68413bb9d13e6f0c9cba420b137d5dc4e49cd5e00dd45e06a6d07b0e0"
+   "detail": "9a972a1ffb8005cf2d1e3f1a72d8c622da895ebe6945e0f733765b3ddf567ec0"
   },
   {
    "id": "prusa-core-one-l-0.5-nozzle",
@@ -12325,7 +12348,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "1d7c90ebc06b5889dc70c941d36dd0eed4bbb47782434a9bac1ebbf62106acb8"
+   "detail": "2d53c29d1eccde4215a83e50e065770aee57ddc62c4abcb147b1463245b3f260"
   },
   {
    "id": "prusa-core-one-l-0.6-nozzle",
@@ -12349,7 +12372,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "44207b4d80f6dc5199ebde72156d155c0db8f48a03de4534279aa0fab3827f0f"
+   "detail": "3051bf803c48d9d3b11dcbeb9fe0c108f3c5e9c768233083455320a00f47386e"
   },
   {
    "id": "prusa-core-one-l-0.8-nozzle",
@@ -12373,7 +12396,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "824cc2a102b9351f2252295bb194bd0910bd6464cf085f2738cd1c9c5037c87f"
+   "detail": "822d40348ad7553b3485e600c8238322131efad455eeec322f394e66601e39e4"
   },
   {
    "id": "prusa-core-one-l-hf-0.4-nozzle",
@@ -12397,7 +12420,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "8f8abcf0ea672cd3ab178a337a7f32176b077fd1b5125ed7e094e7769c282fab"
+   "detail": "d888b782b86665ea1dc81b5c0df217b09a455e8c56f05fcb7dd5f062daf8bd5a"
   },
   {
    "id": "prusa-core-one-l-hf-0.5-nozzle",
@@ -12421,7 +12444,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "4a328b04a3844faa8311a2eac941e800360ef39558ba0bf4f16761423e76ab8a"
+   "detail": "e17c0067c26a71ef02c54f71bc699f8a6d6340fb7a5d06768dea357f8795ae4e"
   },
   {
    "id": "prusa-core-one-l-hf-0.6-nozzle",
@@ -12445,7 +12468,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "a4f1f2a48ed48c75aeafbda839103857af2e3fb49a17446034513e9508be5874"
+   "detail": "d35be0314a5498354f258367ba2706f478d0eb41b03e0c1c101e38cad97a0d10"
   },
   {
    "id": "prusa-core-one-l-hf-0.8-nozzle",
@@ -12469,7 +12492,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "fc12900a6a3d0365d9a1d49c7d7e2ca1bc5dad31d7edc7111b38e2e5aed83fea"
+   "detail": "c294c67525f79941d97f955d3bde420340181cf46530ef5a926a92faeec52703"
   },
   {
    "id": "prusa-mini-0.25-nozzle",
@@ -12497,7 +12520,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "f021cd2218b021ed560db78827492b68bfef0952db3ec837ca02323bbd4f2add"
+   "detail": "df8262e3307f8aa1170f7c5256b0c719efa66983788afd4db7fea1824886c186"
   },
   {
    "id": "prusa-mini-0.4-nozzle",
@@ -12525,7 +12548,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "c68346e925210aa0a4592acf0a14caf4c362f34ae7257c4e32cb5efdb31c3d5d"
+   "detail": "b127cba9d45fbe81d12370dfa3ae47a1b22adb6743a3c323c658a8341cd156b7"
   },
   {
    "id": "prusa-mini-0.6-nozzle",
@@ -12553,7 +12576,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "155354d41c0475062e119a3b7072cf685b7d33054b28c66c4d3216dc55f810b1"
+   "detail": "871b7b071d166477d22f89ded4ac76eb4e5c61d03cffdb67d7a2dbd5a7e6e12d"
   },
   {
    "id": "prusa-mini-0.8-nozzle",
@@ -12581,7 +12604,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "bcab8677f3c611c5dfafbfc27287012a88d0e7b42f93bc4d4677f19c1aa7400b"
+   "detail": "933fb8dd2e1cc201af53bf306ce111307b5304fca80206931fb56a4c0da349e3"
   },
   {
    "id": "prusa-miniis-0.25-nozzle",
@@ -12609,7 +12632,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "b7ea0f4df68c8edc1830ac0fd5fd9085ddbcd0d72b3f7158d2f8ce6e6ef1865a"
+   "detail": "d2402a13df16bb0d72fbace2bacbad31e1f897814245d7401d739d45dceb458f"
   },
   {
    "id": "prusa-miniis-0.4-nozzle",
@@ -12637,7 +12660,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "75c4efe2d7c6f71c3b95da7f5b2b261e3ab0cd6c2eea342e3188b84a28278377"
+   "detail": "f0c8d27184c8697d79778f16de58de9dec79cd3254591d5bd095c9628760527e"
   },
   {
    "id": "prusa-miniis-0.6-nozzle",
@@ -12665,7 +12688,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "7ff116a40001f24623c87d552a19a5c1326ab6c98a36084dab89afec9bc0dab6"
+   "detail": "3a8a28d0ceb9b5edda77b8b257cbe4f1629e1d9244e7c76c6255f5125a331134"
   },
   {
    "id": "prusa-miniis-0.8-nozzle",
@@ -12693,7 +12716,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "c76da88c57d63060503d7f6b20386c73971602c614e59684f7287e9ee7ea40f6"
+   "detail": "569e0417253d18acc3591d52789d90514cd285c6aebd344bab6714d676dd420d"
   },
   {
    "id": "prusa-mk3.5-0.25-nozzle",
@@ -12721,7 +12744,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "bd1a2eb4aaa3de060300a6c59a98bf3d62dd56b8a7993a945aff0cd30af34ffe"
+   "detail": "58cfc0de46ac4aa9905d6c1e441712b08646ed24c50c3d31bd14244ea97513e6"
   },
   {
    "id": "prusa-mk3.5-0.4-nozzle",
@@ -12749,7 +12772,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "647506a6546eca2c62ac10ee1e2360418c56ae416cd3d280aa4c69d9dc80e0ad"
+   "detail": "eb5b81e04bb6fc24870dbc1e5c01db00f1c4eee417a57c8698f6533fdded3820"
   },
   {
    "id": "prusa-mk3.5-0.6-nozzle",
@@ -12777,7 +12800,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "6a414548fc59abf7405dd50208e7c66a4f23127cfc9057987f1a0c78e3e4c1cb"
+   "detail": "6f1030a546cb02752914aa0f429be7196da4ac47cfe1b674cdaafe975773bd6e"
   },
   {
    "id": "prusa-mk3.5-0.8-nozzle",
@@ -12805,7 +12828,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "8b04b2c338cd72d8cd7788c1962ecc35c938617726fa2a7d6a0d18d22456ad7e"
+   "detail": "ca65170c3de23e2b80228d27a6f440d4790386546bf33acbcf088e3bf4bfa1a6"
   },
   {
    "id": "prusa-mk3s-0.25-nozzle",
@@ -12833,7 +12856,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "d9d468210c430f59e5c4f89bc253f51296414efcfa8a265503d00e0d1b49cb75"
+   "detail": "0e51b3fc95bfff39a0c5b8c7e06f4e8508830d4cf2f1edc85dff4f32d1b5b76c"
   },
   {
    "id": "prusa-mk3s-0.4-nozzle",
@@ -12861,7 +12884,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "0e12e733a6146572e1f6f3e1b1d9c781ca96d63b7ba54f21bf6486ff8ff46577"
+   "detail": "747a5bfe3c630b5a1ab9581a8e40a83947411f82f5e1301ceb9040bb55ad41d6"
   },
   {
    "id": "prusa-mk3s-0.6-nozzle",
@@ -12889,7 +12912,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "219688e79ede4d66d9956d13b4e5498ef325daccf3d1110899c1e0e78459c2dc"
+   "detail": "680965b486ac15b5df4a8bcac2162f551fd4f54355d420e34007ce91228b4b76"
   },
   {
    "id": "prusa-mk3s-0.8-nozzle",
@@ -12917,7 +12940,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "17c9cfa6eaeb9e9fc2efa4ebe08754fc0ca23ef0c9e9056bb0fc1998fb474dfb"
+   "detail": "d7a574d2ff1faa69fa838d7d27f9c1bd19152a82ae86962e4beecd1240f660cd"
   },
   {
    "id": "prusa-mk4-0.25-nozzle",
@@ -12945,7 +12968,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "7631f15fa4594c52f6abbd28f4ea4743f7ff5abec3e1cdc66095441464e5dfdc"
+   "detail": "90295b0d680cf8f8155c46ecac0fd008f9429d9c90ae0b4bc70e35800ff2e81d"
   },
   {
    "id": "prusa-mk4-0.4-nozzle",
@@ -12973,7 +12996,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "7d0bf83e0d4d9271884a3c300cee7a0f0b5dc8c949ec419d8c755c0881bb462f"
+   "detail": "6c7fe05b4cdea9205b1f9bcf1baec56ba8ef8ecb3d2c9d3b97310c73b043d898"
   },
   {
    "id": "prusa-mk4-0.6-nozzle",
@@ -13001,7 +13024,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "bd64cc120ac92e26421d69fabb3cc559be0ca3ed27451a55a9edaa5bab6db4cc"
+   "detail": "029971fecf58f4032db16e351523fc8447b8e7ba932eb40939d340f4b2ced45d"
   },
   {
    "id": "prusa-mk4-0.8-nozzle",
@@ -13029,7 +13052,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "47932b5eb23f22b9844e727d2fbb23762d52f272b1fe79bcb0a30e529dda2af6"
+   "detail": "9bdc6b8d370695b07502030336291486524ed79d631e60f967b2091e43a340e0"
   },
   {
    "id": "prusa-mk4s-0.25-nozzle",
@@ -13055,7 +13078,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "c8ec30926c8fb86d99daebbf003f6d2ea521aa51d32cbeafe2f87366906dcad0"
+   "detail": "56e96bd211a1b7a5336e0ef268021906817ebc71f45fac4dd5d6367452c45e30"
   },
   {
    "id": "prusa-mk4s-0.3-nozzle",
@@ -13081,7 +13104,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "e0d120869fe5139fa1f9336e299a29879801e5679f10f19e8c5f60220f319f3e"
+   "detail": "b9e3136c480950d11b33f57570e28c21f6468b3299ca4cb2d676e5736f198c86"
   },
   {
    "id": "prusa-mk4s-0.4-nozzle",
@@ -13107,7 +13130,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "4589864203b4147c41a10fea8efd79e88b5483c0dd63d2db0546aa8ad4b5dd2f"
+   "detail": "3060f0825b11277a3840d87a317c991445e94db3785d4969cfc88b2d52ae5594"
   },
   {
    "id": "prusa-mk4s-0.5-nozzle",
@@ -13133,7 +13156,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "e75e4cc3c9b4fdf5b09a849509431a90efbe198335350c9b7f4ce9b265e00904"
+   "detail": "57fa56d99c47bf71f0664a8546c56db9c66cc65de6c90d724868dfb9357d625b"
   },
   {
    "id": "prusa-mk4s-0.6-nozzle",
@@ -13159,7 +13182,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "7828bca84b6b41d1d6828a41318d3e0cc37399ddde902cb841acefcc1f256b82"
+   "detail": "2c88fa2c2f8cdcc56b8be477ec96f186aabe11a6ed8973f8640bc9816cccae29"
   },
   {
    "id": "prusa-mk4s-0.8-nozzle",
@@ -13185,7 +13208,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "e04b849c923337d253d955f60fc64ee5c558635f9c01e6859a4628af616acd18"
+   "detail": "3f8551d5caa7e6a818434d9b52d9f0cbecac9992a6e1b8d02a30bcc2ae1fc21f"
   },
   {
    "id": "prusa-mk4s-hf0.4-nozzle",
@@ -13211,7 +13234,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "4749fd5835e5023e1867b2032e590440198569400265d6a6b515c5ba9ae4b6a8"
+   "detail": "4523b7dac29325f533df1e1757d1322a21561ea4524a02e965c6db07df867426"
   },
   {
    "id": "prusa-mk4s-hf0.5-nozzle",
@@ -13237,7 +13260,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "e1895ad920857660bfb0ce43e42cabd3df6d741fdd6f7412c9a5eb019e2f6196"
+   "detail": "4856e4eb8235f5508fb127c9d3086809cad00eb2125dfb4b0b476463a9b64c53"
   },
   {
    "id": "prusa-mk4s-hf0.6-nozzle",
@@ -13263,7 +13286,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "b047005c0ccc0afc718f20d2f61a06f8eb847d424fab9f8f6e43812549c52d6b"
+   "detail": "8e8988457227548ce88c219c3299001fa2fe9d1e685cb02cc35d715f8a7c40b6"
   },
   {
    "id": "prusa-mk4s-hf0.8-nozzle",
@@ -13289,7 +13312,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "fb2063ce919c81608813f3957ef89e325e2534320d95f79bf2d17508852e65f2"
+   "detail": "da1534edf1732e1b61b8ae27d3219ac1b3e7c93a8e8448226d2a5be03605356f"
   },
   {
    "id": "prusa-xl-0.25-nozzle",
@@ -13314,7 +13337,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "10508777264a7877441b1fb436290e2a1d73c5d41ccdba24a95e2dbe0bb732c5"
+   "detail": "e3a8bd9572a37c26c7912bbbdeb1f10b0a9ad35ab8820536ec98a424903fb93a"
   },
   {
    "id": "prusa-xl-0.3-nozzle",
@@ -13339,7 +13362,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "249c9a03b518ca92ed15396d8a13bf63f517ea138f28cfa144e13e849133b783"
+   "detail": "44d825a8de4f60196e130163819aeead4e3d619a0cda9cc821dfd819fbf55868"
   },
   {
    "id": "prusa-xl-0.4-nozzle",
@@ -13364,7 +13387,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "71f545565cb7f34da0cd69f4ceda9d0a0569c3b55d7021978dd2d944fd8fedc1"
+   "detail": "1f31bc8fb83bd25c4b0b381dfdd4781d555dcb4c0aa659f4d2f57c1144212ef5"
   },
   {
    "id": "prusa-xl-0.5-nozzle",
@@ -13389,7 +13412,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "9caeb68e5905bd30b2399a2ebcbf7095e991a8e42509cd2966f3c00e1bec99a2"
+   "detail": "6790997e5057168eb9bcacb33f187ea1ff83dc742ef3a5198646d1b368194187"
   },
   {
    "id": "prusa-xl-0.6-nozzle",
@@ -13414,7 +13437,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "e7fefe6891cee213f18f264dc62c0818a51e664f43aa7dc7e28d78788d15b6ba"
+   "detail": "69d895c00cf99862a3b6af7c4593639fd57b6d2218de48309251771798bf9a23"
   },
   {
    "id": "prusa-xl-0.8-nozzle",
@@ -13439,7 +13462,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "94a0cda85bce835f83c0adbe4ac0457fc4c9a2b7dd5efa91874050dbc292feb6"
+   "detail": "e36e374cc8ba01184fb7386420148b915af8fd4bbe79d57f0504ec1a1b3903da"
   },
   {
    "id": "prusa-xl-5t-0.25-nozzle",
@@ -13598,7 +13621,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "b03fd1911f5ed04a636d147a6567182ce3602f35712c91c2179d5c66f698b013"
+   "detail": "3b055e7ed23027906fa095964b48101502c4405c003053e67034c17cd9c9c9b1"
   },
   {
    "id": "qidi-q1-pro-0.4-nozzle",
@@ -13626,7 +13649,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "71227df2e9bfc0bf1d2de39cd7ce057445aa4b02aaa622dec07def9707d92938"
+   "detail": "9249e801b4d3373a721c8c339964756bb4179141fa685cd173f1bd47d4dd6a6b"
   },
   {
    "id": "qidi-q1-pro-0.6-nozzle",
@@ -13654,7 +13677,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "03402c1e9dfedca0244a6b269ecc72afe3bbaeefdea37fb434fa41c600af53ef"
+   "detail": "3217cf8e6671c8e7371a0f39985a62b4fb31215c7509a091eefdbddcc5df4a65"
   },
   {
    "id": "qidi-q1-pro-0.8-nozzle",
@@ -13682,7 +13705,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "7ff340e8b49c5c04859d901f166f113645346788aa4a7cada58fb38028319f20"
+   "detail": "f06c16a0b9c44d8e4f7926233805ec629bce0cb085a8faf2f120f9f36d6e577a"
   },
   {
    "id": "qidi-q2-0.2-nozzle",
@@ -13878,7 +13901,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "911a461e6dada70340ca599b4d843cd7719a2157434ebf88079e3599b5781e9d"
+   "detail": "2adc9eae14a4c550dd87e80836fc4d33e75a904755aee9e15d51b5b4caa45619"
   },
   {
    "id": "qidi-x-max-0.4-nozzle",
@@ -13906,7 +13929,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "30a426cddaed5889431cffe296b398e2794f704a72ebf198f459bf6311010512"
+   "detail": "21ef1ca65a9d82904760c7fb790128f23d2b00f0a6dcca4fef7fe019d5691e6a"
   },
   {
    "id": "qidi-x-max-3-0.2-nozzle",
@@ -13933,7 +13956,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "5114e8e78cd496a4de3f798120ec374258d4f87b8fb28576cc36099a7f3068ec"
+   "detail": "49ad4bc5054f197780eedd579a0aa69da7868f7e472c341a3ed519f79a6ee143"
   },
   {
    "id": "qidi-x-max-3-0.4-nozzle",
@@ -13961,7 +13984,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "31df8facd2d5380b726415d0e348e6a121a5af474d653bd8d1867abecff16ee1"
+   "detail": "5fdf23e8cf38435e640053063a9dd29317d157afe1b2f545dc5e24c6bc52366e"
   },
   {
    "id": "qidi-x-max-3-0.6-nozzle",
@@ -13989,7 +14012,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "4c6fd73f6952061ecca2e82e4a3b11ad0b38554fa8058ba55013dc1addb70209"
+   "detail": "2957bacc6f76b4cb26a32321aa73cb0f14dc7b71523346c71f52f39429a2d4a0"
   },
   {
    "id": "qidi-x-max-3-0.8-nozzle",
@@ -14017,7 +14040,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "ab932cd0bb84bdffe81749b68762454f60e4a1cabab6b60d3b7caa3b28ed7340"
+   "detail": "d7a7dd23deb5530c9fdf1c4ac8f2525abd87bcf8415380e198ebcdc28a3f579e"
   },
   {
    "id": "qidi-x-max-4-0.2-nozzle",
@@ -14129,7 +14152,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "a7529cc508ccd26e7db4363b4cfb0fa64ffa2a76da3a559cf735760372876fa4"
+   "detail": "d6ab07b868fa44358aef9e87826f74bd3492e586309626f04f30ae7d75cde042"
   },
   {
    "id": "qidi-x-plus-3-0.2-nozzle",
@@ -14156,7 +14179,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "97ee7ffc3ad94b35872fe165df7a8fd78ba53ff0fa10e18403830b00b73c05b8"
+   "detail": "27816d38c7f7b678872221907a9ecaa28d0211469a3e9473595849bc912bd04c"
   },
   {
    "id": "qidi-x-plus-3-0.4-nozzle",
@@ -14184,7 +14207,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "162d81c95820b16fb752788bd07cb4026ab5c581815569fb65f0585a3ddb14dd"
+   "detail": "72b57cb67ccb2cb41f39c1f61a0dec8abc3e83ecbeb0fefd81687f9e3f0e0893"
   },
   {
    "id": "qidi-x-plus-3-0.6-nozzle",
@@ -14212,7 +14235,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "b84144861d8a5178daaeef3a8eabe595950093be85a7be1779ed4686ec88e091"
+   "detail": "556ba8cee17d9b80e5cba9008971ce4a48a0835a00de65a2c3cae2bc973758f0"
   },
   {
    "id": "qidi-x-plus-3-0.8-nozzle",
@@ -14240,7 +14263,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "80d06344761ad6c6adadb8ea2d2343447a12c640c0fc1504c92ed7dda22f5a9e"
+   "detail": "4bda2a5f6b9472e43248cbd5dfabcf36947b4bb67e361199d4c65827d8c837be"
   },
   {
    "id": "qidi-x-plus-4-0.2-nozzle",
@@ -14351,7 +14374,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "09a93fa68d6a0f86d5c81b079ca174eb885b9f8e9841f1fb32d088097a062b95"
+   "detail": "96f9a1a5b049dbe22dec2df21d98093af98968015c1db7ccd9a374fff233f71d"
   },
   {
    "id": "qidi-x-smart-3-0.4-nozzle",
@@ -14379,7 +14402,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "7481c173e4bb26aaac458dfa32b913d8ffe3134f80213a5d53c8589213b78da6"
+   "detail": "1c53dc47ef1acfa575ac84c63d533c00611477cb68a4a7e96d6a89c056dc8eec"
   },
   {
    "id": "qidi-x-smart-3-0.6-nozzle",
@@ -14407,7 +14430,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "338f8ff74c167119be97e68182035612dcccbeb1ea723ae6d95044ef2f8a443a"
+   "detail": "dbcf0b889351d59e67c3b8e0bb48d45acebb4414a8bffbb596fd9ba54b02b364"
   },
   {
    "id": "qidi-x-smart-3-0.8-nozzle",
@@ -14435,7 +14458,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "4e9ac0bed7f4d09d819ee194d812ae790d748c3ca35e04cbe273eb4cf31eb5df"
+   "detail": "d43dc48c738b7df8c1a173015be2807c9edd46a699941d371c3a15532672774f"
   },
   {
    "id": "raise3d-pro3-0.4-nozzle-dual",
@@ -14589,7 +14612,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "fb6e5effcb7fddc25f97dc87593919ff4d18acf33727fb7a4acbfc320497fae9"
+   "detail": "cc66036e6f703490b23914ac484873b1085690053329ead611c40c5654966cad"
   },
   {
    "id": "ratrig-v-cast-0.6-nozzle",
@@ -14617,7 +14640,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "d576b914dbc9a0d20b17b3d49b965695229623d6082c29e530b1e6e177473bea"
+   "detail": "4e4559a61484e0e341445726b7b216380ae6eb4b7019c0eb95b1b123fa5b578b"
   },
   {
    "id": "ratrig-v-core-3-200-0.4-nozzle",
@@ -14645,7 +14668,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "fa8a3eb2e0c04fa1a59ba8286ccefd61d2c2bf864a399e2e2b75ba9d0cdb7a54"
+   "detail": "3c292a9f96a2e49b9934bb0859626abad5c6e968b95fb5cc9c4027d6ac6a25ae"
   },
   {
    "id": "ratrig-v-core-3-300-0.4-nozzle",
@@ -14673,7 +14696,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "a12cd058880948f16c6652f78b73f4213849f10d3378b2181290a0f8db85b657"
+   "detail": "ae6bced9a3a692dbdab0397b249ab0280003520b9aa6514f90f8ff5f8c76badd"
   },
   {
    "id": "ratrig-v-core-3-400-0.4-nozzle",
@@ -14701,7 +14724,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "e9563eb65047bff6f3a45f79c1c5d74518f2aa59640f60f854cc70f8a84192d5"
+   "detail": "16e2f3b752578df35747efa9ed95ba22c3da20283f451fd83c4e043f4d0ff92e"
   },
   {
    "id": "ratrig-v-core-3-500-0.4-nozzle",
@@ -14729,7 +14752,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "4c973a760f9f07911a9687282d40065279b24752c0c35549a5469e4269b4465d"
+   "detail": "9ad7c25584ab42ee0131cd9e1c03a7e9c9c55e380e7b21919e2e108c8a811820"
   },
   {
    "id": "ratrig-v-core-4-300-0.4-nozzle",
@@ -14757,7 +14780,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "000a405d16171d366e58673ec0a5bb16a8d6b0dccbadaece5f4552cffa0a5a5c"
+   "detail": "9f48036ca16740ed863a5a9036e4a9f33f1cc244854e78f4c165ade2fbf19fbc"
   },
   {
    "id": "ratrig-v-core-4-300-0.5-nozzle",
@@ -14785,7 +14808,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "bef8e643aa952c6c3212e14c83bb63b62e50343a438ecb5d31720a917d3e05b9"
+   "detail": "f344ff145c9257788bbc8be3bcf35cfd2e1bef48064c8f9bcfb799f731da0740"
   },
   {
    "id": "ratrig-v-core-4-300-0.6-nozzle",
@@ -14813,7 +14836,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "5f140932f8f313e33e16eb4274fe62b1fe768af2206a6e3c71ba0aa5dffbabf4"
+   "detail": "63b4af74a90afa361cde1cf4fd848d33e7cd44168cb4e408946fbc52116d3122"
   },
   {
    "id": "ratrig-v-core-4-300-0.8-nozzle",
@@ -14862,7 +14885,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "55cc31f4912180e484a3f9981cd78d933ad2d14d5b34b50e7686c33cd1d6599d"
+   "detail": "246f414d9dd1f9fbd0d5ca63a075023d2e4171952aeb66d2b4ee6ba6bf10ac4c"
   },
   {
    "id": "ratrig-v-core-4-400-0.5-nozzle",
@@ -14890,7 +14913,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "3b45927c41c626a2c0062de16657a8ddefe9bb3426f85ffb50389d907b440760"
+   "detail": "8d126c75bde7c892bc9a99713595813484dc199475ae14aefa2a5fc85bc7deac"
   },
   {
    "id": "ratrig-v-core-4-400-0.6-nozzle",
@@ -14918,7 +14941,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "01d958e07636889f0123313e851c2601f9d721e41c66a0844f14650f2d1db3d1"
+   "detail": "d73b8a502f779a8adf55318061cf1bf9e1eb5a1e5c697f51b0db4c896c3cdac8"
   },
   {
    "id": "ratrig-v-core-4-400-0.8-nozzle",
@@ -14967,7 +14990,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "2961d38c1f6b6bd51c07bec8ccf5dc8f16d733d7106894211430a0a1c7dd9c85"
+   "detail": "76c6415816086e6946129f06b7f4b10aaed9af9c04b794d2a80005c3d5c36425"
   },
   {
    "id": "ratrig-v-core-4-500-0.5-nozzle",
@@ -14995,7 +15018,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "086ab1d6461bdc22109ec15d293b508552d7cac2ffcd9db866961ff937598a1b"
+   "detail": "6f7fc1d8a8e281a1d4243c8311ea3356a072aea3fcd7d044ed5b210cf15f4793"
   },
   {
    "id": "ratrig-v-core-4-500-0.6-nozzle",
@@ -15023,7 +15046,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "7203b390ffab115cdc4f13e5c40dac4668fce44bf86013bb9edb5b71bc34f80f"
+   "detail": "c07b02b4d5cf7df2a3cfaac6aff4853da20ffe17a5c1d22ba0a0c00e33265866"
   },
   {
    "id": "ratrig-v-core-4-500-0.8-nozzle",
@@ -15072,7 +15095,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "6e72aef8b27a1c6a293740d4418bc86e9cfc9636c748159908d7a72ac3f23f4a"
+   "detail": "5b0f4a6470320808ecbc7dddbafed9492a9fb1568798dc0957cd2e92c545dc1d"
   },
   {
    "id": "ratrig-v-core-4-hybrid-300-0.5-nozzle",
@@ -15100,7 +15123,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "b363aa6760512dad6a9c28911ad93cc3e7f9f61f338933657240a733b8de3c54"
+   "detail": "3086e6c10826e0a3df1dc2a03431d5dbaebce95e9b3cb50f4a7d16c9874b3c4f"
   },
   {
    "id": "ratrig-v-core-4-hybrid-300-0.6-nozzle",
@@ -15128,7 +15151,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "9ab3f2c987dad590940d6d22568392a3899c80ffea169f044cf947d5389d5b9d"
+   "detail": "8f45717fa4cc8095e06443d80474d38bad8ad316c9fb85a5b6fd786ed92113ea"
   },
   {
    "id": "ratrig-v-core-4-hybrid-300-0.8-nozzle",
@@ -15152,7 +15175,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "f33c5fa066c50c648741f6497f27cb9537db93515550569bf0ae8ffac690b372"
+   "detail": "8e697b75fd589e77945ba0bcd240d894009e2c72ed34f9a714484b0cc8161db9"
   },
   {
    "id": "ratrig-v-core-4-hybrid-400-0.4-nozzle",
@@ -15180,7 +15203,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "8f066ed84d97486aaf327afdd9548d905c95b2d084b4d98cca7ae9580ff1c111"
+   "detail": "0ba41d1672a5c840caa25bfbd65b94d9477aac7bbfcf3c36b675fb4b3a4717e0"
   },
   {
    "id": "ratrig-v-core-4-hybrid-400-0.5-nozzle",
@@ -15208,7 +15231,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "bc3f3fc6eaa2261afc4141685aafc1f03618f34bb6112edfc67d907a0e11c852"
+   "detail": "f19ef6ad9fe724d2149619d215c252c63e7b1af0d56c903dea2ef10adb3a823f"
   },
   {
    "id": "ratrig-v-core-4-hybrid-400-0.6-nozzle",
@@ -15236,7 +15259,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "9df92067fcac92c51f61f33ab4c13de444cdb26c83f0e12c35e2702c6e6a157c"
+   "detail": "2e6fbbd846f58abc06e72eee0f46b161033950796d0eb1776040748718fa382c"
   },
   {
    "id": "ratrig-v-core-4-hybrid-400-0.8-nozzle",
@@ -15260,7 +15283,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "f27b4304251461e93f4e759a119030559c9ee5b23c5abaae83e1840b3d99d0be"
+   "detail": "986046be6f24de9886da66fe23dfc51d674abe5b59182fc0fa00dc890f84cdb8"
   },
   {
    "id": "ratrig-v-core-4-hybrid-500-0.4-nozzle",
@@ -15288,7 +15311,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "1cb9d994cd4b2fea5f1ee2cd75181c2021f2416fe9851b52ba66f98d46c22d81"
+   "detail": "d55954b4e931032ba5bab2afc906b219c54c2ac36556b0ab7ab9f025234cac5e"
   },
   {
    "id": "ratrig-v-core-4-hybrid-500-0.5-nozzle",
@@ -15316,7 +15339,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "f16b3e2ccf0ce899b4fd936c04a13eac012644e013200e1b47ce1c1839dcffb5"
+   "detail": "86cab33ec48c4a66d04cd21c92a5c4a6f57fc9713cd41812f714d3085a6e5309"
   },
   {
    "id": "ratrig-v-core-4-hybrid-500-0.6-nozzle",
@@ -15344,7 +15367,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "c0ae515d1926da9136cb50ae91d7f80f56b77e3b3807241a9256274a1892eca3"
+   "detail": "77711f5a13c329ab96ebb4c74685ffda1eec1ecfd33469d5aeb95d015608f062"
   },
   {
    "id": "ratrig-v-core-4-hybrid-500-0.8-nozzle",
@@ -15368,7 +15391,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "9f51300d330282853bc851b2210c44d02535340f7a8b302a7314fa02f76d7add"
+   "detail": "dbeea446338c374391c335eeef15040a9a237af33d4f262e31a4ac8a65d0ed1e"
   },
   {
    "id": "ratrig-v-core-4-idex-300-0.4-nozzle",
@@ -16152,7 +16175,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "510a6930ee360a13347d60cafedb64a1c175da7024ff9e775fee4482837bdffe"
+   "detail": "61f032694321bfcf5ca85c5c9e8b89f3b4d4c7a70dc703888b9bc988a25e1946"
   },
   {
    "id": "re3d-gigabot-4-0.4-nozzle",
@@ -16433,7 +16456,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "1f1dd8083925c61e08dd0b482c0cefdfcb947b26ef0d926fc0c4c5f5feda21f8"
+   "detail": "0ae68c28b7816e10a682bb9bd99c14005491577ac1223a160b3e5d15eb121c54"
   },
   {
    "id": "e3ng-v1.2s-0.3-nozzle",
@@ -16459,7 +16482,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "e2bebf05475b79c48925c841ed65885886fb3dc0370ae5f02e4bef56f90362c5"
+   "detail": "a22f795e9ac1eaf436a7049a451ddd997fe7e1b4e3c60621052a877234a58b48"
   },
   {
    "id": "e3ng-v1.2s-0.4-nozzle",
@@ -16485,7 +16508,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "61654e5d8a51ef71a6aa9aeb585afc31c01f4ec39cac39d1f7d898eb4fa1d094"
+   "detail": "61c0c3e8ea1044ae049e5389ee87f6bfc1aa14a5f1f8b3a6051624f7598db434"
   },
   {
    "id": "e3ng-v1.2s-0.5-nozzle",
@@ -16511,7 +16534,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "10e2c09b082761ef92f5e50a3aaaee0378394a99eb741b6920a818bf511e9abe"
+   "detail": "7ec860ea306dc84a31e94538eb7fe9dbb14b8641e551b29f253a90b0a77e6e15"
   },
   {
    "id": "e3ng-v1.2s-0.6-nozzle",
@@ -16537,7 +16560,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "2e599e2f88d2eb5397c31b86873023998ef4def8d476060896a0569bbd80ce2a"
+   "detail": "0e01d19db77a16b21ce532e78586435ee4d7a8d59620c890f115af56eeb30c9e"
   },
   {
    "id": "rolohaun-delta-flyer-refit-0.4-nozzle",
@@ -16603,7 +16626,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "4a7866dbc087eb86e08b28cb352a1916c4599a0e7383e023c14eb4c3eac53e7f"
+   "detail": "777f2ef554790c8a24bbfaf5d7df1c41af6f5c7d2e7d59267df83549663e5bfa"
   },
   {
    "id": "rook-mk1-ldo-0.6-nozzle",
@@ -16627,7 +16650,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "f20dfa84dc74954fc1c8f1bf24a5ecd2e0ee9012c4c53bf12469c89fdc1c8a95"
+   "detail": "d994eda928c1eeafb3a4c4be968c446d28dfcfe79b26ebc13f3b6d52ea1a76f2"
   },
   {
    "id": "rook-mk1-ldo-0.8-nozzle",
@@ -16651,7 +16674,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "9a09980bb60c5aedb27cd4ca27cc95d95e82812d5c6d776e833f447d3bab4b3e"
+   "detail": "0eabeefe2ecf1b961e26a376cd9c9399e45b9b9ee075efc0cf78e35d140cf264"
   },
   {
    "id": "seckit-go3-0.4-nozzle",
@@ -16679,7 +16702,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "9fd57c02ae8f69ed4c189e14a7a05543966ff33b1e0a4e8ad364616d0ac75a10"
+   "detail": "9d5bef66cf4712794aa76d5a26142fe9eb2632b717def4ba344c8623ac8a5d8a"
   },
   {
    "id": "seckit-sk-tank-0.4-nozzle",
@@ -16707,7 +16730,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "c26911a2a936456c2fb50dec34b9dc277a52e85e9734c9b25a6c5fbe63b2800c"
+   "detail": "8b6b17709ef78a552dc26442ae84f6f09fc8f3896ce4ddf236fa7e0bf5981e6e"
   },
   {
    "id": "seemecnc-artemis-0.4-nozzle",
@@ -17345,7 +17368,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "66acfdaf8d438889a924cf7366a192982018c46d0472037231ea8887affd6c81"
+   "detail": "dd3e6dd40096e6c96fb8ff2f3fa8bb5c3651a2cfe7dc5c1fa27190c08d6a9980"
   },
   {
    "id": "snapmaker-a250-0.4-nozzle",
@@ -17367,7 +17390,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "32c9812a4d093338ca8ed7a092a07a8b995c2aa2181d7fc423ed39ce79c518ca"
+   "detail": "b1c964f75c65ead58ca17e7fff0517bbe9be3eb805e043142b6cd1f6bd356795"
   },
   {
    "id": "snapmaker-a250-0.6-nozzle",
@@ -17389,7 +17412,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "759d0d52eb4be9ecd3188bf888276306b149cd657eadf48b615db9275b8df515"
+   "detail": "08291570df34d89720e354cf8a3917bd38d4dbd592e610220135aacb2c3f67c4"
   },
   {
    "id": "snapmaker-a250-0.8-nozzle",
@@ -17411,7 +17434,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "066938b513b65ab72cf08f62b288e2eac142f168c6618e860acfb8bd3f94593a"
+   "detail": "c0e0c0d52a2237732c9889e5f480f2c680fd418678f12a2bfe185d70b82e5174"
   },
   {
    "id": "snapmaker-a250-bkit-0.2-nozzle",
@@ -17433,7 +17456,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "9327f9e9a425407852192492670582213195bf527e81e675a587e4c759fd1ad3"
+   "detail": "72421f271a3ad6c97facd984da971504917df7a8431c3dcf86931b778030c909"
   },
   {
    "id": "snapmaker-a250-bkit-0.4-nozzle",
@@ -17455,7 +17478,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "afe2d47dd60a5018ef9ef43d28de095886b9f21b1af655c8d1a169004a43fb77"
+   "detail": "225fb44de691c148db4b817fa417c8429e1365b83e033c1580522838db1eb2ae"
   },
   {
    "id": "snapmaker-a250-bkit-0.6-nozzle",
@@ -17477,7 +17500,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "eb038109b11fcd35778b067d2251a2ba937d1b158e981daaf06f69d8e0715c8a"
+   "detail": "e9908ee3bf74c6705cd1a91d4371981902771382c75018406e94aa18bb58a8b0"
   },
   {
    "id": "snapmaker-a250-bkit-0.8-nozzle",
@@ -17499,7 +17522,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "100eaf3fe4e5c86edd2c5e442b8d7e80df2f4bf5855868b15547653d55c48588"
+   "detail": "1ad00c3db78a44894c17416e53cee42a18b85f43ae50a6b228f04c89e0806f7e"
   },
   {
    "id": "snapmaker-a250-dual-0.2-nozzle",
@@ -17873,7 +17896,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "a7e9b7d1710144dd61f2e940aba44e5504714327fa4e4955a790ea6f3a43846a"
+   "detail": "6fbcd251cccb2580c50d46e2698063e0b4488d4d079ae18dcf2be8b644dd8186"
   },
   {
    "id": "snapmaker-a250-qs+b-kit-0.4-nozzle",
@@ -17895,7 +17918,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "0bbb60de82ba719992822d804a31ed53030355a9b27d6819ac291a1a45c48ac2"
+   "detail": "003cf216a0d16b3752408cfdb5fc71f4915a96ca7bf2542219a0813ed33992dc"
   },
   {
    "id": "snapmaker-a250-qs+b-kit-0.6-nozzle",
@@ -17917,7 +17940,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "fad746d2b31a6fb6cc9c9c5e7dbba6505d9c2743e62969eff09599793a462deb"
+   "detail": "dfbadb9813ace7fffe30371d040e44fe9bd2d74f08d896840bb5c112b2b068ba"
   },
   {
    "id": "snapmaker-a250-qs+b-kit-0.8-nozzle",
@@ -17939,7 +17962,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "0c0666a2e4a3cf14780ff1653afb04087ae5e78716c86d861b157baf8d3f38a2"
+   "detail": "0e953b1b2879e1191711c942a88953562d56c3197308465654df6a4504a101de"
   },
   {
    "id": "snapmaker-a250-qskit-0.2-nozzle",
@@ -17961,7 +17984,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "7d20b54b41a95f2f9e6f4b0edb385bc10261f5ec8acaf09e6f062b2c11358af3"
+   "detail": "880cdd34ed45c3d5ff5658924983675ee934e5519e6a0bd94cd6a4b669ddcc80"
   },
   {
    "id": "snapmaker-a250-qskit-0.4-nozzle",
@@ -17983,7 +18006,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "7052bc2e1ce85453f66a59f4f54098d240dcffdf9e6c55c152df2553068aee37"
+   "detail": "0c4daf2e75522c5501ed2a45e180d24bb7011ea286848db948656e5069e06907"
   },
   {
    "id": "snapmaker-a250-qskit-0.6-nozzle",
@@ -18005,7 +18028,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "65678f8cf8ffe52ecee456403b82b29cc429ab3eabc9ee3ba1fa0ac3153118ff"
+   "detail": "23e50047e1211651db24adff225525a7a886fff3608705681833c518bf823587"
   },
   {
    "id": "snapmaker-a250-qskit-0.8-nozzle",
@@ -18027,7 +18050,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "1ac0a10550d35d98782a7aa7ccbadb540f77d882289268ced96e2e624387ab5d"
+   "detail": "541732a618b4b034540a119da512d97ad9e22b5b6c4f2f289ad555e6256dbc1d"
   },
   {
    "id": "snapmaker-a350-0.2-nozzle",
@@ -18049,7 +18072,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "535b491e9db8c37b9518b198622facaedce1f02979848cb705b2cad15a4fd9c6"
+   "detail": "f03159960303ae952b57001b3460efa761e3d1fd079224fbc8a8638e35d849f9"
   },
   {
    "id": "snapmaker-a350-0.4-nozzle",
@@ -18071,7 +18094,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "e70cb480945ffad7d83ad7f660ec151611857f0a0c345e4a0eb87315062d850d"
+   "detail": "30de9b63fecdaee887949e436e95d23d3de2b4f69f1465b32ccb13617d344d9e"
   },
   {
    "id": "snapmaker-a350-0.6-nozzle",
@@ -18093,7 +18116,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "eac9019334aab3c0c5fa491e9db61dec0abdb6f2fb6ebf330e8e5d7b4c8451f7"
+   "detail": "3a4058ce7b736a1c545dd8d9c8a974b4b7bde71123e2a122849734d5439149ea"
   },
   {
    "id": "snapmaker-a350-0.8-nozzle",
@@ -18115,7 +18138,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "412b78522ef5e0069664a6a370d3a1151ccecf066e40aad7d2fec62784b71ca3"
+   "detail": "216afe7048834ef419bb0c8b811dda53eb68d40c53043cda5e01fb6d6d44906b"
   },
   {
    "id": "snapmaker-a350-bkit-0.2-nozzle",
@@ -18137,7 +18160,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "4943de091405ebe142dedfdec8fc5a57703a7044074135dd9eff979fb7644593"
+   "detail": "f2d1c5f92eeba4add10a20b4d2aa47769491683e972cada1c961386c33455fc5"
   },
   {
    "id": "snapmaker-a350-bkit-0.4-nozzle",
@@ -18159,7 +18182,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "ac519bce8cbdfea6ff2ade449ca613869bbe95572f34d39079d59cbac646dee7"
+   "detail": "5837106b54601c64cc262f6a6a272a40799e1fe8f87677c17026ff90fe56807e"
   },
   {
    "id": "snapmaker-a350-bkit-0.6-nozzle",
@@ -18181,7 +18204,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "985e726b54ad9891058a52703bcc5fa612481742433ebdb6c0672478fbfec99a"
+   "detail": "c941f8bf4d318111888f07a95714d442a262a5b68bc90200d615c7e5c2b49f0c"
   },
   {
    "id": "snapmaker-a350-bkit-0.8-nozzle",
@@ -18203,7 +18226,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "3844ce889b8f2b574062621e22bd92af66df95f9fbcca6c779aeb51e25cd903c"
+   "detail": "ace1f37a8c23fbd006afc7d676a6f68b7fd9f85d26dfd3d00f4cd971719bb0b6"
   },
   {
    "id": "snapmaker-a350-dual-0.2-nozzle",
@@ -18577,7 +18600,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "60852e481bb4bafcffa0d9a8fad37f082a5fa07c8a8ec694c0c27f4932933d50"
+   "detail": "8b76846fe29d4d0280d164c3a1e1068845caf22512ff531105e43ed8c5def94f"
   },
   {
    "id": "snapmaker-a350-qs+b-kit-0.4-nozzle",
@@ -18599,7 +18622,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "4dc3a2c73e361a2c3800fdcba657b40a9c8890e5806987f849352ca26b9b5003"
+   "detail": "ba17f86fe3cd76450f05f7d8ebd956326537c9a1fe5dcacb352a9ab1e1e02bba"
   },
   {
    "id": "snapmaker-a350-qs+b-kit-0.6-nozzle",
@@ -18621,7 +18644,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "126ff03930bde1d0dd39c149c84d8725dbf53502c49510417231e711c1dacf28"
+   "detail": "83ec65f309aae5a4a21e173acf1a502cfd6665ffa6ac562ee8ce6970ae7c36cc"
   },
   {
    "id": "snapmaker-a350-qs+b-kit-0.8-nozzle",
@@ -18643,7 +18666,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "08f27fc4a1a99d3b4f09ded7eed3d41e841157869856fc803e96a80f2527f4f8"
+   "detail": "61ed5dc5e5dc6983dafb8e0346208e6e68cdf172122915d191f8c7d7c496cb2d"
   },
   {
    "id": "snapmaker-a350-qskit-0.2-nozzle",
@@ -18665,7 +18688,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "25b25d3e69d450fbd92c3583b8618bf1948334073f0423a7c623efd7e944f37e"
+   "detail": "d9df88712cf3a77bcb7e2fe264a866f989e30352c65ad27d70638db731311723"
   },
   {
    "id": "snapmaker-a350-qskit-0.4-nozzle",
@@ -18687,7 +18710,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "3a28bd85ca80103432772550ecfd81c0a77ebb80eef93f3281b52f6e1a75ea7b"
+   "detail": "a063b5675249d9bc82f2cf76fd824e0fa057eeeacebe774065e01799f5d84c33"
   },
   {
    "id": "snapmaker-a350-qskit-0.6-nozzle",
@@ -18709,7 +18732,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "6752b29d7952862f26600a915ea013bb8babde0aa1f397d703388eeff3d71601"
+   "detail": "f08c254d4a18ee8229c5672b3e6be4c23cf313024840e1cc968849f25ef9d356"
   },
   {
    "id": "snapmaker-a350-qskit-0.8-nozzle",
@@ -18731,7 +18754,7 @@
     "PLA"
    ],
    "popular": false,
-   "detail": "cbf96d7e6b4bf136e1d31a799d558a5ed7382fa7f84809858f65007a6f25ee8b"
+   "detail": "6e7da7e36ecdf3021dfb0a63297c58126c2433750df9cf0f40fb47734b8ce08f"
   },
   {
    "id": "snapmaker-artisan-0.2-nozzle",
@@ -19037,7 +19060,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "0b55916af6676f7ce214abd01d0840d97a0d5cd141b3dc13063f98d07e8225d1"
+   "detail": "4f2969a0870766971688f921dd80bf24f1d9ac9d80e863552c773878c7033e8b"
   },
   {
    "id": "sovol-sv01-pro-0.4-nozzle",
@@ -19061,7 +19084,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "26bdbb2486c657effe1365e7c9a52a8f2f554654867b2be5ab75154017be2572"
+   "detail": "b2c1e7fb2c3c848223341a281b9d0d64a00005d1194616845c1cfe848a72cbde"
   },
   {
    "id": "sovol-sv02-0.4-nozzle",
@@ -19106,7 +19129,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "2758643b419d3a8a15fc38d23d6eefccf195b3b6dd38a89083456a55f6d1f60c"
+   "detail": "57492c04e3a38033fe94a5d4f5aa1e66dcfe56a56b77e93fbea851c4e8c06a51"
   },
   {
    "id": "sovol-sv06-0.4-high-speed-nozzle",
@@ -19130,7 +19153,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "be7b9becdc22254235485467bdb50e333bc0eb7040fe964824dff2e0291d3fa2"
+   "detail": "087d79bdc82b846aa228da051b7e1d48a0d7e5335f3b85cf09f993cd81ee378e"
   },
   {
    "id": "sovol-sv06-0.4-nozzle",
@@ -19180,7 +19203,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "2aa2856e1f765820cd54980e3bcbf5312fac1ffa7cd8ae94af230f439ed84121"
+   "detail": "bf9940dde8c1b0f2d166029938c6a5b12c9337faea513568ee7150dfb513f513"
   },
   {
    "id": "sovol-sv06-ace-0.4-nozzle",
@@ -19204,7 +19227,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "5bbf6e99f18e2d5d4f693b92161dc1597f849fe81e1bc062f64416c3ebf255a2"
+   "detail": "c8492571682dd54b1b6b9ab521ebfef5980f050a93dc21ad364c29c47ce23e9f"
   },
   {
    "id": "sovol-sv06-ace-0.6-nozzle",
@@ -19228,7 +19251,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "1a31159faa0feb758b50cf6d0248c9add91077f9401a058e681f3ee001083ae3"
+   "detail": "acd41e721311857c02b19b1ded2e57d9fe85f1111dee999d5dc2012c3c4540b2"
   },
   {
    "id": "sovol-sv06-ace-0.8-nozzle",
@@ -19252,7 +19275,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "491ba3b4369be08ad32bb2a7514959a3a33cd0d23c4249155f2245e25d839a96"
+   "detail": "793d9fb276dd681b9abd446fde8f7677c86906f878fa63def9d95c5202f5d190"
   },
   {
    "id": "sovol-sv06-plus-0.4-nozzle",
@@ -19276,7 +19299,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "be2f62d32d2a362f4f38e9b1956567b59938dff4341cde276bd70c022f2e236f"
+   "detail": "dd19b0c0f53514c471ebc2ad04615c8117a86819349476ebafacf98cbb286397"
   },
   {
    "id": "sovol-sv06-plus-ace-0.4-nozzle",
@@ -19300,7 +19323,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "5104a2efc3d809ad7dcd46da6eaf71522367dcc684826f223c22edae48a32bd7"
+   "detail": "e1c0641b8dd54b1d3828533bc3378a5b8a179ffa275fd6c59997c40816ed27b0"
   },
   {
    "id": "sovol-sv07-0.4-nozzle",
@@ -19324,7 +19347,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "5f345a2b4cf9eabb47f2fbea6eebdc64b39ca069f08a60a564bae21c938acd6b"
+   "detail": "bbe8c273cb0a4ae80306bb8633569023f5727f319e16c912a11a636eb4701666"
   },
   {
    "id": "sovol-sv07-plus-0.4-nozzle",
@@ -19348,7 +19371,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "fe5e4aa54013987acdef829d9f7a467957a0105a1d37f6d632c2f23a5152e3e1"
+   "detail": "d343f02fd37937d530fe843f14ca730ead52769be770b97e0fa63e641c9b428d"
   },
   {
    "id": "sovol-sv08-0.2-nozzle",
@@ -19372,7 +19395,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "ac6784313be8552061fdc0a650a5d75fa82e80cf82c57a08b53cef5f0eac8c86"
+   "detail": "0d989b33fe62293f46bb2f2f1ce75e4cbe65ffc49d7f68f9b5571dfd4bc27567"
   },
   {
    "id": "sovol-sv08-0.4-nozzle",
@@ -19396,7 +19419,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "5dd7d528da0e002575ba26ae0016c0672eb3ca62c19652f537df0b8d234252b0"
+   "detail": "0fe271db92671a1ba2bd14db0e2b3c0c6b688a8b2d8146098f11cf5ba6e8b0ef"
   },
   {
    "id": "sovol-sv08-0.6-nozzle",
@@ -19420,7 +19443,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "21384771d0a68d39ba4c459b8be80e51c79c44372af751fbcc2918a70040e5fd"
+   "detail": "7aaaf9f5faa7696f0a6a7ed1c0e1a809f27ffb1be42cd985ce36236b6c6f0a75"
   },
   {
    "id": "sovol-sv08-0.8-nozzle",
@@ -19444,7 +19467,7 @@
     "TPU"
    ],
    "popular": true,
-   "detail": "f7b0714e43b4962aa0a9d4f64a8576098582904a822c8c61d6d5a52ae3ec0eae"
+   "detail": "a8db9109d255f910b0266bab2acdc5201a451ec4b43a7f40646b091a1071e13c"
   },
   {
    "id": "sovol-sv08-max-0.4-nozzle",
@@ -19470,7 +19493,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "07f3e1bff500f923a165cdadaf63575e0f9b7888d4827ab807f02a3d8809cb38"
+   "detail": "557fbbb4934d273ad9f1301602c554e263963c81ad28c15637aae0bb86c18f84"
   },
   {
    "id": "sovol-sv08-max-0.6-nozzle",
@@ -19496,7 +19519,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "331ee327f18e17af9c8de7746759eb95ffa22a5110a75bacb5a10e7bb127718f"
+   "detail": "6812f8c5f39d127f92401b11aa15a6e7c43f41f38386b591ca0b4959b8ea33a4"
   },
   {
    "id": "sovol-sv08-max-0.8-nozzle",
@@ -19522,7 +19545,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "09869c9f59c6401666b3d015afd6e3192bf3740be3b21915045eafcf276562ef"
+   "detail": "37bd6402829dbe67ef4fa4fb8ca7e8265357fc89e14c0698100985077e70820d"
   },
   {
    "id": "sovol-zero-0.4-nozzle",
@@ -19538,12 +19561,15 @@
     152.4
    ],
    "firmware": "klipper",
-   "status": "unsupported",
-   "reasons": [
-    "The overhang supports test slice on the 0.4 mm nozzle failed: engine: Variable layer height is not supported with Organic supports."
+   "status": "experimental",
+   "reasons": [],
+   "materials": [
+    "PETG",
+    "PLA",
+    "TPU"
    ],
-   "materials": [],
-   "popular": false
+   "popular": false,
+   "detail": "8d8b457627245fbe03293006f788a784d907e874b3341062b3668f28443924fb"
   },
   {
    "id": "tiertime-up300-hs-0.4-nozzle",
@@ -19571,7 +19597,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "8125a55a6d6d068f17e5b3bc82a7ab4af09ad409d8734469c8971597c2bbae78"
+   "detail": "9e34e679c04f14d66ed7727d5f5e12050286a81cbb2e6b4f47392cb9936ef0bc"
   },
   {
    "id": "tiertime-up310-pro-0.4-nozzle",
@@ -19599,7 +19625,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "1d920f8c4767c66f325c2110ef44b389b6613038a8ffe1019562089addb01230"
+   "detail": "0dfd3ab17c109c1538822d64ba983a938243a55d8a064e38248871343fa18b84"
   },
   {
    "id": "tiertime-up400-pro-0.4-nozzle",
@@ -19627,7 +19653,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "c4bcb991c2b384f8a137d7918a57c935cd50c943b9671c517eeab72755d88d2c"
+   "detail": "f556c067985c5b1fd5beccd969728794a9d404d1e6567c60e437b8185371b2d6"
   },
   {
    "id": "tiertime-up400-pro-0.6-nozzle",
@@ -19655,7 +19681,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "a94f237228a393333e12647d3c0ba09c106609bcfb34ac4e71dd85368af967ad"
+   "detail": "85a070c45dceeac3a38d154ba88a93fb8e0a6f2c0ef9081b759b7d1ec45e43d0"
   },
   {
    "id": "tiertime-up400-pro-0.8-nozzle",
@@ -19683,7 +19709,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "afdc793cca4142605b179520c48a7f736f9475ac335f67bff0e0dd55e015e7ef"
+   "detail": "3c0325e16c8fe5efa849ba25dc9606c2202d6a54926ee2190255cb8e6812989f"
   },
   {
    "id": "tiertime-up600-hs-0.4-nozzle",
@@ -19711,7 +19737,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "23d10091f4d70d8cab6099c0c1b1ef8e4cefd8b8d747bcd1b6c04d0c6ddffecc"
+   "detail": "960273c0f7b105c28f1c0c9767d97c19d08010108770ec16fce7a3f8c668ea10"
   },
   {
    "id": "tiertime-up600-hs-0.6-nozzle",
@@ -19739,7 +19765,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "65cf845f6ac0bca6eb58019d38f089e2f460f99ca98c896ec91fc962f10f4a6c"
+   "detail": "f0d7968dc6c5934caf7d24b0a37aa13b620aa9c20c51eef5db1952e62750fba7"
   },
   {
    "id": "tiertime-up600-hs-0.8-nozzle",
@@ -19767,7 +19793,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "d637a16d476a679abe4e4401e9bb2be8916f5071f675c4f4baf5741296418f5a"
+   "detail": "404d350e1c1274fd33eb36f0347b9f08795e322091331efb70fa97a52ae6c022"
   },
   {
    "id": "tronxy-x5sa-400-0.4-nozzle",
@@ -19791,7 +19817,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "2e0878af9ee6d46d4c002bd55537e8431705797b4db6f52dad0878c29293ab87"
+   "detail": "422a62b66ca63cbbed056989e51edb6b35ba8a5d821040bf1c71ddc39bd162a6"
   },
   {
    "id": "twotrees-sk1-0.4-nozzle",
@@ -19815,7 +19841,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "4feadbfdec7d49380e775e92c31a49ab1b390b8a5ad990bed67e8a4abf6b9ce2"
+   "detail": "213f5fe626d1478c444d0415073cd2d0dbc7b0c6a97248bc567030884cc2eae7"
   },
   {
    "id": "twotrees-sp-5-klipper-0.4-nozzle",
@@ -19839,7 +19865,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "6ecf3099b46d500297bccb573fc3f56decf0a77268f04b9f722854be149b3780"
+   "detail": "6a418c3c997b7488464ceaf1d7e5216e91df5c9775ca3f9993a41b2743e15f7d"
   },
   {
    "id": "ultimaker-2-0.4-nozzle",
@@ -19857,7 +19883,7 @@
    "firmware": "marlin",
    "status": "unsupported",
    "reasons": [
-    "The near boundary test slice on the 0.4 mm nozzle failed: move-bounds: Moves reach X -1.9–150.0, Y 1.0–30.4 (allowed: X 0.0–224.0, Y 0.0–225.0)."
+    "The near boundary test slice on the 0.4 mm nozzle failed: move-bounds: Moves reach X -1.4–150.0, Y 1.0–30.4 (allowed: X 0.0–224.0, Y 0.0–225.0)."
    ],
    "materials": [],
    "popular": false
@@ -19884,7 +19910,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "36b62be3995382e3fad07d6ed7c9cca87227f99d3ecc002de0e5fe1c045838b1"
+   "detail": "b0b4a46966ad0c5b9f8c0a8212c8aa75008b3ed2279bb99398734b141af91f3d"
   },
   {
    "id": "troodon-2.0-rrf-0.4-nozzle",
@@ -19929,7 +19955,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "25acbb8a670c8af11b4d70bacb07cda480a9d061f09353dfeb5dfca022dc2489"
+   "detail": "d119e06b21ca9e2faea94a545bfa439767b94275e00aa31431cbc11208ebf5fe"
   },
   {
    "id": "exo42-idre-0.4-nozzle",
@@ -20016,7 +20042,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "4199760129364a7c877f12f8a7acdf1b5a8113f5a0ca741013bab5493b2907af"
+   "detail": "15cf97b385caa97e93ae93db287b3210018d226bf5455bd07603bcf81fc7b89f"
   },
   {
    "id": "exo42-stage-2-0.4-nozzle",
@@ -20040,7 +20066,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "7610c1a806db728e5f6916bffe9fafd1ef7161d808d04eba957a31b026e9cee7"
+   "detail": "9b5a0528d199357a59a2a64c3ce84b5541eaf633f5d6c154e62911aea64f6115"
   },
   {
    "id": "exo65-0.6-nozzle",
@@ -20064,7 +20090,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "8a87a41a5f0a6e5fd4bc99766f422cdaffe756765295e0abf8f34d21bacc293d"
+   "detail": "c828cb363b9a37e3eaa4495f730225c9c758999bf7976404335408e16c48e764"
   },
   {
    "id": "exo65-idre-0.4-nozzle",
@@ -20151,7 +20177,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "4bb09881e1c540469f104dba482ae9178492e3129e5297c06a055d72289f9516"
+   "detail": "47dc2f144aa6ad4f3db25cfe7b166c1562cc28173d4613e3d491dac0f1af97c8"
   },
   {
    "id": "exo65-performance-0.6-nozzle",
@@ -20175,7 +20201,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "7c43b4864fb6bd84288740ef416ec5cf1a84c5dbc7e6af9799ffddface588eb6"
+   "detail": "812f3ff147c5c92445c0a7200e52c2541de7ca136b31104bc8ee36f08fbe082d"
   },
   {
    "id": "exo65-performance-0.8-nozzle",
@@ -20199,7 +20225,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "a6c7b91bab43db8924862246e2f060e06b73a1a1177dcf657906891cc8feaade"
+   "detail": "32f69eb3f7969af1f1d595a9c82d63f754a9c9cd3c07f9655b8d01247be62f8b"
   },
   {
    "id": "exo65-stage-2-0.6-nozzle",
@@ -20223,7 +20249,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "1619470daae0e1e8490b8ed4f67d06b27cb68bb10599139140fb1eb81181a15e"
+   "detail": "3f831dcf97914cedb6f00880903e2c6e73f4d4b78fa04d9da7972fea56f0e851"
   },
   {
    "id": "sh65-0.4-nozzle",
@@ -20247,7 +20273,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "2c4b13a9d945d6bedbfa84a16133257c9d32acc33eb28164dd453fc570248b5f"
+   "detail": "00f7f9bbc178f1615ae21fdbd5c488e0a56291f2d4ab1b89fa2bfb7af176edb0"
   },
   {
    "id": "sh65-idre-0.4-nozzle",
@@ -20334,7 +20360,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "2c0db21f52816bdf9de30767237163dcb7a82a0adba8a1feea7876d3bcd9d07e"
+   "detail": "3a2720b60ed2a781313f90e9d1beab5300c7bd30bd9d7644063020c2c4f6f329"
   },
   {
    "id": "sh65-stage-2-0.4-nozzle",
@@ -20358,7 +20384,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "15d7c51aaa388c990199fde8babccaf20e1cd31a79f2a8b74e2ed82633f4c2c8"
+   "detail": "1b236d8f7416ab68effcf7afb41c165f18a74c5e0b78b0e5c12e39b5b64d27bd"
   },
   {
    "id": "vs20mk2-0.4-nozzle",
@@ -20382,7 +20408,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "096130e3d7a02cc75ccf8d187cb9fd02cdcdb981907cbf78c3d750e13dbf2db8"
+   "detail": "6352bc7ec845e07113318aa66c60551642d0a403fe9c5dec8c98c5c6b0119fd0"
   },
   {
    "id": "vs30mk2-0.4-nozzle",
@@ -20406,7 +20432,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "1c532b2840b3a12395264e386338d78cb5c9b667cf01bcf40b96f23644608bf5"
+   "detail": "68d76d7412e3f86f16ff4c82f47de38dccefe7ac93154f39f61da3dd74b3193c"
   },
   {
    "id": "vs30mk3-0.4-nozzle",
@@ -20430,7 +20456,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "0e453699e715e0ebfea2708df01765ec19b9b2c60e0b811ccb0aec355d83c01d"
+   "detail": "0c31595d8448357d0ec13296ddde25c5c4faad03c4661593b311ce3935dfbce3"
   },
   {
    "id": "vs30mk3-stage-2-0.4-nozzle",
@@ -20454,7 +20480,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "84421a1de868eceac7c603d2bf2162cc68dd6c81141a906b2ea9bfb3a43d8300"
+   "detail": "84d9ab56c1e53a4dd6b48dcf34c692326f6aec386466d439d39c900c73d9e551"
   },
   {
    "id": "vs30sc-0.4-nozzle",
@@ -20478,7 +20504,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "1a862a8917ddc261fbd1769f9683acde31acd418fee9e2d2852136045b222b79"
+   "detail": "facc0035ca67dd6aa6add7a19f34f8c2ee68fe99cb9f5083a59ace1233e2e43a"
   },
   {
    "id": "vs30sc2-0.4-nozzle",
@@ -20502,7 +20528,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "db9560da28f6c6f58a40ca91bb1a77a47afefca329c054d31948631fc1e3b2a1"
+   "detail": "03aa32699a284940b640ff49ce196f7e115fed7c625868c822eec86009cf6d02"
   },
   {
    "id": "vs30sc2-performance-0.4-nozzle",
@@ -20526,7 +20552,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "6dd785c673520b4682217c1c270f8a029686bdaccdfc3a147de1bc2df9ddab47"
+   "detail": "d854b4951c3f2ff1ebaa65be4f1dd144d8265684d8cf13f8b2e07287a78ae5c0"
   },
   {
    "id": "vs30sc2-stage-2-0.4-nozzle",
@@ -20550,7 +20576,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "438e4be3a11fc6400d0c24101f7b4122cdbcbe96ab04dc57ef761455be55a60c"
+   "detail": "43a8eb5a5f0319f2d43d0021db5082d82c5c8954f8c34c6b29e9fb870a6f298c"
   },
   {
    "id": "vs30ultra-0.4-nozzle",
@@ -20574,7 +20600,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "907045297be81c94b55553fa53339714fb809a88d514a50194ddefb967c66230"
+   "detail": "b10b3a0b77f2f9d11218869e43147d8fcbd359b01e60f3ec8b58596614cba29e"
   },
   {
    "id": "voron-0.1-0.15-nozzle",
@@ -20598,7 +20624,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "7514897f6fdf15d4ca92ea55a8252cbfd17c2b68bbf66e4e0c85c3a3c2fe3bbc"
+   "detail": "1c67bfeaa9ba761757932fe046cd916e897e991dc8e2622faae520095590dc11"
   },
   {
    "id": "voron-0.1-0.2-nozzle",
@@ -20622,7 +20648,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "a04de11ed7f668fedddc0ca2ba8bb72ab0c3a2db07f68e43fd55ce3c37ac3630"
+   "detail": "c761f6518a1a2e823d89db91df11507995fe22113215e880a5fd3cedda30b747"
   },
   {
    "id": "voron-0.1-0.25-nozzle",
@@ -20646,7 +20672,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "2df2d60c2e9109d10aa71b6060927de0ec6feeda1cf9858538f35c914036e351"
+   "detail": "232ed2fb9944cda046e26b3ae0c37dffbbee0253caf9a420463d8622c70f4c8d"
   },
   {
    "id": "voron-0.1-0.4-nozzle",
@@ -20670,7 +20696,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "9979c1a2d729430e7a7b151abddea82f5d6a091e427f5c91c86939a0b3252221"
+   "detail": "2ed9f01b88c8f3a54085225fb5dc907790048cf1701ec993e3eb81fc2c7f7e6b"
   },
   {
    "id": "voron-0.1-0.5-nozzle",
@@ -20694,7 +20720,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "608e8b649444832176069c8f11f175940f28187b79f4cdd164738f26d9a46461"
+   "detail": "edde4bed7daf7b325ed22be9d4fe81b6c4dfa0ef2933d88896a56d96a47b60b4"
   },
   {
    "id": "voron-0.1-0.6-nozzle",
@@ -20718,7 +20744,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "ee987c7ecfe452581aa5a104db4970f4f53677c7f4d20ff636159075902da779"
+   "detail": "c0626b12ea93788607f21e12d2b7cf17df5f561016ebb76f8c91f7001a5dae6f"
   },
   {
    "id": "voron-0.1-0.8-nozzle",
@@ -20742,7 +20768,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "29ad60a8046a2330992447d96fb9e9de3a8ae3960a2a184b1b8d31e8e5c8823e"
+   "detail": "db9674c76c891acaa841fb09589c72516a7ac12122809fd716a1f81d2f94a5d7"
   },
   {
    "id": "voron-0.1-1.0-nozzle",
@@ -20766,7 +20792,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "49551733df1c958151824967fcefe7ac2472d63c0331209c1b03e5ff21e92099"
+   "detail": "01b69bead1ccfb95e069bd8bac529b36ce87f5c78628350d06b748932b2baa7a"
   },
   {
    "id": "voron-2.4-250-0.15-nozzle",
@@ -20790,7 +20816,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "0834bbfb6748678fb8a14404816536558d0ba07ca9d07ff45895b6c2e1d0b9ab"
+   "detail": "687f9be645588e7df7c8956685319fcbcd67be8a400b539f72a15a7371d1f2bc"
   },
   {
    "id": "voron-2.4-250-0.2-nozzle",
@@ -20814,7 +20840,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "6f72a411f52bc53221a9c632cfa63ee6edb3fb8a778e4c42c29ce178206c9d54"
+   "detail": "028b5242027f86949ff8d03ea4a99bef3367e5a0d6fc94dd3936797a23614a06"
   },
   {
    "id": "voron-2.4-250-0.25-nozzle",
@@ -20838,7 +20864,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "a6699cf95be466509ad86ea6533a0cfbb22866f0e341bdb5a3d1f10ad9359862"
+   "detail": "c0b44371159588ca37ea1787b90bcc5cd96a7deeb209285cfe731ae459304f1b"
   },
   {
    "id": "voron-2.4-250-0.4-nozzle",
@@ -20862,7 +20888,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "5278535e3b20a10850d6a72cd93b3de745d393c1a1fc41a7c3d3025150eb83fb"
+   "detail": "9d4a688e21fb1f04dc1ce400d15100e413889b83ca872737ab9d67bedbc7ce37"
   },
   {
    "id": "voron-2.4-250-0.5-nozzle",
@@ -20886,7 +20912,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "c5384025227976966c065fbf2b816aec9e4dea537e5ab80c25c5fd20e123eb6f"
+   "detail": "5d153dd3ef5759940eeed94e95ee052a3113a023717da885c9e4570ad7ede2ee"
   },
   {
    "id": "voron-2.4-250-0.6-nozzle",
@@ -20910,7 +20936,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "e276e2f5a1b0b4a41c2a7685b146c4abc68c37ea7e80e872da492328c204aa57"
+   "detail": "0a7efd2dba023692af34b2fec7ef9727205ba3b289f50f85d54e7aec30e7076b"
   },
   {
    "id": "voron-2.4-250-0.8-nozzle",
@@ -20934,7 +20960,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "49a461c3591fa5b8d5cbbaee24bac96df0fe2b2f2cb22971dd1b0673a8b66550"
+   "detail": "625f82a63c638ecc3568d9e4e22e3eac94abe78cfe7f7b113b32b61aac656844"
   },
   {
    "id": "voron-2.4-250-1.0-nozzle",
@@ -20958,7 +20984,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "3e4d0f05edb41ebd4efcc69cc99e70f04fb245f936ee27d10d2ddf2ce83da92d"
+   "detail": "2b267d1ce85267e62fb73408b0b52845448000127fe7203a67ab309187452e6e"
   },
   {
    "id": "voron-2.4-300-0.15-nozzle",
@@ -20982,7 +21008,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "e65cff81835acb9735c9d6ece658a6a409d28fcf3ba29f754bfacce5958f2083"
+   "detail": "0d84048d2d75014b6b3c4babec8c692e5e9a0414b49260236b11e47b07949bf1"
   },
   {
    "id": "voron-2.4-300-0.2-nozzle",
@@ -21006,7 +21032,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "df50ee13a5886e9bab61ae96cad17e17e8ca9eb3ff7d1644bad1aafa8d572a8a"
+   "detail": "a069aa02b2d602f44a2fd7f26a2d2bf19bc2faee9cc6ce44a7facbd34cae76dd"
   },
   {
    "id": "voron-2.4-300-0.25-nozzle",
@@ -21030,7 +21056,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "bd932d22aeaf197fa83b4e196714c4647a9d0be397f60bfb7ecde5e35ebe1153"
+   "detail": "7dc31113e592602ed70a1f77c2e959afbe9d6bda38c0fc13157b29b5c6608dfa"
   },
   {
    "id": "voron-2.4-300-0.4-nozzle",
@@ -21054,7 +21080,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "c6bca79fbb25a409b7f61e60f6fae8e4ef15c870558c4b83c1c3c0370e8c773a"
+   "detail": "b2291b0bc3b4ebfdaf890619e5ba787508abb02d828ae6b2d6b633eb6d029aee"
   },
   {
    "id": "voron-2.4-300-0.5-nozzle",
@@ -21078,7 +21104,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "894bde70cd45cf00d557022f959383e0b48d7d82d55e14054ef857bbad8855a1"
+   "detail": "1b5958a3cf3d985a6a1cb80a710ffa1e2ce2b80d532d6f87fdd3c984af24d068"
   },
   {
    "id": "voron-2.4-300-0.6-nozzle",
@@ -21102,7 +21128,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "e1546aa654b7424d55819b52ab31e0618c17a9be48d5771d002eb5dbc631d32f"
+   "detail": "0ed34df08a1626a5885f2e012961890cc5baeaae2ef261b664929ab53f06c152"
   },
   {
    "id": "voron-2.4-300-0.8-nozzle",
@@ -21126,7 +21152,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "3742c56cd0cc1fdeb80f5fe469bea5ca812f524882eca72691f72fb489dc3842"
+   "detail": "de7d19ca3bc3369cae3f10887d27596e2ddaa2177c89495a82b7c09a6e410332"
   },
   {
    "id": "voron-2.4-300-1.0-nozzle",
@@ -21150,7 +21176,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "1e23886fca6b007de29490b9caff85607d365bf2e4ee915b30863b5252b72ca1"
+   "detail": "a664cac1a9f815c41f0e6be62de2771501bf0902204e996c5ef60c3041a0d8b3"
   },
   {
    "id": "voron-2.4-350-0.15-nozzle",
@@ -21174,7 +21200,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "671da3dd452d2abd34a9319ec7e42aad7f2395718bf8717d73cb085bd74b8db8"
+   "detail": "a931d6a8246c86cd7d4afd2a3e611684264ef256f2cf32129aa75a7ed6d13e78"
   },
   {
    "id": "voron-2.4-350-0.2-nozzle",
@@ -21198,7 +21224,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "02cf3682d8a414004ec41e7c03156e5acf935caa4f11b5ba9365951724d26a99"
+   "detail": "d4a9b63bc53401480fe51ac54340f570d6dcdb6d8e5b9ee1b829cd6cce540343"
   },
   {
    "id": "voron-2.4-350-0.25-nozzle",
@@ -21222,7 +21248,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "ee3116543869ad06a3f99f32fd9544a4e528b7d4545697b76b72aa20cca5e065"
+   "detail": "99a7cd603a42774862e3c74ba36d2d445029895235d920c89ea3d22a8c5fe434"
   },
   {
    "id": "voron-2.4-350-0.4-nozzle",
@@ -21246,7 +21272,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "ccf73c2470485507877c5dfa2d374fa0601c02f5ffca0e56f4735a55e95afb84"
+   "detail": "40281f4bfad090ed29244865a823a19e3a5d426c474b1032550022c538468051"
   },
   {
    "id": "voron-2.4-350-0.5-nozzle",
@@ -21270,7 +21296,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "956729171546c007228f2ac53699cb2b9ec655990771014b14fde73c58c94e75"
+   "detail": "ec4ff54ab73380ce9540c842d4c37187702c31566aa7488e5e3bcc5824a315fa"
   },
   {
    "id": "voron-2.4-350-0.6-nozzle",
@@ -21294,7 +21320,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "db390206aecc81a9969dca3e4c1b5464b46c58d7665469f0b719e0fbaf668468"
+   "detail": "4a2baa474841197f21b0fc4183fb17f4b056b78309bd186189c87cd1e8d65abf"
   },
   {
    "id": "voron-2.4-350-0.8-nozzle",
@@ -21318,7 +21344,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "35c0a9c239867158d3f4eb2770236ea1f824a17f3f37cc3b4d3c518d5e0cdea4"
+   "detail": "7aab9ee445e307e3530678cddf0e8e03d3eb8987eeccd14b054dac88dcfdcc3c"
   },
   {
    "id": "voron-2.4-350-1.0-nozzle",
@@ -21342,7 +21368,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "2f6447870a663b05f48a51c03ea36e721ff74b0326f03661538a030fd97c07fb"
+   "detail": "cfc6a953ab54da9b2aa208c1e830746d5fb129a686bf041a60d387942b2d96cb"
   },
   {
    "id": "voron-switchwire-250-0.15-nozzle",
@@ -21366,7 +21392,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "28210fc6665a467395b4d2b599d80f16026a30f2d09439fa542c64a812840f28"
+   "detail": "fe29490f0ec8bb05d1460466be23ee314dee1e2c6357f9ca43835451cdc49583"
   },
   {
    "id": "voron-switchwire-250-0.2-nozzle",
@@ -21390,7 +21416,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "c9ec0c6a27e4da873d5c3af4c93df46477b9f498c7c34e604abffa8f02bd7e64"
+   "detail": "df702482087b52e95fa03e1a9583510a306b7f1e9a1a5138a5ae324da8679e26"
   },
   {
    "id": "voron-switchwire-250-0.25-nozzle",
@@ -21414,7 +21440,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "4d6cc8b95d56e674fd403dcd5a802a14199e347d026ac7ce51d3db2e83d5d618"
+   "detail": "33821ca0ab559b14e35cb3ba5f0bb185cd00d0dea94455a253cae147b443bbbb"
   },
   {
    "id": "voron-switchwire-250-0.4-nozzle",
@@ -21438,7 +21464,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "46b1e3ad35633ddb261de48d11b9b9a023550ffd8b941c4faef7bc568bd2f7ec"
+   "detail": "6bb9f8f70cd4c135c4b4337c1c4dd74dd6ec8c76eb55739aee3db323b9ce2ecc"
   },
   {
    "id": "voron-switchwire-250-0.5-nozzle",
@@ -21462,7 +21488,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "bd1bd75a55a72c93826ad880bf73d53704c2e9bcc9f43d82276c89ed38120d7e"
+   "detail": "2cae8ac6a1dbe649c52088050950f62efcc7f87e52da848702c74bd3e118a026"
   },
   {
    "id": "voron-switchwire-250-0.6-nozzle",
@@ -21486,7 +21512,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "d43089684c79295008eb5ea1709466b6b71f7ba7b41b21bf90c0488423a5babc"
+   "detail": "1c6ea81adb7f611b3fc6fbd3b6f74fa52a5394c9660bddd5be9f98e8c96534ba"
   },
   {
    "id": "voron-switchwire-250-0.8-nozzle",
@@ -21510,7 +21536,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "d515d78f6fd8e52c7a3b45363e8992fb92239ae2dfb03b7dddb42193c5eee76b"
+   "detail": "1902a835d3fe2581c8efe1b9090571e52fa9cd840d56ff8f790daccf703b3f6b"
   },
   {
    "id": "voron-switchwire-250-1.0-nozzle",
@@ -21534,7 +21560,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "5d0b3f2e087d638d74f223c709d3397887e7e63963e032b47db4235b6cc51b63"
+   "detail": "8fe87e992c6d6948f6227a4cd7f01f17cc90e9feec3c13fda0a34499c0a3d3bb"
   },
   {
    "id": "voron-trident-250-0.15-nozzle",
@@ -21558,7 +21584,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "13507caf951778ded002edd27535d72ee06528ea36ed90b749dd30ae6e5d4996"
+   "detail": "76bc7d19e287039c5e0038a2629465ee1ee646d35ef1ab32fdee8a4ea1a73561"
   },
   {
    "id": "voron-trident-250-0.2-nozzle",
@@ -21582,7 +21608,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "d5851bec6c21085deafcdf58ee8e7e9bc8edc6a7de8154cf950df624f9cf35b4"
+   "detail": "ffcd34dcb73fbbe9fbcf25768fa659b69e9dd68eada87195dc8377f7e90a61d8"
   },
   {
    "id": "voron-trident-250-0.25-nozzle",
@@ -21606,7 +21632,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "b8a8d366f4ea8a741fec346d4e7a343268ce26a8adffea64c540fdb3f3beab9b"
+   "detail": "2c43f0b58f1fbe59b0e429df547fc03a2f70bc6465f59bfb666ee07d227f02c2"
   },
   {
    "id": "voron-trident-250-0.4-nozzle",
@@ -21630,7 +21656,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "1ba3bd84b90cd08a13e162acb5794e385b65816a4c763f770ef69cb562a46952"
+   "detail": "9eb9f5c76f0d799a561c09a826e0db7d37be6698f71d52be919024fec4557b4e"
   },
   {
    "id": "voron-trident-250-0.5-nozzle",
@@ -21654,7 +21680,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "6daa57295928466cd5723eb7564ab5d41cc6e3e3f25d152ef542e4457a40b0af"
+   "detail": "53896b5175c386aa8cfe091ba365ad384ff873cf302d307023ff9246094df1ff"
   },
   {
    "id": "voron-trident-250-0.6-nozzle",
@@ -21678,7 +21704,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "daf90cc833a5bea35a8bb8ad079042b154a8b9441565c585e0d1391396633bcf"
+   "detail": "9116351ab110e3ca6701e50ab1a3e37e847d5a4e3d915a3e5ac6d828b79da39d"
   },
   {
    "id": "voron-trident-250-0.8-nozzle",
@@ -21702,7 +21728,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "1bb289fc9748a905f460d1cbda6f52c6e731d4441656f4c780caaab93c21a893"
+   "detail": "a09a912412f8b06e347015c4919b8f735956bfbef70d2b7575fa5846760a9dec"
   },
   {
    "id": "voron-trident-250-1.0-nozzle",
@@ -21726,7 +21752,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "58a9d16d486f7576b5440e3e940a017b0fab1f211b73a834288259070aa6f3e8"
+   "detail": "71cac38935e5294ca9080c0132070a9c1632b8f5aa3105bfd241236a4b860ab4"
   },
   {
    "id": "voron-trident-300-0.15-nozzle",
@@ -21750,7 +21776,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "ab94ac1fe134ac5f65c722b7f5c051a0124a6d33dac681d63cb80efc6f8831f0"
+   "detail": "d3cf7f485baec6e76e3ae4051ddd6b74697caf32cdc35c263300193d4708f967"
   },
   {
    "id": "voron-trident-300-0.2-nozzle",
@@ -21774,7 +21800,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "de16d051366884f76bf89f19d19882929fb6fc63e6c3340a03bddc4d9c43b64a"
+   "detail": "c17b86e241620c49584f8c702a5fef5a530a8aaf768ff58a984207db9e2e464e"
   },
   {
    "id": "voron-trident-300-0.25-nozzle",
@@ -21798,7 +21824,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "a436afa6a22b33246bd5e0f7b800f5ace5578fa9c4e49889638e85ad632ec0af"
+   "detail": "72b1af0ed55d1c73e0859c6ba660cc5227283e1813fc3a5244633f526acdab72"
   },
   {
    "id": "voron-trident-300-0.4-nozzle",
@@ -21822,7 +21848,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "bb6513551b9614071b29d2e9df734941dd4fefcae9c947f194c662c904c88433"
+   "detail": "e6bc7970b446b5fb54b1bd9c9436145261a5d3717c8d78708ddade485c741bc7"
   },
   {
    "id": "voron-trident-300-0.5-nozzle",
@@ -21846,7 +21872,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "f165946cae701faa11c28f08681d140793e1ab3c522ff2f0169e2d9bd9a803f0"
+   "detail": "50b79174b7a5f779220aa3a79a83ccc980cfe54c1a92d05d5903b19142025cb6"
   },
   {
    "id": "voron-trident-300-0.6-nozzle",
@@ -21870,7 +21896,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "bd235e866ce7160588f5136726ed24f4310c0b9fd142f25326614a75e2cf8715"
+   "detail": "08b07a6f334002bdaae8c8ffe79e52767c9ba1137fefb3c3f9c5d92fb8a7e7ab"
   },
   {
    "id": "voron-trident-300-0.8-nozzle",
@@ -21894,7 +21920,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "c81871a9c944673808bc70ca82257eb7afcbe718bedae76735ce30bfec74e431"
+   "detail": "a0e5454d3bc8889b6aff20cfc62e1d1d4aba024d98c5422a6c1a1fa490b4cb41"
   },
   {
    "id": "voron-trident-300-1.0-nozzle",
@@ -21918,7 +21944,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "664d1300d6d4a783536064dcd152688e8693d977d601bbedcda64509360688d0"
+   "detail": "b5edec56d627ff6ba18f0116a58b772db49ea75cd034df03fd2f7ad91e355c08"
   },
   {
    "id": "voron-trident-350-0.15-nozzle",
@@ -21942,7 +21968,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "a5434947c8cd149a9b521c1a375d6eb61031fce802e2ebb3260a56d8530170cd"
+   "detail": "76f6db7a8cdef0951b1ee0100f23da099a71d13b80aa87a97320544df7afcadc"
   },
   {
    "id": "voron-trident-350-0.2-nozzle",
@@ -21966,7 +21992,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "86e26729373c47a8e7ab057918fba0e379406d4741a631efd9e78aa76b9e24c0"
+   "detail": "f17be37e67fd509eb3984f16b58a8dd793deadeea0d43596cf5386ccbe96bb79"
   },
   {
    "id": "voron-trident-350-0.25-nozzle",
@@ -21990,7 +22016,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "869b3330a756a84718270d63e384d239a743b436fb085d2a9ac0c9bf7f84b4d0"
+   "detail": "04edb16c254a16bc010b6756a5f6a43d6d23d3d600859dcf1b3760671c6d3fce"
   },
   {
    "id": "voron-trident-350-0.4-nozzle",
@@ -22014,7 +22040,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "5606e6cb6e455bb79fc66a5cc03f6c036b764232809e952eb1d7b9c30836eda3"
+   "detail": "e801fa59ec5e4fdc3d240ed834eaac0bb707aff9fea023545a973f8b81b56854"
   },
   {
    "id": "voron-trident-350-0.5-nozzle",
@@ -22038,7 +22064,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "fcbd59c44f8039c6331d81423abbdf6ff225dbdd2a4cbc56ede04475413bef29"
+   "detail": "a91d612cc92b8f9fac2a8e074195ed75d6853bcc661c336e7096337a812432e8"
   },
   {
    "id": "voron-trident-350-0.6-nozzle",
@@ -22062,7 +22088,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "50ef82775f2d8cd0230a66d3e3b9442dd847dbf200fc2de600ed56640db3f4fa"
+   "detail": "d319627d1141b39c785d2c135f13a1b4b2cd6beb463789aa1bfd6b89ae9e77c5"
   },
   {
    "id": "voron-trident-350-0.8-nozzle",
@@ -22086,7 +22112,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "0be7590d3d6409d10908723162c78824b9568f9d509f590e07d6ef568715ddbb"
+   "detail": "04351a8009cf1e11455309459e17719adaddc2ead346915f4612b55921619c8f"
   },
   {
    "id": "voron-trident-350-1.0-nozzle",
@@ -22110,7 +22136,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "623e5cc29e2706d25b8caa38c9c79c484782f02c2c61e9873e6a0fc07be8839a"
+   "detail": "59fac8ad3f7ecaac4db2a38bc301378a051e33569242a9b2a4241b2eeabeff17"
   },
   {
    "id": "voxelab-aquila-x2-0.4-nozzle",
@@ -22134,7 +22160,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "f017da9657303629ef45780c6cb8885e0170412883bd0081c84e598275b0e486"
+   "detail": "5c8ec6617b6416e6a3faffd2d68ec5c22e0db01d3e124eb0d1a8da935b276120"
   },
   {
    "id": "vzbot-235-awd-0.4-nozzle",
@@ -22162,7 +22188,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "15f5ac9ca342d8776e5b6c1393703f62c5ff32ee42ae452ff3efaeba912a4c5e"
+   "detail": "df42aff6c17fd850dd74795a98ecce1fc752a388c3cee4706fc9ad769959c5a4"
   },
   {
    "id": "vzbot-235-awd-0.5-nozzle",
@@ -22190,7 +22216,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "6fde284f5ac1404a9b89f7c7c94d577f8977f82962b06301236902fad51743ec"
+   "detail": "0217a2fcd347427380498ab29349758b323b6ad2572764585b68e1e3098ec92f"
   },
   {
    "id": "vzbot-235-awd-0.6-nozzle",
@@ -22218,7 +22244,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "8d6ac59b42f7c8d44f9cf81cbb9abed610c52596ab2b9038640eb5a9d7e952a4"
+   "detail": "37dbc33e0dc99d1c56553508f575ef89431c8eb4a2d1c927282fc8194b99b289"
   },
   {
    "id": "vzbot-330-awd-0.4-nozzle",
@@ -22246,7 +22272,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "d4dce50a4d43e684b61d8b34aa50d68e9192038ce57465211a65c7a4f3a0dbb2"
+   "detail": "a0d5a32cb06d35bbf34736570f083eeb36efee63dee865aa7ffea6560782be07"
   },
   {
    "id": "vzbot-330-awd-0.5-nozzle",
@@ -22274,7 +22300,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "a3310c71fb1e67a321789dc10c02d540d464c18f44be84c3419b95d38db72e6f"
+   "detail": "0ef8e97dd52ae167a51f52a34a9dac2258036205f6ae1b3e5efbdf77573443f1"
   },
   {
    "id": "vzbot-330-awd-0.6-nozzle",
@@ -22302,7 +22328,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "3966c4506a0d29184e4cb5094cc5bba98406328f8fd7a7f3bcec7d92f98b1751"
+   "detail": "491b1567b77a63271b6631a8a967aa309f6cb5a7a7153db9676d100fc021b4d9"
   },
   {
    "id": "wanhao-d12-300-0.4-nozzle",
@@ -22347,7 +22373,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "d9f86a55ec56d3f85f2a27631c7c82659d108b7b83e1d48687817f4b3f009a8d"
+   "detail": "7ebf6192eeb027fcbdb3e5142bbdca9f06d11d0d9e315d6d8741886603af4835"
   },
   {
    "id": "d12-230-pro-m2-mono-dual-0.4-nozzle",
@@ -22371,7 +22397,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "101d7974861b317fba3bb2132078cead9dd61bc7789f1ae037ee44b91c626b31"
+   "detail": "cd4a81e82f209c3aa66a5beafd07eacc448d9b6cf026ce22f7893c433a3ae186"
   },
   {
    "id": "d12-230-pro-m2-mono-dual-0.4-nozzle-pooptool",
@@ -22416,7 +22442,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "11bf06eb3109bb97780f74ad148a5933ce576a8ac27027a995b81784e780c687"
+   "detail": "909998eb41830ff7df7284d33d7c760aff10e5eae263d285ac23f7994ae3a0ba"
   },
   {
    "id": "d12-230-pro-smartpad-mono-dual-0.4-nozzle",
@@ -22440,7 +22466,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "c90425cc6061acb8f5bb0d7fd1763c9b9ca5e0e77f583119a62f39364f0c52e2"
+   "detail": "b4e592c4081326031e6e0cc5d930a087137b047b0ff2cf1bd821b27f808c5923"
   },
   {
    "id": "d12-230-pro-smartpad-mono-dual-0.4-nozzle-pooptool",
@@ -22464,7 +22490,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "b8271d0c64c3ddeb6a5aca8a1a94fd535e5e10470d2b1a1df012cae9cb3f6119"
+   "detail": "c5c657ee0fc324ab67a0ef1ff242e7ed78348f5a797e2c3683b9edf2173e3532"
   },
   {
    "id": "d12-300-pro-m2-direct-0.4-nozzle",
@@ -22488,7 +22514,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "d4fe79d9b7b8efc871f45a8cff82cb05ad4fa39e5f288cf1f0e26f729cf55b72"
+   "detail": "4898ca15bb073e6bca1f02712af841a3ac2c20c6af297ae765e978c691b04a9d"
   },
   {
    "id": "d12-300-pro-m2-mono-dual-0.4-nozzle",
@@ -22512,7 +22538,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "a6466e8e44c85b732e8eddf8febee235638d078982fbce7ceac4ceded3ce8060"
+   "detail": "0a8bc52fdc36523365f683c24d00d2a2dceb4b192b6ad279e2056b009579ccbf"
   },
   {
    "id": "d12-300-pro-m2-mono-dual-pooptool-0.4-nozzle",
@@ -22557,7 +22583,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "4c06199cea1e2da5af06540d0157d5aec5e15639f8e296c666743257a1a65f1a"
+   "detail": "53f8ec19eb6679ee9f7fd02e934c28ac48850589a25aa35c1f5633a3a0bb2e7e"
   },
   {
    "id": "d12-300-pro-smartpad-mono-dual-0.4-nozzle",
@@ -22581,7 +22607,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "9fe3856199b848db8e226ab8b9728fbd838bce4ea1d82aca33096f80276e99d1"
+   "detail": "ccc691d9b2fadccb50628ce6609707ad91bea50f5544f95091967ecf07edb5d6"
   },
   {
    "id": "d12-300-pro-smartpad-mono-dual-pooptool-0.4-nozzle",
@@ -22605,7 +22631,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "e904ee224d167aa657c940d3602cd40a79abd8e26395a368d7b03241d69e856a"
+   "detail": "052ad422b386b58fe82f047d5d5f0dbb0a139e063afb5c00232e178875c097e4"
   },
   {
    "id": "d12-500-pro-m2-mono-dual-0.4-nozzle",
@@ -22629,7 +22655,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "04c7585bdd5d1809080988be6fa7e2002bd3714ca04c772d991ee7605ac9c39a"
+   "detail": "70ef4c4c8844f1ac76f4a0bec7848161a67f1b166c27e0eab4cca5918e50c94b"
   },
   {
    "id": "d12-500-pro-m2-mono-dual-pooptool-0.4-nozzle",
@@ -22674,7 +22700,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "7e56d75bdace9098b73b5d0cb5f48a2e78ff2c3de0049d6fbf4a6737bfc79790"
+   "detail": "27f54008b769fce6d2b6e9feb508960df5472b7842a5916be718836871a6b2b4"
   },
   {
    "id": "d12-500-pro-smartpad-direct-0.4-nozzle",
@@ -22698,7 +22724,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "ab92c98818a5689f9bccd96956a11f9678caa5b75ea111b37586e7f7356cb1a4"
+   "detail": "2e54c818ff7a9bed2b6db8a5d395568dcc96010dbfbf7c183f2e353d8c5591dc"
   },
   {
    "id": "d12-500-pro-smartpad-mono-dual-0.4-nozzle",
@@ -22722,7 +22748,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "a3cb89de5ffd3ed2abae4219b8ed1295bfd707806f24acfc8965c87bfb658cc1"
+   "detail": "4218164edd4c7095c39c34b1707f9cc3ce8aeb3771f4b9a60aff3a773ad65275"
   },
   {
    "id": "d12-500-pro-smartpad-mono-dual-pooptool-0.4-nozzle",
@@ -22746,7 +22772,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "a63ca52611cc1561d1c79942d0858f269994abcae8af4df39660c2bbc626e918"
+   "detail": "666d49b091fc093a74977040cebd8d542f01d6b9db124d80cbb8eafc356d68c4"
   },
   {
    "id": "wemake3d-phoenixprov1-0.2mm-nozzle",
@@ -22770,7 +22796,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "9579d40dbb303bcd26f976a92b788d6acabd1f616f3720939172aa206647f1d9"
+   "detail": "d1aabe5b925a7672fa5742c1615f95580172b25ea377bdaad7f2c2adb4a26063"
   },
   {
    "id": "wemake3d-phoenixprov1-0.3mm-nozzle",
@@ -22794,7 +22820,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "84ba8ceba310422e3fce767bdccf31d832c4ab7ce597f1f006295224a0629f44"
+   "detail": "0d109add047f6a18fc300ed53f20494da8017e60f70275305b5141afe72b4016"
   },
   {
    "id": "wemake3d-phoenixprov1-0.4mm-nozzle",
@@ -22818,7 +22844,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "c215a9a00c56905577a053ae5fdf19001bd4aaa6a841b13cd3348129f54c9755"
+   "detail": "eb7a71ea00c993e0f6daefbeb09a7a420adddb782a0d65e55b5c59840db02d6d"
   },
   {
    "id": "wemake3d-phoenixprov1-0.6mm-nozzle",
@@ -22842,7 +22868,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "a2d20a158a8a1fdd1878ac7496c388b510a4e2c0bcc9c6bf580afb7e91d1e427"
+   "detail": "8ffe9bf0ab82fb5531375615f96a2d901287f807b63986e537c300ce462fc3da"
   },
   {
    "id": "wemake3d-tinybotv1-0.2mm-nozzle",
@@ -22866,7 +22892,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "ddfd628fb92c967ec11be73a146545d90ed962474aa8b5ab7c3f97313a858ffc"
+   "detail": "76f3af1d1507d19caf726e4ff4b5fc6d9f016c7dca1672614beca0a5c576d786"
   },
   {
    "id": "wemake3d-tinybotv1-0.3mm-nozzle",
@@ -22890,7 +22916,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "5fb093d0d50935eef0bd251a656485be725bb7ec9bfd9121a3b8efbd9e58cfe5"
+   "detail": "4429cbf5e04d28f5bab2cbdaf050caaaef7f93701bdb4b30961e1dc8eb11b233"
   },
   {
    "id": "wemake3d-tinybotv1-0.4mm-nozzle",
@@ -22914,7 +22940,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "482b9b96e5b0b64e51165fd8ceef3ede8ccd637b223603687a15f8d322c20dfa"
+   "detail": "583111ec2076e53d260762857139aa0f12d486dc4ed6f82bf8b5fb84d935176b"
   },
   {
    "id": "wemake3d-tinybotv1-0.6mm-nozzle",
@@ -22938,7 +22964,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "c2195b1c0908ceb8f1b3faf7e74fedf48f62a712f75007d2d693fd641553760d"
+   "detail": "7ad58a5603ea3018516fea747695733a759fbfd52676f90ad42b99df7bffddc1"
   },
   {
    "id": "wondermaker-zr-0.2-nozzle",
@@ -23172,7 +23198,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "32723295703af1903b2ecfd7602cea24bfad6deb680030e922cd087aa893ff45"
+   "detail": "e31d0e6e55391b763d888ad71beec95e9e2995756c1e5465f29b5d419fb0ec9e"
   },
   {
    "id": "wondermaker-zr-ultra-s-0.8-nozzle",
@@ -23196,7 +23222,7 @@
     "TPU"
    ],
    "popular": false,
-   "detail": "e2d02780409190d997dbc37bf47330f5666beee2ee27ebdbe8a99bbb73a90278"
+   "detail": "88c359b49efde7bd33b27a02b7ae9398e35c6d7a3a3e45e4bc6c999029026ddb"
   },
   {
    "id": "z-bolt-s1000-0.4-nozzle",
@@ -23766,5 +23792,5 @@
    "popular": false
   }
  ],
- "presets": "c07e5192d31aa116e32df423f2c6e926c30994c6a42a0fdd217c3edbbfa91b31"
+ "presets": "a21b7b13c0a45ece23540af56dd446777a74448d1c11687f4a79cd72e0177533"
 }

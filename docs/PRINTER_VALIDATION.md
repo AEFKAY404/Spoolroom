@@ -292,3 +292,25 @@ race in Emscripten 3.1.74's synchronous proxying that intermittently crashed lon
 (backport of emscripten-core/emscripten#26582; docs/CORRESPONDING_SOURCE.md). The fix is
 upstream's; the previous production engine uses the same Emscripten release, but the crash was
 not reproduced on it.
+
+## v2.7.0 requalification (engine `+spoolroom.2`, model contract 2)
+
+- **Every planned slice of the catalog, on the new engine:** 7,780 slices, 4 shards. The results
+  (`profiles/catalog/harness-1…4.json`, which hold no timings) are byte-identical to the v2.6
+  results: no configuration lost or changed.
+- **G-code equivalence:** the harness's per-slice digests compared with v2.6's differed only
+  through the `; (stop) printing object … id:N` comments, whose id OrcaSlicer leaves
+  uninitialised (it already differs between two runs of the same engine; the digest now ignores
+  it). A cross-vendor sample, one representative printer per manufacturer (52 manufacturers,
+  417 slices), sliced on both engines and compared line by line: identical except the
+  generation timestamp and that id.
+- **Catalog 1.7.0-1: 596 experimental variants (589 + 7).** The seven (Anycubic i3 Mega S,
+  Kobra Neo, Kobra 2 Neo; Comgrow T500 0.4/0.6/0.8; Sovol Zero) already passed every planned
+  slice on the v2.6 engine, but the catalog wasn't republished then; they are now.
+- **Centre-origin beds:** the 23 variants no longer excluded for their coordinates were sliced
+  (204 slices, `harness-5.json`). None qualifies: each fails Spoolroom's checks on its own start
+  G-code (no homing, no wait for the nozzle to heat, a vendor heating command such as `M6 T0`, or
+  `G92 E0` with absolute extrusion). The checks are unchanged.
+- **Model contract checks:** contract 1 14/14 and contract 2 23/23 on the real engine
+  (`scripts/slicer/model-contract-check.ts`, `scripts/slicer/model-v2-check.ts`).
+- None of this is a physical print: every variant stays experimental.

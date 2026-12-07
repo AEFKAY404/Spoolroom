@@ -194,8 +194,8 @@ export interface MachineFacts {
 
 /**
  * The machine rules the catalog importer and the app's custom and imported profiles share:
- * one extruder, Marlin / Marlin 2 / Klipper, an FFF printer, a rectangular printable area at
- * non-negative coordinates, a build height, and excluded areas Spoolroom can read.
+ * one extruder, Marlin / Marlin 2 / Klipper, an FFF printer, a rectangular printable area (any
+ * origin), a build height, and excluded areas Spoolroom can read.
  */
 export function machineFacts(m: Json, vendor: string | null): MachineFacts {
   const reasons: string[] = [];
@@ -211,11 +211,9 @@ export function machineFacts(m: Json, vendor: string | null): MachineFacts {
   if (text(m.printer_technology || "FFF") !== "FFF") reasons.push("Not an FFF printer.");
   if (!area) reasons.push("The printable area in the profile isn't a valid list of points.");
   else if (!rect) reasons.push("The printable area isn't a rectangle (round or irregular beds aren't supported yet).");
-  // Offset beds are fine (objects and G-code use the printer's own coordinates), but the engine
-  // bridge only accepts objects at positive coordinates (OrcaWasm bridge/slicer.cpp,
-  // validate_project_model_footprints: bed = 0…max of the printable area). Centre-origin
-  // beds need an engine change (docs/PRINTER_COMPATIBILITY.md).
-  if (rect && (rect.x0 < 0 || rect.y0 < 0)) reasons.push(`The printable area starts at ${rect.x0}, ${rect.y0} (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change.`);
+  // Offset and centre-origin beds are fine: objects, the engine (model contract 2 checks
+  // footprints and the prime tower against the printable area's real bounds) and the G-code all
+  // use the printer's own coordinates, through printableArea().
   if (!(maxZ > 0)) reasons.push("No valid build height in the profile.");
   const ex = (Array.isArray(m.bed_exclude_area) || typeof m.bed_exclude_area === "string" ? points(m.bed_exclude_area) : []) ?? null;
   if (ex === null) reasons.push("The excluded bed area in the profile isn't a valid list of points.");

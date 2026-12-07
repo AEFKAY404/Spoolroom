@@ -45,7 +45,27 @@ Findings:
 - The prime tower dominates waste on a changer (~85 % of filament here, for two small cubes).
   Budget must show it as its own line.
 
-## 3. What needs an engine rebuild (bridge patch, contract `spoolroom.model.v2`)
+### 2a. Prime tower placement (blocking)
+
+The bridge always repositions the prime tower (`clamp_wipe_tower_to_bed`) using desktop
+OrcaSlicer's footprint estimate for the square Bambu "rib" tower (type 1). Non-Bambu printers use
+the Prusa-style tower (type 2): `prime_tower_width` wide and as deep as the purge needs. On the
+SV06 (220 × 220) the type-2 tower was placed at Y 192 and printed to **Y 231.9–235.3**, off the
+bed, with every combination tried (ramming on/off, tower type 1/2, manual changes). Spoolroom's
+existing checks block that G-code (print and move bounds), so nothing unsafe can be downloaded —
+but single-nozzle multi-material would fail on most beds. The two-extruder probe stayed on the bed
+only because its tower was shallower. Fix (engine): Studio places the tower and sends its position;
+the bridge keeps it and reports the tower's real footprint after slicing; the bounds checks stay.
+
+### 2b. Single-nozzle printers in the catalog
+
+Most upstream printers (e.g. the SV06) are single-nozzle with `change_filament_gcode = M600`: a
+filament change is a manual swap. With `manual_filament_change = 1` the engine omits `T` lines and
+emits only the printer's own `M600` (verified: 50 pauses, 0 `T` lines). That is practical for a few
+changes (colour by height), not for per-object materials that change on every layer (50 pauses for
+two 10 mm cubes). Studio must say so and show the pause count before slicing.
+
+ (bridge patch, contract `spoolroom.model.v2`)
 
 | Capability | Why | Change |
 |---|---|---|
@@ -92,11 +112,18 @@ as one slot, unchanged. Older apps refuse schema 3 with a clear message (as toda
 
 ## 7. Plan
 
-- **v2.7.0 — Multi-material on the current engine (no rebuild):** filament slots, per-object
+Revised after 2a: the tower position needs the engine fix, so every tower-based workflow waits for
+the rebuild. Order:
+
+- **v2.7.0 — Engine contract v2 (one rebuild, full requalification):** tower placement from Studio
+  with the real footprint reported back; slot per part; material painting; centre-origin beds.
+  Ordinary single-material slices byte-identical except the timestamp.
+- **v2.7.1 — Multi-material in Studio on that engine:** filament slots, per-object
   assignment, single-nozzle changers and 2-extruder printers (experimental), prime tower and flush
   settings, per-slot temperatures/flow/retraction with variant keys, support/interface material,
   multi-tool validation, Preview by slot, Budget/Lab/comparison per slot (model, support, purge,
-  waste %, cost, shortage, tool changes; never deducting inventory), project schema 3.
-- **v2.7.1 — Engine rebuild (contract v2):** slot per part, material painting (compact palette on
-  the v2.6 painting tool), centre-origin beds; full requalification.
+  waste %, cost, shortage, tool changes; never deducting inventory), project schema 3, and
+  material painting with a compact palette on the v2.6 painting tool.
+- Colour change by height (manual `M600` at chosen layers, no tower) needs no tower and suits every
+  single-nozzle printer; it can ship with v2.7.1 or earlier if the engine exposes it.
 - **v2.8 — Further printers:** Bambu job packaging, RepRapFirmware/Repetier, polygon beds, 4–5 tools.

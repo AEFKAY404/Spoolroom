@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { type Page, expect, test } from "@playwright/test";
 
-const ENGINE = existsSync("public/engines/orcawasm/2.4.2-patch29-sr1/slicer-mt.wasm");
+const ENGINE = existsSync("public/engines/orcawasm/2.4.2-patch29-sr2/slicer-mt.wasm");
 type W = { __spoolroomPrepare?: { getSnapshot(): { meshes: unknown[]; volumes: { role: string }[] } } };
 
 async function sliceAndDownload(page: Page) {

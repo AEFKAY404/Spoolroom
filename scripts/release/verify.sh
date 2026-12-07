@@ -32,7 +32,7 @@ stop_servers() { pkill -f "next-server" 2>/dev/null; pkill -f "next dev" 2>/dev/
 wait_up() { for _ in $(seq 1 60); do curl -fs -o /dev/null http://localhost:3000/login && return 0; sleep 2; done; return 1; }
 
 stop_servers
-[ -f public/engines/orcawasm/2.4.2-patch29-sr1/slicer-mt.wasm ] || { echo "engine not fetched: npm run engine:fetch" >&2; exit 2; }
+[ -f public/engines/orcawasm/2.4.2-patch29-sr2/slicer-mt.wasm ] || { echo "engine not fetched: npm run engine:fetch" >&2; exit 2; }
 
 run lint npm run lint
 run typecheck bash -c 'rm -rf .next/types .next/dev/types; npm run typecheck'

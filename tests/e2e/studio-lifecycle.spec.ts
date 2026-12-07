@@ -449,7 +449,7 @@ test.describe("Studio lifecycle", () => {
   });
 
   test("Slicing: repeated slices keep one engine worker; leaving Studio stops it and frees the G-code", async ({ page, context }) => {
-    test.skip(!existsSync("public/engines/orcawasm/2.4.2-patch29-sr1/slicer-mt.wasm"), "slicing engine not fetched (npm run engine:fetch)");
+    test.skip(!existsSync("public/engines/orcawasm/2.4.2-patch29-sr2/slicer-mt.wasm"), "slicing engine not fetched (npm run engine:fetch)");
     test.setTimeout(480_000);
     await setup(page, "Slicelife", "Sovol SV06");
     const cdp = await context.newCDPSession(page);

@@ -121,3 +121,20 @@ No change for ordinary models (differences are within run-to-run noise). Paintin
 OrcaSlicer's facet handling costs: about +20% time and +6% memory with the whole model painted.
 In Studio, painting state lives only on the main thread for the painted object; its overlay's
 GPU buffers exist only while painting.
+
+## v2.7.0 engine (`+spoolroom.2`) against v2.6.2 (`+spoolroom.1`)
+
+`scripts/slicer/engine-bench.ts`, Node, 4 cores, one process per engine, same machine and session.
+
+| Case | v2.6.2 | v2.7.0 |
+|---|---|---|
+| Download (js + wasm) | 27.84 MB | 27.87 MB |
+| Start-up | 675 ms | 727 ms |
+| Cube 20 mm | 0.36 s | 0.41 s |
+| Overhang + supports | 0.53 s | 0.47 s |
+| 12 objects | 2.38 s | 2.32 s |
+| Sphere, 260k triangles | 12.90 s | 13.61 s |
+| Sphere, 260k, painted | 15.81 s | 16.17 s |
+
+Within run-to-run variation; resident memory after each case 0.93–1.26 GB for both. The prime
+tower placement runs only when a plate has a tower (it re-runs the skirt/brim and G-code steps).

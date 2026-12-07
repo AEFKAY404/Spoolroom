@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds Spoolroom's slicing engine (OrcaWasm 2.4.2-patch29 + Spoolroom's model-contract patch)
+# Builds Spoolroom's slicing engine (OrcaWasm 2.4.2-patch29 + Spoolroom's model-contract patches)
 # from the published corresponding-source archive, offline. docs/CORRESPONDING_SOURCE.md.
 #
 #   scripts/slicer/build-engine.sh <unpacked corresponding-source dir> <work dir>
@@ -65,10 +65,12 @@ if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split("."
   export PATH="$WORK/node26/bin:$PATH"
 fi
 
-# OrcaWasm at its pinned tag, with Spoolroom's bridge patch (engine/orcawasm/spoolroom_model_patch.py).
+# OrcaWasm at its pinned tag, with Spoolroom's bridge patches: engine model contract 1
+# (engine/orcawasm/spoolroom_model_patch.py) and contract 2 on top (spoolroom_model_v2_patch.py).
 if [ ! -d "$WORK/orcawasm" ]; then
   mkdir -p "$WORK/orcawasm" && tar xzf "$SRC/orcawasm-wasm-v2.4.2-patch29-multithreaded.tar.gz" -C "$WORK/orcawasm" --strip-components=1
   python3 -I "$ROOT/engine/orcawasm/spoolroom_model_patch.py" "$WORK/orcawasm/bridge/slicer.cpp"
+  python3 -I "$ROOT/engine/orcawasm/spoolroom_model_v2_patch.py" "$WORK/orcawasm/bridge/slicer.cpp"
 fi
 # Emscripten's zlib/libpng/libjpeg ports from the archive (libpng and libjpeg match Emscripten's
 # SHA-512 pins; zlib is the same pinned tag, repacked), so the ports step needs no download.

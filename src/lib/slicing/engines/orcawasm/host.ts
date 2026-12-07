@@ -102,7 +102,7 @@ export class OrcaHost {
   static async create(artifact: OsArtifact, runtime: Record<string, unknown>, profiles: ProfileBundle, environment: "browser-worker" | "node", opts: { previousEngine?: boolean } = {}): Promise<OrcaHost> {
     const engine = await artifact.createEngine({ runtime });
     if (engine.capabilities?.api?.version !== ORCAWASM.apiVersion) throw new Error(`Engine reports one-slicer-api ${engine.capabilities?.api?.version ?? "unknown"}, expected ${ORCAWASM.apiVersion}.`);
-    for (const f of ["project.slice", "runtime.cancellation", "runtime.progress", "config.profileApply", ...(ORCAWASM.modelContract && !opts.previousEngine ? ["spoolroom.model.v1"] : [])]) {
+    for (const f of ["project.slice", "runtime.cancellation", "runtime.progress", "config.profileApply", ...(ORCAWASM.modelContract && !opts.previousEngine ? ["spoolroom.model.v1", ...(ORCAWASM.modelContractVersion >= 2 ? ["spoolroom.model.v2"] : [])] : [])]) {
       if (engine.capabilities?.features?.[f] !== "supported") throw new Error(`Engine doesn't support ${f}.`);
     }
     return new OrcaHost(engine, profiles, environment);

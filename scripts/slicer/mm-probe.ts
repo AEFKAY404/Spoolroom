@@ -19,7 +19,7 @@ import { ORCAWASM } from "../../src/lib/slicing/engines/orcawasm/manifest";
 import { orcaProject } from "../../src/lib/slicing/engines/orcawasm/mapping";
 import { defaultSettings, SV06_SLICING, type SlicingPrinterProfile } from "../../src/lib/slicing/settings/presets";
 
-const dir = resolve(join(process.cwd(), "public", ORCAWASM.basePath));
+const dir = resolve(process.env.ENGINE_DIR ?? join(process.cwd(), "public", ORCAWASM.basePath));
 const at = (x: number, y: number, z: number) => new Matrix4().makeTranslation(x, y, z).toArray();
 const obj = (id: string, p: Float32Array, m: number[]): SliceObject => ({ id, name: id, assetId: `${id}-a`, positions: p, triangleCount: p.length / 9, sourceSha256: id, matrix: m });
 
@@ -41,17 +41,19 @@ async function main() {
     enable_prime_tower: true, filament_self_index: [1, 2], filament_extruder_variant: ["Direct Drive Standard", "Direct Drive Standard"], filament_map: [1, 2], prime_tower_width: 35, flush_volumes_matrix: [0, 200, 200, 0], flush_multiplier: 1, flush_into_infill: false,
   };
   if (mode === "semm") Object.assign(mm, { single_extruder_multi_material: true });
-  else Object.assign(mm, { single_extruder_multi_material: false, nozzle_diameter: two(0.4), extruder_offset: ["0x0", "0x0"], retraction_length: two(0.8), z_hop: two(0.2), extruder_colour: ["#FF0000", "#0000FF"], printable_area: ["0x0", "220x0", "220x220", "0x220"] });
+  if (mode === "manual") Object.assign(mm, { single_extruder_multi_material: true, manual_filament_change: true, ...(process.env.MM_EXTRA ? JSON.parse(process.env.MM_EXTRA) : {}) });
+  else if (mode === "multi") Object.assign(mm, { single_extruder_multi_material: false, nozzle_diameter: two(0.4), extruder_offset: ["0x0", "0x0"], retraction_length: two(0.8), z_hop: two(0.2), extruder_colour: ["#FF0000", "#0000FF"], printable_area: ["0x0", "220x0", "220x220", "0x220"] });
   await s.applyProfile("orca.native-json", new TextEncoder().encode(JSON.stringify(mm)) as never);
   const { blob, manifest } = orcaProject(req.objects, { settings: req.settings, printer: req.printer });
   (manifest as { objects: { extruderId?: number }[] }).objects[0].extruderId = 1; (manifest as { objects: { extruderId?: number }[] }).objects[1].extruderId = 2;
+  if (process.env.MM_PLATE) Object.assign((manifest as { plates: Record<string, unknown>[] }).plates[0], { spoolroom: JSON.parse(process.env.MM_PLATE) });
   await s.setObjects(blob, manifest);
   const r = await s.slice({ schemaVersion: "0.7.0", plateSelection: "all", includeGcode: true, includeStatistics: true }, {});
   const p = r.plateResults[0];
   const raw = await s.getAsset(p.assets.find((a) => a.kind === "gcode")!.id) as unknown; const g = typeof raw === "string" ? raw : new TextDecoder().decode(raw as Uint8Array);
   if (process.env.MM_PROBE_OUT) writeFileSync(join(process.env.MM_PROBE_OUT, `mm-${mode}.gcode`), g);
   const tools = g.split("\n").filter((l) => /^T\d/.test(l));
-  console.log(JSON.stringify({ mode, stats: p.statistics, toolLines: tools.length, distinct: [...new Set(tools)], wipeTower: (g.match(/;TYPE:Prime tower|;TYPE:Wipe tower/g) ?? []).length, temps: [...new Set(g.match(/^M104 S\d+ T\d/gm) ?? [])].slice(0, 6) }, null, 1));
+  console.log(JSON.stringify({ mode, tower: (p.statistics as { spoolroomPrimeTower?: unknown }).spoolroomPrimeTower, stats: p.statistics, toolLines: tools.length, distinct: [...new Set(tools)], wipeTower: (g.match(/;TYPE:Prime tower|;TYPE:Wipe tower/g) ?? []).length, temps: [...new Set(g.match(/^M104 S\d+ T\d/gm) ?? [])].slice(0, 6) }, null, 1));
   process.exit(0);
 }
 main().catch((e) => { console.error(e); process.exit(1); });

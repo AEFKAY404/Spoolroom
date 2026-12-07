@@ -7,7 +7,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { type Page, expect, test } from "@playwright/test";
 
-const ENGINE = existsSync("public/engines/orcawasm/2.4.2-patch29-sr1/slicer-mt.wasm");
+const ENGINE = existsSync("public/engines/orcawasm/2.4.2-patch29-sr2/slicer-mt.wasm");
 type Snap = { meshes: { name: string }[]; allMeshes: unknown[]; allVolumes: { role: string }[]; state: { plates: unknown[] } };
 type W = { __spoolroomPrepare?: { getSnapshot(): Snap } };
 const snap = (page: Page) => page.evaluate(() => (window as unknown as W).__spoolroomPrepare!.getSnapshot()).then((s) => ({ plates: s.state.plates.length, objects: s.allMeshes.length, volumes: s.allVolumes.map((v) => v.role) }));

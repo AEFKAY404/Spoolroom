@@ -1,0 +1,5875 @@
+{
+ "kind": "spoolroom-profile-harness",
+ "engine": "wasm-v2.4.2-patch29-multithreaded+spoolroom.2",
+ "catalogVersion": "1.7.0-1",
+ "results": [
+  {
+   "variant": "chuanying-x1-0.25-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "chuanying/0.12mm-standard-chuanying-x1-0.25-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "temps-settings",
+    "end"
+   ],
+   "commands": [
+    "G17",
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 157
+  },
+  {
+   "variant": "chuanying-x1-0.25-nozzle",
+   "material": "PETG",
+   "scenario": "cube",
+   "process": "chuanying/0.12mm-standard-chuanying-x1-0.25-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "temps-settings",
+    "end"
+   ],
+   "commands": [
+    "G17",
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 156
+  },
+  {
+   "variant": "chuanying-x1-0.25-nozzle",
+   "material": "TPU",
+   "scenario": "cube",
+   "process": "chuanying/0.12mm-standard-chuanying-x1-0.25-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "temps-settings",
+    "end"
+   ],
+   "commands": [
+    "G17",
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 158
+  },
+  {
+   "variant": "chuanying-x1-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "chuanying/0.20mm-standard-chuanying-x1-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "temps-settings",
+    "end"
+   ],
+   "commands": [
+    "G17",
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 159
+  },
+  {
+   "variant": "chuanying-x1-0.4-nozzle",
+   "material": "PETG",
+   "scenario": "cube",
+   "process": "chuanying/0.20mm-standard-chuanying-x1-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "temps-settings",
+    "end"
+   ],
+   "commands": [
+    "G17",
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 159
+  },
+  {
+   "variant": "chuanying-x1-0.4-nozzle",
+   "material": "ABS",
+   "scenario": "cube",
+   "process": "chuanying/0.20mm-standard-chuanying-x1-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "temps-settings",
+    "end"
+   ],
+   "commands": [
+    "G17",
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 158
+  },
+  {
+   "variant": "chuanying-x1-0.4-nozzle",
+   "material": "ASA",
+   "scenario": "cube",
+   "process": "chuanying/0.20mm-standard-chuanying-x1-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "temps-settings",
+    "end"
+   ],
+   "commands": [
+    "G17",
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 161
+  },
+  {
+   "variant": "chuanying-x1-0.4-nozzle",
+   "material": "TPU",
+   "scenario": "cube",
+   "process": "chuanying/0.20mm-standard-chuanying-x1-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "temps-settings",
+    "end"
+   ],
+   "commands": [
+    "G17",
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 162
+  },
+  {
+   "variant": "chuanying-x1-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "first-layer",
+   "process": "chuanying/0.20mm-standard-chuanying-x1-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "temps-settings",
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 159
+  },
+  {
+   "variant": "chuanying-x1-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "multi-object",
+   "process": "chuanying/0.20mm-standard-chuanying-x1-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "temps-settings",
+    "end"
+   ],
+   "commands": [
+    "G17",
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 159
+  },
+  {
+   "variant": "chuanying-x1-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "thin-wall",
+   "process": "chuanying/0.20mm-standard-chuanying-x1-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "temps-settings",
+    "end"
+   ],
+   "commands": [
+    "G17",
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 159
+  },
+  {
+   "variant": "chuanying-x1-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "overhang-supports",
+   "process": "chuanying/0.20mm-standard-chuanying-x1-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "temps-settings",
+    "end"
+   ],
+   "commands": [
+    "G17",
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 159
+  },
+  {
+   "variant": "chuanying-x1-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "near-boundary",
+   "process": "chuanying/0.20mm-standard-chuanying-x1-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "temps-settings",
+    "end"
+   ],
+   "commands": [
+    "G17",
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 159
+  },
+  {
+   "variant": "chuanying-x1-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "setting-change",
+   "process": "chuanying/0.20mm-standard-chuanying-x1-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "temps-settings",
+    "end"
+   ],
+   "commands": [
+    "G17",
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 159
+  },
+  {
+   "variant": "chuanying-x1-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "oversize",
+   "process": "chuanying/0.20mm-standard-chuanying-x1-0.4-nozzle",
+   "ok": true,
+   "failures": [],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "chuanying-x1-0.6-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "chuanying/0.30mm-standard-chuanying-x1-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "temps-settings",
+    "end"
+   ],
+   "commands": [
+    "G17",
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 159
+  },
+  {
+   "variant": "chuanying-x1-0.6-nozzle",
+   "material": "PETG",
+   "scenario": "cube",
+   "process": "chuanying/0.30mm-standard-chuanying-x1-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "temps-settings",
+    "end"
+   ],
+   "commands": [
+    "G17",
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 159
+  },
+  {
+   "variant": "chuanying-x1-0.6-nozzle",
+   "material": "ABS",
+   "scenario": "cube",
+   "process": "chuanying/0.30mm-standard-chuanying-x1-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "temps-settings",
+    "end"
+   ],
+   "commands": [
+    "G17",
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 158
+  },
+  {
+   "variant": "chuanying-x1-0.6-nozzle",
+   "material": "ASA",
+   "scenario": "cube",
+   "process": "chuanying/0.30mm-standard-chuanying-x1-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "temps-settings",
+    "end"
+   ],
+   "commands": [
+    "G17",
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 161
+  },
+  {
+   "variant": "chuanying-x1-0.6-nozzle",
+   "material": "TPU",
+   "scenario": "cube",
+   "process": "chuanying/0.30mm-standard-chuanying-x1-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "temps-settings",
+    "end"
+   ],
+   "commands": [
+    "G17",
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 162
+  },
+  {
+   "variant": "chuanying-x1-0.8-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "chuanying/0.40mm-standard-chuanying-x1-0.8-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "temps-settings",
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 161
+  },
+  {
+   "variant": "chuanying-x1-0.8-nozzle",
+   "material": "PETG",
+   "scenario": "cube",
+   "process": "chuanying/0.40mm-standard-chuanying-x1-0.8-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "temps-settings",
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 161
+  },
+  {
+   "variant": "chuanying-x1-0.8-nozzle",
+   "material": "ABS",
+   "scenario": "cube",
+   "process": "chuanying/0.40mm-standard-chuanying-x1-0.8-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "temps-settings",
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 160
+  },
+  {
+   "variant": "chuanying-x1-0.8-nozzle",
+   "material": "ASA",
+   "scenario": "cube",
+   "process": "chuanying/0.40mm-standard-chuanying-x1-0.8-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "temps-settings",
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 163
+  },
+  {
+   "variant": "chuanying-x1-0.8-nozzle",
+   "material": "TPU",
+   "scenario": "cube",
+   "process": "chuanying/0.40mm-standard-chuanying-x1-0.8-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28).",
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "temps-settings",
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 164
+  },
+  {
+   "variant": "dremel-3d40-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "dremel/.20mm-standard-dremel-3d40-0.4",
+   "ok": false,
+   "failures": [
+    "engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
+   ],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "dremel-3d40-0.4-nozzle",
+   "material": "PETG",
+   "scenario": "cube",
+   "process": "dremel/.20mm-standard-dremel-3d40-0.4",
+   "ok": false,
+   "failures": [
+    "engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
+   ],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "dremel-3d40-0.4-nozzle",
+   "material": "TPU",
+   "scenario": "cube",
+   "process": "dremel/.20mm-standard-dremel-3d40-0.4",
+   "ok": false,
+   "failures": [
+    "engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
+   ],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "dremel-3d40-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "first-layer",
+   "process": "dremel/.20mm-standard-dremel-3d40-0.4",
+   "ok": false,
+   "failures": [
+    "engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
+   ],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "dremel-3d40-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "multi-object",
+   "process": "dremel/.20mm-standard-dremel-3d40-0.4",
+   "ok": false,
+   "failures": [
+    "engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
+   ],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "dremel-3d40-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "thin-wall",
+   "process": "dremel/.20mm-standard-dremel-3d40-0.4",
+   "ok": false,
+   "failures": [
+    "engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
+   ],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "dremel-3d40-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "overhang-supports",
+   "process": "dremel/.20mm-standard-dremel-3d40-0.4",
+   "ok": false,
+   "failures": [
+    "engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
+   ],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "dremel-3d40-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "near-boundary",
+   "process": "dremel/.20mm-standard-dremel-3d40-0.4",
+   "ok": false,
+   "failures": [
+    "engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
+   ],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "dremel-3d40-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "setting-change",
+   "process": "dremel/.20mm-standard-dremel-3d40-0.4",
+   "ok": false,
+   "failures": [
+    "engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
+   ],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "dremel-3d40-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "oversize",
+   "process": "dremel/.20mm-standard-dremel-3d40-0.4",
+   "ok": true,
+   "failures": [],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "dremel-3d40-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "dremel/.05mm-super-detail-dremel-3d40-0.4",
+   "ok": false,
+   "failures": [
+    "engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
+   ],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "dremel-3d40-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "dremel/.10mm-detail-dremel-3d40-0.4",
+   "ok": false,
+   "failures": [
+    "engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
+   ],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "dremel-3d40-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "dremel/.30mm-draft-dremel-3d40-0.4",
+   "ok": false,
+   "failures": [
+    "engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
+   ],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "dremel-3d45-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "dremel/.20mm-standard-dremel-3d45-0.4",
+   "ok": false,
+   "failures": [
+    "engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
+   ],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "dremel-3d45-0.4-nozzle",
+   "material": "PETG",
+   "scenario": "cube",
+   "process": "dremel/.20mm-standard-dremel-3d45-0.4",
+   "ok": false,
+   "failures": [
+    "engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
+   ],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "dremel-3d45-0.4-nozzle",
+   "material": "TPU",
+   "scenario": "cube",
+   "process": "dremel/.20mm-standard-dremel-3d45-0.4",
+   "ok": false,
+   "failures": [
+    "engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
+   ],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "dremel-3d45-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "first-layer",
+   "process": "dremel/.20mm-standard-dremel-3d45-0.4",
+   "ok": false,
+   "failures": [
+    "engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
+   ],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "dremel-3d45-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "multi-object",
+   "process": "dremel/.20mm-standard-dremel-3d45-0.4",
+   "ok": false,
+   "failures": [
+    "engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
+   ],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "dremel-3d45-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "thin-wall",
+   "process": "dremel/.20mm-standard-dremel-3d45-0.4",
+   "ok": false,
+   "failures": [
+    "engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
+   ],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "dremel-3d45-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "overhang-supports",
+   "process": "dremel/.20mm-standard-dremel-3d45-0.4",
+   "ok": false,
+   "failures": [
+    "engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
+   ],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "dremel-3d45-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "near-boundary",
+   "process": "dremel/.20mm-standard-dremel-3d45-0.4",
+   "ok": false,
+   "failures": [
+    "engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
+   ],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "dremel-3d45-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "setting-change",
+   "process": "dremel/.20mm-standard-dremel-3d45-0.4",
+   "ok": false,
+   "failures": [
+    "engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
+   ],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "dremel-3d45-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "oversize",
+   "process": "dremel/.20mm-standard-dremel-3d45-0.4",
+   "ok": true,
+   "failures": [],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "dremel-3d45-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "dremel/.05mm-super-detail-dremel-3d45-0.4",
+   "ok": false,
+   "failures": [
+    "engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
+   ],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "dremel-3d45-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "dremel/.10mm-detail-dremel-3d45-0.4",
+   "ok": false,
+   "failures": [
+    "engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
+   ],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "dremel-3d45-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "dremel/.30mm-draft-dremel-3d45-0.4",
+   "ok": false,
+   "failures": [
+    "engine: \"G92 E0\" was found in before_layer_change_gcode, which is incompatible with absolute extruder addressing."
+   ],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-0.3-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.13mm-standard-flashforge-ad4-0.3-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 177
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-0.3-nozzle",
+   "material": "PETG",
+   "scenario": "cube",
+   "process": "flashforge/0.13mm-standard-flashforge-ad4-0.3-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82"
+   ],
+   "keysChecked": 174
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-0.3-nozzle",
+   "material": "ABS",
+   "scenario": "cube",
+   "process": "flashforge/0.13mm-standard-flashforge-ad4-0.3-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 174
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-0.3-nozzle",
+   "material": "ASA",
+   "scenario": "cube",
+   "process": "flashforge/0.13mm-standard-flashforge-ad4-0.3-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 178
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-0.3-nozzle",
+   "material": "TPU",
+   "scenario": "cube",
+   "process": "flashforge/0.13mm-standard-flashforge-ad4-0.3-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 179
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-ad4-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 179
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-0.4-nozzle",
+   "material": "PETG",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-ad4-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82"
+   ],
+   "keysChecked": 176
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-0.4-nozzle",
+   "material": "ABS",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-ad4-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 176
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-0.4-nozzle",
+   "material": "ASA",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-ad4-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 180
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-0.4-nozzle",
+   "material": "TPU",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-ad4-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 181
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.30mm-fast-flashforge-ad4-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 179
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-hs-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-high-speed-flashforge-ad4-hs-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 190
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-hs-nozzle",
+   "material": "PETG",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-high-speed-flashforge-ad4-hs-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82"
+   ],
+   "keysChecked": 178
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-hs-nozzle",
+   "material": "TPU",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-high-speed-flashforge-ad4-hs-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82"
+   ],
+   "keysChecked": 180
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-hs-nozzle",
+   "material": "PLA",
+   "scenario": "first-layer",
+   "process": "flashforge/0.20mm-high-speed-flashforge-ad4-hs-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 190
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-hs-nozzle",
+   "material": "PLA",
+   "scenario": "multi-object",
+   "process": "flashforge/0.20mm-high-speed-flashforge-ad4-hs-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 190
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-hs-nozzle",
+   "material": "PLA",
+   "scenario": "thin-wall",
+   "process": "flashforge/0.20mm-high-speed-flashforge-ad4-hs-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 190
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-hs-nozzle",
+   "material": "PLA",
+   "scenario": "overhang-supports",
+   "process": "flashforge/0.20mm-high-speed-flashforge-ad4-hs-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 190
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-hs-nozzle",
+   "material": "PLA",
+   "scenario": "near-boundary",
+   "process": "flashforge/0.20mm-high-speed-flashforge-ad4-hs-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 190
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-hs-nozzle",
+   "material": "PLA",
+   "scenario": "setting-change",
+   "process": "flashforge/0.20mm-high-speed-flashforge-ad4-hs-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 190
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-hs-nozzle",
+   "material": "PLA",
+   "scenario": "oversize",
+   "process": "flashforge/0.20mm-high-speed-flashforge-ad4-hs-nozzle",
+   "ok": true,
+   "failures": [],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-0.6-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.30mm-standard-flashforge-ad4-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 177
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-0.6-nozzle",
+   "material": "PETG",
+   "scenario": "cube",
+   "process": "flashforge/0.30mm-standard-flashforge-ad4-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82"
+   ],
+   "keysChecked": 174
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-0.6-nozzle",
+   "material": "ABS",
+   "scenario": "cube",
+   "process": "flashforge/0.30mm-standard-flashforge-ad4-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 174
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-0.6-nozzle",
+   "material": "ASA",
+   "scenario": "cube",
+   "process": "flashforge/0.30mm-standard-flashforge-ad4-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 178
+  },
+  {
+   "variant": "flashforge-adventurer-4-series-0.6-nozzle",
+   "material": "TPU",
+   "scenario": "cube",
+   "process": "flashforge/0.30mm-standard-flashforge-ad4-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 179
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.25-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.12mm-standard-flashforge-ad5m-0.25-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 158
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.25-nozzle",
+   "material": "PETG",
+   "scenario": "cube",
+   "process": "flashforge/0.12mm-standard-flashforge-ad5m-0.25-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 155
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.25-nozzle",
+   "material": "ABS",
+   "scenario": "cube",
+   "process": "flashforge/0.12mm-standard-flashforge-ad5m-0.25-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 154
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.25-nozzle",
+   "material": "ASA",
+   "scenario": "cube",
+   "process": "flashforge/0.12mm-standard-flashforge-ad5m-0.25-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 159
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.25-nozzle",
+   "material": "TPU",
+   "scenario": "cube",
+   "process": "flashforge/0.12mm-standard-flashforge-ad5m-0.25-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 160
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.25-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.06mm-standard-flashforge-ad5m-0.25-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 158
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.25-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.08mm-standard-flashforge-ad5m-0.25-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 158
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.25-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.10mm-standard-flashforge-ad5m-0.25-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 158
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.25-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.14mm-standard-flashforge-ad5m-0.25-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 158
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-ad5m-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 154
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.4-nozzle",
+   "material": "PETG",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-ad5m-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 154
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.4-nozzle",
+   "material": "ABS",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-ad5m-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 153
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.4-nozzle",
+   "material": "ASA",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-ad5m-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 158
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.4-nozzle",
+   "material": "TPU",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-ad5m-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 159
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "first-layer",
+   "process": "flashforge/0.20mm-standard-flashforge-ad5m-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 154
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "multi-object",
+   "process": "flashforge/0.20mm-standard-flashforge-ad5m-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 154
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "thin-wall",
+   "process": "flashforge/0.20mm-standard-flashforge-ad5m-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 154
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "overhang-supports",
+   "process": "flashforge/0.20mm-standard-flashforge-ad5m-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 154
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "near-boundary",
+   "process": "flashforge/0.20mm-standard-flashforge-ad5m-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 154
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "setting-change",
+   "process": "flashforge/0.20mm-standard-flashforge-ad5m-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 154
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "oversize",
+   "process": "flashforge/0.20mm-standard-flashforge-ad5m-0.4-nozzle",
+   "ok": true,
+   "failures": [],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.12mm-fine-flashforge-ad5m-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 155
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.24mm-draft-flashforge-ad5m-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 155
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.6-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.30mm-standard-flashforge-ad5m-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 154
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.6-nozzle",
+   "material": "PETG",
+   "scenario": "cube",
+   "process": "flashforge/0.30mm-standard-flashforge-ad5m-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 154
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.6-nozzle",
+   "material": "ABS",
+   "scenario": "cube",
+   "process": "flashforge/0.30mm-standard-flashforge-ad5m-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 153
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.6-nozzle",
+   "material": "ASA",
+   "scenario": "cube",
+   "process": "flashforge/0.30mm-standard-flashforge-ad5m-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 158
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.6-nozzle",
+   "material": "TPU",
+   "scenario": "cube",
+   "process": "flashforge/0.30mm-standard-flashforge-ad5m-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 159
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.6-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.18mm-fine-flashforge-ad5m-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 155
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.6-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.42mm-draft-flashforge-ad5m-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 156
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.8-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.40mm-standard-flashforge-ad5m-0.8-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 156
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.8-nozzle",
+   "material": "PETG",
+   "scenario": "cube",
+   "process": "flashforge/0.40mm-standard-flashforge-ad5m-0.8-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 156
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.8-nozzle",
+   "material": "ABS",
+   "scenario": "cube",
+   "process": "flashforge/0.40mm-standard-flashforge-ad5m-0.8-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 155
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.8-nozzle",
+   "material": "ASA",
+   "scenario": "cube",
+   "process": "flashforge/0.40mm-standard-flashforge-ad5m-0.8-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 160
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.8-nozzle",
+   "material": "TPU",
+   "scenario": "cube",
+   "process": "flashforge/0.40mm-standard-flashforge-ad5m-0.8-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 161
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.8-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.24mm-fine-flashforge-ad5m-0.8-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 158
+  },
+  {
+   "variant": "flashforge-adventurer-5m-0.8-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.56mm-draft-flashforge-ad5m-0.8-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 159
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.25-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.12mm-standard-flashforge-ad5m-pro-0.25-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 158
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.25-nozzle",
+   "material": "PETG",
+   "scenario": "cube",
+   "process": "flashforge/0.12mm-standard-flashforge-ad5m-pro-0.25-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 155
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.25-nozzle",
+   "material": "ABS",
+   "scenario": "cube",
+   "process": "flashforge/0.12mm-standard-flashforge-ad5m-pro-0.25-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 154
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.25-nozzle",
+   "material": "ASA",
+   "scenario": "cube",
+   "process": "flashforge/0.12mm-standard-flashforge-ad5m-pro-0.25-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 159
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.25-nozzle",
+   "material": "TPU",
+   "scenario": "cube",
+   "process": "flashforge/0.12mm-standard-flashforge-ad5m-pro-0.25-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 160
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.25-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.06mm-standard-flashforge-ad5m-pro-0.25-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 158
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.25-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.08mm-standard-flashforge-ad5m-pro-0.25-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 158
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.25-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.10mm-standard-flashforge-ad5m-pro-0.25-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 158
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.25-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.14mm-standard-flashforge-ad5m-pro-0.25-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 158
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-ad5m-pro-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 154
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.4-nozzle",
+   "material": "PETG",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-ad5m-pro-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 154
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.4-nozzle",
+   "material": "ABS",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-ad5m-pro-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 153
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.4-nozzle",
+   "material": "ASA",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-ad5m-pro-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 158
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.4-nozzle",
+   "material": "TPU",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-ad5m-pro-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 159
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "first-layer",
+   "process": "flashforge/0.20mm-standard-flashforge-ad5m-pro-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 154
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "multi-object",
+   "process": "flashforge/0.20mm-standard-flashforge-ad5m-pro-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 154
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "thin-wall",
+   "process": "flashforge/0.20mm-standard-flashforge-ad5m-pro-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 154
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "overhang-supports",
+   "process": "flashforge/0.20mm-standard-flashforge-ad5m-pro-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 154
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "near-boundary",
+   "process": "flashforge/0.20mm-standard-flashforge-ad5m-pro-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 154
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "setting-change",
+   "process": "flashforge/0.20mm-standard-flashforge-ad5m-pro-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 154
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "oversize",
+   "process": "flashforge/0.20mm-standard-flashforge-ad5m-pro-0.4-nozzle",
+   "ok": true,
+   "failures": [],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.12mm-fine-flashforge-ad5m-pro-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 155
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.24mm-draft-flashforge-ad5m-pro-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 155
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.6-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.30mm-standard-flashforge-ad5m-pro-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 154
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.6-nozzle",
+   "material": "PETG",
+   "scenario": "cube",
+   "process": "flashforge/0.30mm-standard-flashforge-ad5m-pro-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 154
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.6-nozzle",
+   "material": "ABS",
+   "scenario": "cube",
+   "process": "flashforge/0.30mm-standard-flashforge-ad5m-pro-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 153
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.6-nozzle",
+   "material": "ASA",
+   "scenario": "cube",
+   "process": "flashforge/0.30mm-standard-flashforge-ad5m-pro-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 158
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.6-nozzle",
+   "material": "TPU",
+   "scenario": "cube",
+   "process": "flashforge/0.30mm-standard-flashforge-ad5m-pro-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 159
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.6-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.18mm-fine-flashforge-ad5m-pro-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 156
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.6-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.42mm-draft-flashforge-ad5m-pro-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 156
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.8-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.40mm-standard-flashforge-ad5m-pro-0.8-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 156
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.8-nozzle",
+   "material": "PETG",
+   "scenario": "cube",
+   "process": "flashforge/0.40mm-standard-flashforge-ad5m-pro-0.8-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 156
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.8-nozzle",
+   "material": "ABS",
+   "scenario": "cube",
+   "process": "flashforge/0.40mm-standard-flashforge-ad5m-pro-0.8-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 155
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.8-nozzle",
+   "material": "ASA",
+   "scenario": "cube",
+   "process": "flashforge/0.40mm-standard-flashforge-ad5m-pro-0.8-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 160
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.8-nozzle",
+   "material": "TPU",
+   "scenario": "cube",
+   "process": "flashforge/0.40mm-standard-flashforge-ad5m-pro-0.8-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 161
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.8-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.24mm-fine-flashforge-ad5m-pro-0.8-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 158
+  },
+  {
+   "variant": "flashforge-adventurer-5m-pro-0.8-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.56mm-draft-flashforge-ad5m-pro-0.8-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT"
+   ],
+   "keysChecked": 158
+  },
+  {
+   "variant": "flashforge-artemis-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-artemis-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M118",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82"
+   ],
+   "keysChecked": 180
+  },
+  {
+   "variant": "flashforge-artemis-0.4-nozzle",
+   "material": "PETG",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-artemis-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M118",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82"
+   ],
+   "keysChecked": 176
+  },
+  {
+   "variant": "flashforge-artemis-0.4-nozzle",
+   "material": "TPU",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-artemis-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M118",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82"
+   ],
+   "keysChecked": 181
+  },
+  {
+   "variant": "flashforge-artemis-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "first-layer",
+   "process": "flashforge/0.20mm-standard-flashforge-artemis-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M118",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82"
+   ],
+   "keysChecked": 180
+  },
+  {
+   "variant": "flashforge-artemis-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "multi-object",
+   "process": "flashforge/0.20mm-standard-flashforge-artemis-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M118",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82"
+   ],
+   "keysChecked": 180
+  },
+  {
+   "variant": "flashforge-artemis-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "thin-wall",
+   "process": "flashforge/0.20mm-standard-flashforge-artemis-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M118",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82"
+   ],
+   "keysChecked": 180
+  },
+  {
+   "variant": "flashforge-artemis-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "overhang-supports",
+   "process": "flashforge/0.20mm-standard-flashforge-artemis-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M118",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82"
+   ],
+   "keysChecked": 180
+  },
+  {
+   "variant": "flashforge-artemis-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "near-boundary",
+   "process": "flashforge/0.20mm-standard-flashforge-artemis-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M118",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82"
+   ],
+   "keysChecked": 180
+  },
+  {
+   "variant": "flashforge-artemis-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "setting-change",
+   "process": "flashforge/0.20mm-standard-flashforge-artemis-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M118",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82"
+   ],
+   "keysChecked": 180
+  },
+  {
+   "variant": "flashforge-artemis-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "oversize",
+   "process": "flashforge/0.20mm-standard-flashforge-artemis-0.4-nozzle",
+   "ok": true,
+   "failures": [],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "flashforge-guider-2s-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-guider-2s-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M118",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 171
+  },
+  {
+   "variant": "flashforge-guider-2s-0.4-nozzle",
+   "material": "PETG",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-guider-2s-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M118",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 171
+  },
+  {
+   "variant": "flashforge-guider-2s-0.4-nozzle",
+   "material": "ABS",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-guider-2s-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M118",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 171
+  },
+  {
+   "variant": "flashforge-guider-2s-0.4-nozzle",
+   "material": "ASA",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-guider-2s-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M118",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 171
+  },
+  {
+   "variant": "flashforge-guider-2s-0.4-nozzle",
+   "material": "TPU",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-guider-2s-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M118",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82"
+   ],
+   "keysChecked": 157
+  },
+  {
+   "variant": "flashforge-guider-2s-0.4-nozzle",
+   "material": "PA",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-guider-2s-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M118",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 171
+  },
+  {
+   "variant": "flashforge-guider-2s-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "first-layer",
+   "process": "flashforge/0.20mm-standard-flashforge-guider-2s-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M118",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 171
+  },
+  {
+   "variant": "flashforge-guider-2s-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "multi-object",
+   "process": "flashforge/0.20mm-standard-flashforge-guider-2s-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M118",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 171
+  },
+  {
+   "variant": "flashforge-guider-2s-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "thin-wall",
+   "process": "flashforge/0.20mm-standard-flashforge-guider-2s-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M118",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 171
+  },
+  {
+   "variant": "flashforge-guider-2s-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "overhang-supports",
+   "process": "flashforge/0.20mm-standard-flashforge-guider-2s-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M118",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 171
+  },
+  {
+   "variant": "flashforge-guider-2s-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "near-boundary",
+   "process": "flashforge/0.20mm-standard-flashforge-guider-2s-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M118",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 171
+  },
+  {
+   "variant": "flashforge-guider-2s-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "setting-change",
+   "process": "flashforge/0.20mm-standard-flashforge-guider-2s-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M118",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 171
+  },
+  {
+   "variant": "flashforge-guider-2s-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "oversize",
+   "process": "flashforge/0.20mm-standard-flashforge-guider-2s-0.4-nozzle",
+   "ok": true,
+   "failures": [],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "flashforge-guider-2s-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.12mm-detail-flashforge-guider-2s-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M118",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 170
+  },
+  {
+   "variant": "flashforge-guider-2s-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.16mm-optimal-flashforge-guider-2s-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M118",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 170
+  },
+  {
+   "variant": "flashforge-guider-2s-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.30mm-draft-flashforge-guider-2s-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "heating: Never waits for the nozzle to heat (M109)."
+   ],
+   "warnings": [
+    "bed",
+    "temps-settings"
+   ],
+   "commands": [
+    "G161",
+    "G162",
+    "G21",
+    "G28",
+    "G90",
+    "G91",
+    "G92",
+    "M104",
+    "M106",
+    "M107",
+    "M118",
+    "M132",
+    "M140",
+    "M18",
+    "M201",
+    "M203",
+    "M204",
+    "M205",
+    "M6",
+    "M651",
+    "M652",
+    "M7",
+    "M73",
+    "M82",
+    "M900"
+   ],
+   "keysChecked": 171
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-g3u-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 296
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.4-nozzle",
+   "material": "PETG",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-g3u-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 296
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.4-nozzle",
+   "material": "ABS",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-g3u-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 296
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.4-nozzle",
+   "material": "ASA",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-g3u-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 296
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.4-nozzle",
+   "material": "TPU",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-g3u-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 282
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.4-nozzle",
+   "material": "PA",
+   "scenario": "cube",
+   "process": "flashforge/0.20mm-standard-flashforge-g3u-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 296
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "first-layer",
+   "process": "flashforge/0.20mm-standard-flashforge-g3u-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 296
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "multi-object",
+   "process": "flashforge/0.20mm-standard-flashforge-g3u-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 296
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "thin-wall",
+   "process": "flashforge/0.20mm-standard-flashforge-g3u-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 296
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "overhang-supports",
+   "process": "flashforge/0.20mm-standard-flashforge-g3u-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 296
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "near-boundary",
+   "process": "flashforge/0.20mm-standard-flashforge-g3u-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 296
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "setting-change",
+   "process": "flashforge/0.20mm-standard-flashforge-g3u-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 296
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "oversize",
+   "process": "flashforge/0.20mm-standard-flashforge-g3u-0.4-nozzle",
+   "ok": true,
+   "failures": [],
+   "warnings": [],
+   "commands": []
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.12mm-fine-flashforge-g3u-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 296
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.4-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.24mm-draft-flashforge-g3u-0.4-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 296
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.6-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.30mm-standard-flashforge-g3u-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 182
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.6-nozzle",
+   "material": "PETG",
+   "scenario": "cube",
+   "process": "flashforge/0.30mm-standard-flashforge-g3u-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 182
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.6-nozzle",
+   "material": "ABS",
+   "scenario": "cube",
+   "process": "flashforge/0.30mm-standard-flashforge-g3u-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 182
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.6-nozzle",
+   "material": "ASA",
+   "scenario": "cube",
+   "process": "flashforge/0.30mm-standard-flashforge-g3u-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 182
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.6-nozzle",
+   "material": "TPU",
+   "scenario": "cube",
+   "process": "flashforge/0.30mm-standard-flashforge-g3u-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 168
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.6-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.18mm-standard-flashforge-g3u-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 182
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.6-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.42mm-standard-flashforge-g3u-0.6-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 182
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.8-nozzle",
+   "material": "PLA",
+   "scenario": "cube",
+   "process": "flashforge/0.40mm-standard-flashforge-g3u-0.8-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 181
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.8-nozzle",
+   "material": "PETG",
+   "scenario": "cube",
+   "process": "flashforge/0.40mm-standard-flashforge-g3u-0.8-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 181
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.8-nozzle",
+   "material": "ABS",
+   "scenario": "cube",
+   "process": "flashforge/0.40mm-standard-flashforge-g3u-0.8-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 181
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.8-nozzle",
+   "material": "ASA",
+   "scenario": "cube",
+   "process": "flashforge/0.40mm-standard-flashforge-g3u-0.8-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_PRESSURE_ADVANCE",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 181
+  },
+  {
+   "variant": "flashforge-guider-3-ultra-0.8-nozzle",
+   "material": "TPU",
+   "scenario": "cube",
+   "process": "flashforge/0.40mm-standard-flashforge-g3u-0.8-nozzle",
+   "ok": false,
+   "failures": [
+    "homing: No homing command (G28)."
+   ],
+   "warnings": [
+    "end"
+   ],
+   "commands": [
+    "G21",
+    "G90",
+    "G92",
+    "M104",
+    "M106",
+    "M109",
+    "M140",
+    "M190",
+    "M73",
+    "M83",
+    "SET_VELOCITY_LIMIT",
+    "T0"
+   ],
+   "keysChecked": 167
+  }
+ ]
+}

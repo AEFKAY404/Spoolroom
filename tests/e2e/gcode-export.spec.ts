@@ -19,7 +19,7 @@ import { expect, test, type Download, type Page, type Request } from "@playwrigh
 import pg from "pg";
 import { addSpool, gotoStudio, openPrintSettings, signup } from "./helpers";
 
-const ENGINE = existsSync(join(process.cwd(), "public/engines/orcawasm/2.4.2-patch29-sr1/slicer-mt.wasm"));
+const ENGINE = existsSync(join(process.cwd(), "public/engines/orcawasm/2.4.2-patch29-sr2/slicer-mt.wasm"));
 const model = (f: string) => join(process.cwd(), "tests/fixtures/models", f);
 type W = {
   __spoolroomPrepare?: { getSnapshot(): { meshes: unknown[] } };

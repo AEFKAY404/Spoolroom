@@ -16,11 +16,11 @@
   "presetFiles": 11895,
   "machineModels": 384,
   "machineVariants": 1001,
-  "candidates": 689,
-  "rejected": 312,
-  "processes": 2097,
-  "filaments": 520,
-  "publishedFiles": 3956,
+  "candidates": 712,
+  "rejected": 289,
+  "processes": 2154,
+  "filaments": 540,
+  "publishedFiles": 4047,
   "findings": 0
  },
  "findings": [],
@@ -11740,9 +11740,15 @@
     "e6e3c0877e1a2b94ae84bdb102ae28e0c95417ffde0e430f3045d371ab56af98",
     "9b1f263dc060ecc69e9a7befb539fd843cee1c90a495c917b927655c0a95afbe"
    ],
-   "processes": [],
-   "defaultProcess": null,
-   "materials": {},
+   "processes": [
+    "chuanying/0.12mm-standard-chuanying-x1-0.25-nozzle"
+   ],
+   "defaultProcess": "chuanying/0.12mm-standard-chuanying-x1-0.25-nozzle",
+   "materials": {
+    "PLA": "orcafilamentlibrary/generic-pla-system",
+    "PETG": "orcafilamentlibrary/generic-petg-system",
+    "TPU": "orcafilamentlibrary/generic-tpu-system"
+   },
    "materialReasons": {
     "ABS": "The printer's vendor ships no ABS profile for it.",
     "ASA": "The printer's vendor ships no ASA profile for it.",
@@ -11777,10 +11783,8 @@
     "startMacro": null
    },
    "popular": false,
-   "candidate": false,
-   "reasons": [
-    "The printable area starts at -110, -110 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
-   ]
+   "candidate": true,
+   "reasons": []
   },
   {
    "id": "chuanying-x1-0.4-nozzle",
@@ -11808,9 +11812,17 @@
     "e6e3c0877e1a2b94ae84bdb102ae28e0c95417ffde0e430f3045d371ab56af98",
     "7c7ba698ecb1112d7d728776df0224b47d85c35913745cbe9cc6cb895e7d65e0"
    ],
-   "processes": [],
-   "defaultProcess": null,
-   "materials": {},
+   "processes": [
+    "chuanying/0.20mm-standard-chuanying-x1-0.4-nozzle"
+   ],
+   "defaultProcess": "chuanying/0.20mm-standard-chuanying-x1-0.4-nozzle",
+   "materials": {
+    "PLA": "chuanying/chuanying-generic-pla",
+    "PETG": "chuanying/chuanying-generic-petg",
+    "ABS": "chuanying/chuanying-generic-abs",
+    "ASA": "chuanying/chuanying-generic-asa",
+    "TPU": "chuanying/chuanying-generic-tpu"
+   },
    "materialReasons": {
     "PA": "The printer's vendor ships no PA profile for it.",
     "PC": "The printer's vendor ships no PC profile for it."
@@ -11843,10 +11855,8 @@
     "startMacro": null
    },
    "popular": false,
-   "candidate": false,
-   "reasons": [
-    "The printable area starts at -110, -110 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
-   ]
+   "candidate": true,
+   "reasons": []
   },
   {
    "id": "chuanying-x1-0.6-nozzle",
@@ -11874,9 +11884,17 @@
     "e6e3c0877e1a2b94ae84bdb102ae28e0c95417ffde0e430f3045d371ab56af98",
     "4b483aeb346c659f55daf0706cd1d9b36becf620cafe007bcb848e2e42cf5b2b"
    ],
-   "processes": [],
-   "defaultProcess": null,
-   "materials": {},
+   "processes": [
+    "chuanying/0.30mm-standard-chuanying-x1-0.6-nozzle"
+   ],
+   "defaultProcess": "chuanying/0.30mm-standard-chuanying-x1-0.6-nozzle",
+   "materials": {
+    "PLA": "chuanying/chuanying-generic-pla",
+    "PETG": "chuanying/chuanying-generic-petg",
+    "ABS": "chuanying/chuanying-generic-abs",
+    "ASA": "chuanying/chuanying-generic-asa",
+    "TPU": "chuanying/chuanying-generic-tpu"
+   },
    "materialReasons": {
     "PA": "The printer's vendor ships no PA profile for it.",
     "PC": "The printer's vendor ships no PC profile for it."
@@ -11909,10 +11927,8 @@
     "startMacro": null
    },
    "popular": false,
-   "candidate": false,
-   "reasons": [
-    "The printable area starts at -110, -110 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
-   ]
+   "candidate": true,
+   "reasons": []
   },
   {
    "id": "chuanying-x1-0.8-nozzle",
@@ -11940,9 +11956,17 @@
     "e6e3c0877e1a2b94ae84bdb102ae28e0c95417ffde0e430f3045d371ab56af98",
     "76a16149a41bdd843603d4ddef613c7372d6912d9074298fd7ae18bdfad5c227"
    ],
-   "processes": [],
-   "defaultProcess": null,
-   "materials": {},
+   "processes": [
+    "chuanying/0.40mm-standard-chuanying-x1-0.8-nozzle"
+   ],
+   "defaultProcess": "chuanying/0.40mm-standard-chuanying-x1-0.8-nozzle",
+   "materials": {
+    "PLA": "chuanying/chuanying-generic-pla",
+    "PETG": "chuanying/chuanying-generic-petg",
+    "ABS": "chuanying/chuanying-generic-abs",
+    "ASA": "chuanying/chuanying-generic-asa",
+    "TPU": "chuanying/chuanying-generic-tpu"
+   },
    "materialReasons": {
     "PA": "The printer's vendor ships no PA profile for it.",
     "PC": "The printer's vendor ships no PC profile for it."
@@ -11973,10 +11997,8 @@
     "startMacro": null
    },
    "popular": false,
-   "candidate": false,
-   "reasons": [
-    "The printable area starts at -110, -110 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
-   ]
+   "candidate": true,
+   "reasons": []
   },
   {
    "id": "co-print-chromaset-0.4-nozzle",
@@ -22138,9 +22160,18 @@
     "7e28155f2965189ffe9f90ed019aa7e35118ec5f68c6ed80081518de76c19752",
     "e51087b4a25913c7d97ac747787864531edf29a112f9b199cff9562b01081ad8"
    ],
-   "processes": [],
-   "defaultProcess": null,
-   "materials": {},
+   "processes": [
+    "dremel/.05mm-super-detail-dremel-3d40-0.4",
+    "dremel/.10mm-detail-dremel-3d40-0.4",
+    "dremel/.20mm-standard-dremel-3d40-0.4",
+    "dremel/.30mm-draft-dremel-3d40-0.4"
+   ],
+   "defaultProcess": "dremel/.20mm-standard-dremel-3d40-0.4",
+   "materials": {
+    "PLA": "dremel/dremel-generic-pla-3d40-all",
+    "PETG": "orcafilamentlibrary/generic-petg-system",
+    "TPU": "orcafilamentlibrary/generic-tpu-system"
+   },
    "materialReasons": {
     "ABS": "The printer's vendor ships no ABS profile for it.",
     "ASA": "The printer's vendor ships no ASA profile for it.",
@@ -22181,10 +22212,8 @@
     "startMacro": null
    },
    "popular": false,
-   "candidate": false,
-   "reasons": [
-    "The printable area starts at -127.5, -77.5 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
-   ]
+   "candidate": true,
+   "reasons": []
   },
   {
    "id": "dremel-3d45-0.4-nozzle",
@@ -22211,9 +22240,18 @@
     "7e28155f2965189ffe9f90ed019aa7e35118ec5f68c6ed80081518de76c19752",
     "e10b8fd6f22d14e0ac85f3a5521706ec25e20c418a3aec4ec9e92f245b681838"
    ],
-   "processes": [],
-   "defaultProcess": null,
-   "materials": {},
+   "processes": [
+    "dremel/.05mm-super-detail-dremel-3d45-0.4",
+    "dremel/.10mm-detail-dremel-3d45-0.4",
+    "dremel/.20mm-standard-dremel-3d45-0.4",
+    "dremel/.30mm-draft-dremel-3d45-0.4"
+   ],
+   "defaultProcess": "dremel/.20mm-standard-dremel-3d45-0.4",
+   "materials": {
+    "PLA": "dremel/dremel-generic-pla-3d45-all",
+    "PETG": "orcafilamentlibrary/generic-petg-system",
+    "TPU": "orcafilamentlibrary/generic-tpu-system"
+   },
    "materialReasons": {
     "ABS": "The printer's vendor ships no ABS profile for it.",
     "ASA": "The printer's vendor ships no ASA profile for it.",
@@ -22245,10 +22283,8 @@
     "startMacro": null
    },
    "popular": false,
-   "candidate": false,
-   "reasons": [
-    "The printable area starts at -127.5, -77.5 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
-   ]
+   "candidate": true,
+   "reasons": []
   },
   {
    "id": "elegoo-centauri-0.2-nozzle",
@@ -30029,8 +30065,7 @@
    "popular": false,
    "candidate": false,
    "reasons": [
-    "2 extruders or tool heads: Spoolroom slices for single-extruder printers only.",
-    "The printable area starts at -75, -75 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "2 extruders or tool heads: Spoolroom slices for single-extruder printers only."
    ]
   },
   {
@@ -30111,8 +30146,7 @@
    "popular": false,
    "candidate": false,
    "reasons": [
-    "2 extruders or tool heads: Spoolroom slices for single-extruder printers only.",
-    "The printable area starts at -75, -75 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
+    "2 extruders or tool heads: Spoolroom slices for single-extruder printers only."
    ]
   },
   {
@@ -30141,9 +30175,17 @@
     "c2cec2d284de8a359540094ed92cb59ec9d7490e1659c7be437d1ccabcff1256",
     "167488769e9df806fcc75a1942931d7e8d1b82d717d2def6f4664a1e28e2505c"
    ],
-   "processes": [],
-   "defaultProcess": null,
-   "materials": {},
+   "processes": [
+    "flashforge/0.13mm-standard-flashforge-ad4-0.3-nozzle"
+   ],
+   "defaultProcess": "flashforge/0.13mm-standard-flashforge-ad4-0.3-nozzle",
+   "materials": {
+    "PLA": "flashforge/generic-pla-flashforge-ad4",
+    "PETG": "flashforge/generic-petg-flashforge-ad4",
+    "ABS": "flashforge/generic-abs-flashforge-ad4",
+    "ASA": "flashforge/generic-asa-flashforge-ad4",
+    "TPU": "flashforge/generic-tpu-flashforge-ad4"
+   },
    "materialReasons": {
     "PA": "The printer's vendor ships no PA profile for it.",
     "PC": "The printer's vendor ships no PC profile for it."
@@ -30186,10 +30228,8 @@
     "startMacro": null
    },
    "popular": false,
-   "candidate": false,
-   "reasons": [
-    "The printable area starts at -110, -100 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
-   ]
+   "candidate": true,
+   "reasons": []
   },
   {
    "id": "flashforge-adventurer-4-series-0.4-nozzle",
@@ -30217,9 +30257,18 @@
     "c2cec2d284de8a359540094ed92cb59ec9d7490e1659c7be437d1ccabcff1256",
     "85409aef864d8cdaa3abf8593a23b54b1e73b9f79f786022ceaad367c13b2872"
    ],
-   "processes": [],
-   "defaultProcess": null,
-   "materials": {},
+   "processes": [
+    "flashforge/0.20mm-standard-flashforge-ad4-0.4-nozzle",
+    "flashforge/0.30mm-fast-flashforge-ad4-0.4-nozzle"
+   ],
+   "defaultProcess": "flashforge/0.20mm-standard-flashforge-ad4-0.4-nozzle",
+   "materials": {
+    "PLA": "flashforge/generic-pla-flashforge-ad4",
+    "PETG": "flashforge/generic-petg-flashforge-ad4",
+    "ABS": "flashforge/generic-abs-flashforge-ad4",
+    "ASA": "flashforge/generic-asa-flashforge-ad4",
+    "TPU": "flashforge/generic-tpu-flashforge-ad4"
+   },
    "materialReasons": {
     "PA": "The printer's vendor ships no PA profile for it.",
     "PC": "The printer's vendor ships no PC profile for it."
@@ -30262,10 +30311,8 @@
     "startMacro": null
    },
    "popular": false,
-   "candidate": false,
-   "reasons": [
-    "The printable area starts at -110, -100 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
-   ]
+   "candidate": true,
+   "reasons": []
   },
   {
    "id": "flashforge-adventurer-4-series-hs-nozzle",
@@ -30293,9 +30340,15 @@
     "c2cec2d284de8a359540094ed92cb59ec9d7490e1659c7be437d1ccabcff1256",
     "a6625104459430db80274da5d7348e41e28231d8828403d658b86c867f47103f"
    ],
-   "processes": [],
-   "defaultProcess": null,
-   "materials": {},
+   "processes": [
+    "flashforge/0.20mm-high-speed-flashforge-ad4-hs-nozzle"
+   ],
+   "defaultProcess": "flashforge/0.20mm-high-speed-flashforge-ad4-hs-nozzle",
+   "materials": {
+    "PLA": "flashforge/generic-pla-high-speed-flashforge-ad4",
+    "PETG": "orcafilamentlibrary/generic-petg-system",
+    "TPU": "orcafilamentlibrary/generic-tpu-system"
+   },
    "materialReasons": {
     "ABS": "The printer's vendor ships no ABS profile for it.",
     "ASA": "The printer's vendor ships no ASA profile for it.",
@@ -30340,10 +30393,8 @@
     "startMacro": null
    },
    "popular": false,
-   "candidate": false,
-   "reasons": [
-    "The printable area starts at -110, -100 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
-   ]
+   "candidate": true,
+   "reasons": []
   },
   {
    "id": "flashforge-adventurer-4-series-0.6-nozzle",
@@ -30371,9 +30422,17 @@
     "c2cec2d284de8a359540094ed92cb59ec9d7490e1659c7be437d1ccabcff1256",
     "8026f636cd7398b4bef956042294575aa47f1f9c8aa3e0c46651fd2abbc29071"
    ],
-   "processes": [],
-   "defaultProcess": null,
-   "materials": {},
+   "processes": [
+    "flashforge/0.30mm-standard-flashforge-ad4-0.6-nozzle"
+   ],
+   "defaultProcess": "flashforge/0.30mm-standard-flashforge-ad4-0.6-nozzle",
+   "materials": {
+    "PLA": "flashforge/generic-pla-flashforge-ad4",
+    "PETG": "flashforge/generic-petg-flashforge-ad4",
+    "ABS": "flashforge/generic-abs-flashforge-ad4",
+    "ASA": "flashforge/generic-asa-flashforge-ad4",
+    "TPU": "flashforge/generic-tpu-flashforge-ad4"
+   },
    "materialReasons": {
     "PA": "The printer's vendor ships no PA profile for it.",
     "PC": "The printer's vendor ships no PC profile for it."
@@ -30416,10 +30475,8 @@
     "startMacro": null
    },
    "popular": false,
-   "candidate": false,
-   "reasons": [
-    "The printable area starts at -110, -100 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
-   ]
+   "candidate": true,
+   "reasons": []
   },
   {
    "id": "flashforge-adventurer-5m-0.25-nozzle",
@@ -30447,9 +30504,21 @@
     "b5981f8458859d8e910fc22a3262e5f4044a9c8b43bec01b8051ee21382f58e3",
     "61978cb598f5241efb803d81e4f6efbc71fb21a3c797b256325fb4dc440aa150"
    ],
-   "processes": [],
-   "defaultProcess": null,
-   "materials": {},
+   "processes": [
+    "flashforge/0.06mm-standard-flashforge-ad5m-0.25-nozzle",
+    "flashforge/0.08mm-standard-flashforge-ad5m-0.25-nozzle",
+    "flashforge/0.10mm-standard-flashforge-ad5m-0.25-nozzle",
+    "flashforge/0.12mm-standard-flashforge-ad5m-0.25-nozzle",
+    "flashforge/0.14mm-standard-flashforge-ad5m-0.25-nozzle"
+   ],
+   "defaultProcess": "flashforge/0.12mm-standard-flashforge-ad5m-0.25-nozzle",
+   "materials": {
+    "PLA": "flashforge/flashforge-generic-pla-ff-ad5m-0.25-nozzle",
+    "PETG": "flashforge/flashforge-generic-petg-ff-ad5m-0.25-nozzle",
+    "ABS": "flashforge/flashforge-generic-abs-ff-ad5m-0.25-nozzle",
+    "ASA": "flashforge/flashforge-generic-asa-ff-ad5m-0.25-nozzle",
+    "TPU": "orcafilamentlibrary/generic-tpu-system"
+   },
    "materialReasons": {
     "PA": "The printer's vendor ships no PA profile for it.",
     "PC": "The printer's vendor ships no PC profile for it."
@@ -30483,10 +30552,8 @@
     "startMacro": null
    },
    "popular": true,
-   "candidate": false,
-   "reasons": [
-    "The printable area starts at -110, -110 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
-   ]
+   "candidate": true,
+   "reasons": []
   },
   {
    "id": "flashforge-adventurer-5m-0.4-nozzle",
@@ -30514,9 +30581,19 @@
     "b5981f8458859d8e910fc22a3262e5f4044a9c8b43bec01b8051ee21382f58e3",
     "34b2b9d22fed2157f956f263bc28491c7ef53764bf4f5ca3f6a302cdad342958"
    ],
-   "processes": [],
-   "defaultProcess": null,
-   "materials": {},
+   "processes": [
+    "flashforge/0.12mm-fine-flashforge-ad5m-0.4-nozzle",
+    "flashforge/0.20mm-standard-flashforge-ad5m-0.4-nozzle",
+    "flashforge/0.24mm-draft-flashforge-ad5m-0.4-nozzle"
+   ],
+   "defaultProcess": "flashforge/0.20mm-standard-flashforge-ad5m-0.4-nozzle",
+   "materials": {
+    "PLA": "flashforge/flashforge-generic-pla",
+    "PETG": "flashforge/flashforge-generic-petg",
+    "ABS": "flashforge/flashforge-generic-abs",
+    "ASA": "flashforge/flashforge-generic-asa",
+    "TPU": "flashforge/flashforge-generic-tpu"
+   },
    "materialReasons": {
     "PA": "The printer's vendor ships no PA profile for it.",
     "PC": "The printer's vendor ships no PC profile for it."
@@ -30550,10 +30627,8 @@
     "startMacro": null
    },
    "popular": true,
-   "candidate": false,
-   "reasons": [
-    "The printable area starts at -110, -110 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
-   ]
+   "candidate": true,
+   "reasons": []
   },
   {
    "id": "flashforge-adventurer-5m-0.6-nozzle",
@@ -30581,9 +30656,19 @@
     "b5981f8458859d8e910fc22a3262e5f4044a9c8b43bec01b8051ee21382f58e3",
     "d7549857a1dbf054c686d4029bff4249d8fa345bd8696b73b015f01a4e873c49"
    ],
-   "processes": [],
-   "defaultProcess": null,
-   "materials": {},
+   "processes": [
+    "flashforge/0.18mm-fine-flashforge-ad5m-0.6-nozzle",
+    "flashforge/0.30mm-standard-flashforge-ad5m-0.6-nozzle",
+    "flashforge/0.42mm-draft-flashforge-ad5m-0.6-nozzle"
+   ],
+   "defaultProcess": "flashforge/0.30mm-standard-flashforge-ad5m-0.6-nozzle",
+   "materials": {
+    "PLA": "flashforge/flashforge-generic-pla",
+    "PETG": "flashforge/flashforge-generic-petg",
+    "ABS": "flashforge/flashforge-generic-abs",
+    "ASA": "flashforge/flashforge-generic-asa",
+    "TPU": "flashforge/flashforge-generic-tpu"
+   },
    "materialReasons": {
     "PA": "The printer's vendor ships no PA profile for it.",
     "PC": "The printer's vendor ships no PC profile for it."
@@ -30617,10 +30702,8 @@
     "startMacro": null
    },
    "popular": true,
-   "candidate": false,
-   "reasons": [
-    "The printable area starts at -110, -110 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
-   ]
+   "candidate": true,
+   "reasons": []
   },
   {
    "id": "flashforge-adventurer-5m-0.8-nozzle",
@@ -30648,9 +30731,19 @@
     "b5981f8458859d8e910fc22a3262e5f4044a9c8b43bec01b8051ee21382f58e3",
     "9d776a39edf61de5c42cf991513397a1565d88bf46efe64f325ed207eca0e70b"
    ],
-   "processes": [],
-   "defaultProcess": null,
-   "materials": {},
+   "processes": [
+    "flashforge/0.24mm-fine-flashforge-ad5m-0.8-nozzle",
+    "flashforge/0.40mm-standard-flashforge-ad5m-0.8-nozzle",
+    "flashforge/0.56mm-draft-flashforge-ad5m-0.8-nozzle"
+   ],
+   "defaultProcess": "flashforge/0.40mm-standard-flashforge-ad5m-0.8-nozzle",
+   "materials": {
+    "PLA": "flashforge/flashforge-generic-pla",
+    "PETG": "flashforge/flashforge-generic-petg",
+    "ABS": "flashforge/flashforge-generic-abs",
+    "ASA": "flashforge/flashforge-generic-asa",
+    "TPU": "flashforge/flashforge-generic-tpu"
+   },
    "materialReasons": {
     "PA": "The printer's vendor ships no PA profile for it.",
     "PC": "The printer's vendor ships no PC profile for it."
@@ -30684,10 +30777,8 @@
     "startMacro": null
    },
    "popular": true,
-   "candidate": false,
-   "reasons": [
-    "The printable area starts at -110, -110 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
-   ]
+   "candidate": true,
+   "reasons": []
   },
   {
    "id": "flashforge-adventurer-5m-pro-0.25-nozzle",
@@ -30715,9 +30806,21 @@
     "b5981f8458859d8e910fc22a3262e5f4044a9c8b43bec01b8051ee21382f58e3",
     "37d8769ef2b5650a989d9737fd299620c68595deb8722fc52c618edf97f27a7b"
    ],
-   "processes": [],
-   "defaultProcess": null,
-   "materials": {},
+   "processes": [
+    "flashforge/0.06mm-standard-flashforge-ad5m-pro-0.25-nozzle",
+    "flashforge/0.08mm-standard-flashforge-ad5m-pro-0.25-nozzle",
+    "flashforge/0.10mm-standard-flashforge-ad5m-pro-0.25-nozzle",
+    "flashforge/0.12mm-standard-flashforge-ad5m-pro-0.25-nozzle",
+    "flashforge/0.14mm-standard-flashforge-ad5m-pro-0.25-nozzle"
+   ],
+   "defaultProcess": "flashforge/0.12mm-standard-flashforge-ad5m-pro-0.25-nozzle",
+   "materials": {
+    "PLA": "flashforge/flashforge-generic-pla-ff-ad5m-0.25-nozzle",
+    "PETG": "flashforge/flashforge-generic-petg-ff-ad5m-0.25-nozzle",
+    "ABS": "flashforge/flashforge-generic-abs-ff-ad5m-0.25-nozzle",
+    "ASA": "flashforge/flashforge-generic-asa-ff-ad5m-0.25-nozzle",
+    "TPU": "orcafilamentlibrary/generic-tpu-system"
+   },
    "materialReasons": {
     "PA": "The printer's vendor ships no PA profile for it.",
     "PC": "The printer's vendor ships no PC profile for it."
@@ -30751,10 +30854,8 @@
     "startMacro": null
    },
    "popular": true,
-   "candidate": false,
-   "reasons": [
-    "The printable area starts at -110, -110 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
-   ]
+   "candidate": true,
+   "reasons": []
   },
   {
    "id": "flashforge-adventurer-5m-pro-0.4-nozzle",
@@ -30782,9 +30883,19 @@
     "b5981f8458859d8e910fc22a3262e5f4044a9c8b43bec01b8051ee21382f58e3",
     "2d5c20fac0e21074118704033b35d174282ee3050bdcccf9542df7cf041cfed8"
    ],
-   "processes": [],
-   "defaultProcess": null,
-   "materials": {},
+   "processes": [
+    "flashforge/0.12mm-fine-flashforge-ad5m-pro-0.4-nozzle",
+    "flashforge/0.20mm-standard-flashforge-ad5m-pro-0.4-nozzle",
+    "flashforge/0.24mm-draft-flashforge-ad5m-pro-0.4-nozzle"
+   ],
+   "defaultProcess": "flashforge/0.20mm-standard-flashforge-ad5m-pro-0.4-nozzle",
+   "materials": {
+    "PLA": "flashforge/flashforge-generic-pla",
+    "PETG": "flashforge/flashforge-generic-petg",
+    "ABS": "flashforge/flashforge-generic-abs",
+    "ASA": "flashforge/flashforge-generic-asa",
+    "TPU": "flashforge/flashforge-generic-tpu"
+   },
    "materialReasons": {
     "PA": "The printer's vendor ships no PA profile for it.",
     "PC": "The printer's vendor ships no PC profile for it."
@@ -30818,10 +30929,8 @@
     "startMacro": null
    },
    "popular": true,
-   "candidate": false,
-   "reasons": [
-    "The printable area starts at -110, -110 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
-   ]
+   "candidate": true,
+   "reasons": []
   },
   {
    "id": "flashforge-adventurer-5m-pro-0.6-nozzle",
@@ -30849,9 +30958,19 @@
     "b5981f8458859d8e910fc22a3262e5f4044a9c8b43bec01b8051ee21382f58e3",
     "77658a5b6249e23809a089743c8d3124a4128d3aab9fd59627ecd3d22d70e9bc"
    ],
-   "processes": [],
-   "defaultProcess": null,
-   "materials": {},
+   "processes": [
+    "flashforge/0.18mm-fine-flashforge-ad5m-pro-0.6-nozzle",
+    "flashforge/0.30mm-standard-flashforge-ad5m-pro-0.6-nozzle",
+    "flashforge/0.42mm-draft-flashforge-ad5m-pro-0.6-nozzle"
+   ],
+   "defaultProcess": "flashforge/0.30mm-standard-flashforge-ad5m-pro-0.6-nozzle",
+   "materials": {
+    "PLA": "flashforge/flashforge-generic-pla",
+    "PETG": "flashforge/flashforge-generic-petg",
+    "ABS": "flashforge/flashforge-generic-abs",
+    "ASA": "flashforge/flashforge-generic-asa",
+    "TPU": "flashforge/flashforge-generic-tpu"
+   },
    "materialReasons": {
     "PA": "The printer's vendor ships no PA profile for it.",
     "PC": "The printer's vendor ships no PC profile for it."
@@ -30885,10 +31004,8 @@
     "startMacro": null
    },
    "popular": true,
-   "candidate": false,
-   "reasons": [
-    "The printable area starts at -110, -110 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
-   ]
+   "candidate": true,
+   "reasons": []
   },
   {
    "id": "flashforge-adventurer-5m-pro-0.8-nozzle",
@@ -30916,9 +31033,19 @@
     "b5981f8458859d8e910fc22a3262e5f4044a9c8b43bec01b8051ee21382f58e3",
     "7a66f82104524c2a69b04019f31a4791145a52ca074d11e1d54a0d4c9a403d56"
    ],
-   "processes": [],
-   "defaultProcess": null,
-   "materials": {},
+   "processes": [
+    "flashforge/0.24mm-fine-flashforge-ad5m-pro-0.8-nozzle",
+    "flashforge/0.40mm-standard-flashforge-ad5m-pro-0.8-nozzle",
+    "flashforge/0.56mm-draft-flashforge-ad5m-pro-0.8-nozzle"
+   ],
+   "defaultProcess": "flashforge/0.40mm-standard-flashforge-ad5m-pro-0.8-nozzle",
+   "materials": {
+    "PLA": "flashforge/flashforge-generic-pla",
+    "PETG": "flashforge/flashforge-generic-petg",
+    "ABS": "flashforge/flashforge-generic-abs",
+    "ASA": "flashforge/flashforge-generic-asa",
+    "TPU": "flashforge/flashforge-generic-tpu"
+   },
    "materialReasons": {
     "PA": "The printer's vendor ships no PA profile for it.",
     "PC": "The printer's vendor ships no PC profile for it."
@@ -30952,10 +31079,8 @@
     "startMacro": null
    },
    "popular": true,
-   "candidate": false,
-   "reasons": [
-    "The printable area starts at -110, -110 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
-   ]
+   "candidate": true,
+   "reasons": []
   },
   {
    "id": "flashforge-artemis-0.4-nozzle",
@@ -30983,9 +31108,15 @@
     "111f73a0d67f95eddaa48bfd427e6e6f6ee69ea9f18df5a86735fbf5479471c8",
     "64253dcfd85b83928aab37ca9d2b831ae2c8dec5c2cee66be1b9933d6c1dc5c8"
    ],
-   "processes": [],
-   "defaultProcess": null,
-   "materials": {},
+   "processes": [
+    "flashforge/0.20mm-standard-flashforge-artemis-0.4-nozzle"
+   ],
+   "defaultProcess": "flashforge/0.20mm-standard-flashforge-artemis-0.4-nozzle",
+   "materials": {
+    "PLA": "orcafilamentlibrary/generic-pla-system",
+    "PETG": "flashforge/generic-petg-flashforge-artemis",
+    "TPU": "orcafilamentlibrary/generic-tpu-system"
+   },
    "materialReasons": {
     "ABS": "The printer's vendor ships no ABS profile for it.",
     "ASA": "The printer's vendor ships no ASA profile for it.",
@@ -31031,10 +31162,8 @@
     "startMacro": null
    },
    "popular": false,
-   "candidate": false,
-   "reasons": [
-    "The printable area starts at -95, -97.5 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
-   ]
+   "candidate": true,
+   "reasons": []
   },
   {
    "id": "flashforge-creator-5-0.4-nozzle",
@@ -31487,9 +31616,21 @@
     "b404af24ba2d4eabdb6a19589222562744642d000e7cfa09410e7ede142c97ae",
     "3afd00162106d1505f21577c7e13b342be84d2fd069c621ebbf50c64949a1a72"
    ],
-   "processes": [],
-   "defaultProcess": null,
-   "materials": {},
+   "processes": [
+    "flashforge/0.12mm-detail-flashforge-guider-2s-0.4-nozzle",
+    "flashforge/0.16mm-optimal-flashforge-guider-2s-0.4-nozzle",
+    "flashforge/0.20mm-standard-flashforge-guider-2s-0.4-nozzle",
+    "flashforge/0.30mm-draft-flashforge-guider-2s-0.4-nozzle"
+   ],
+   "defaultProcess": "flashforge/0.20mm-standard-flashforge-guider-2s-0.4-nozzle",
+   "materials": {
+    "PLA": "flashforge/flashforge-generic-pla-g3u",
+    "PETG": "flashforge/flashforge-generic-petg-g3u",
+    "ABS": "flashforge/flashforge-generic-abs-g3u",
+    "ASA": "flashforge/flashforge-generic-asa-g3u",
+    "TPU": "orcafilamentlibrary/generic-tpu-system",
+    "PA": "flashforge/polymaker-generic-s1"
+   },
    "materialReasons": {
     "PC": "The printer's vendor ships no PC profile for it."
    },
@@ -31531,10 +31672,8 @@
     "startMacro": null
    },
    "popular": false,
-   "candidate": false,
-   "reasons": [
-    "The printable area starts at -140, -125 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
-   ]
+   "candidate": true,
+   "reasons": []
   },
   {
    "id": "flashforge-guider-3-ultra-0.4-nozzle",
@@ -31562,9 +31701,20 @@
     "7bae5bbd92ad599d288f4f79e97684cee30756c6a842928de26120de16fa5aa6",
     "b2180fb8eaf5c4e84c01e7e0ac5f548188eadb9bf1101a65e9cb2203e2f11704"
    ],
-   "processes": [],
-   "defaultProcess": null,
-   "materials": {},
+   "processes": [
+    "flashforge/0.12mm-fine-flashforge-g3u-0.4-nozzle",
+    "flashforge/0.20mm-standard-flashforge-g3u-0.4-nozzle",
+    "flashforge/0.24mm-draft-flashforge-g3u-0.4-nozzle"
+   ],
+   "defaultProcess": "flashforge/0.20mm-standard-flashforge-g3u-0.4-nozzle",
+   "materials": {
+    "PLA": "flashforge/flashforge-generic-pla-g3u",
+    "PETG": "flashforge/flashforge-generic-petg-g3u",
+    "ABS": "flashforge/flashforge-generic-abs-g3u",
+    "ASA": "flashforge/flashforge-generic-asa-g3u",
+    "TPU": "orcafilamentlibrary/generic-tpu-system",
+    "PA": "flashforge/polymaker-generic-s1"
+   },
    "materialReasons": {
     "PC": "The printer's vendor ships no PC profile for it."
    },
@@ -31600,10 +31750,8 @@
     "startMacro": null
    },
    "popular": false,
-   "candidate": false,
-   "reasons": [
-    "The printable area starts at -150, -165 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
-   ]
+   "candidate": true,
+   "reasons": []
   },
   {
    "id": "flashforge-guider-3-ultra-0.6-nozzle",
@@ -31631,9 +31779,19 @@
     "7bae5bbd92ad599d288f4f79e97684cee30756c6a842928de26120de16fa5aa6",
     "985342b8c31ba2e4dae3785674c288037135da7f57aff2e57c3b27953a781a50"
    ],
-   "processes": [],
-   "defaultProcess": null,
-   "materials": {},
+   "processes": [
+    "flashforge/0.18mm-standard-flashforge-g3u-0.6-nozzle",
+    "flashforge/0.30mm-standard-flashforge-g3u-0.6-nozzle",
+    "flashforge/0.42mm-standard-flashforge-g3u-0.6-nozzle"
+   ],
+   "defaultProcess": "flashforge/0.30mm-standard-flashforge-g3u-0.6-nozzle",
+   "materials": {
+    "PLA": "flashforge/flashforge-generic-pla-g3u",
+    "PETG": "flashforge/flashforge-generic-petg-g3u",
+    "ABS": "flashforge/flashforge-generic-abs-g3u",
+    "ASA": "flashforge/flashforge-generic-asa-g3u",
+    "TPU": "orcafilamentlibrary/generic-tpu-system"
+   },
    "materialReasons": {
     "PA": "The printer's vendor ships no PA profile for it.",
     "PC": "The printer's vendor ships no PC profile for it."
@@ -31670,10 +31828,8 @@
     "startMacro": null
    },
    "popular": false,
-   "candidate": false,
-   "reasons": [
-    "The printable area starts at -150, -165 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
-   ]
+   "candidate": true,
+   "reasons": []
   },
   {
    "id": "flashforge-guider-3-ultra-0.8-nozzle",
@@ -31701,9 +31857,17 @@
     "7bae5bbd92ad599d288f4f79e97684cee30756c6a842928de26120de16fa5aa6",
     "6fab2112632218b374e0c8542f5d7705b523234f21241a9880d17a42071dfdac"
    ],
-   "processes": [],
-   "defaultProcess": null,
-   "materials": {},
+   "processes": [
+    "flashforge/0.40mm-standard-flashforge-g3u-0.8-nozzle"
+   ],
+   "defaultProcess": "flashforge/0.40mm-standard-flashforge-g3u-0.8-nozzle",
+   "materials": {
+    "PLA": "flashforge/flashforge-generic-pla-g3u",
+    "PETG": "flashforge/flashforge-generic-petg-g3u",
+    "ABS": "flashforge/flashforge-generic-abs-g3u",
+    "ASA": "flashforge/flashforge-generic-asa-g3u",
+    "TPU": "orcafilamentlibrary/generic-tpu-system"
+   },
    "materialReasons": {
     "PA": "The printer's vendor ships no PA profile for it.",
     "PC": "The printer's vendor ships no PC profile for it."
@@ -31740,10 +31904,8 @@
     "startMacro": null
    },
    "popular": false,
-   "candidate": false,
-   "reasons": [
-    "The printable area starts at -150, -165 (centre origin); the slicing engine only places objects at positive coordinates — supporting it needs an engine change."
-   ]
+   "candidate": true,
+   "reasons": []
   },
   {
    "id": "flashforge-guider4-0.25-nozzle",
@@ -84135,6 +84297,60 @@
     "54cdc0f100e16a85fec4e1dd70d75d8e271eab9baa70381c94b045ff5f127ec7"
    ]
   },
+  "chuanying/0.12mm-standard-chuanying-x1-0.25-nozzle": {
+   "id": "chuanying/0.12mm-standard-chuanying-x1-0.25-nozzle",
+   "name": "0.12mm Standard @Chuanying X1 0.25 Nozzle",
+   "label": "0.12 mm Standard",
+   "layerHeight": 0.12,
+   "path": "Chuanying/process/0.12mm Standard @Chuanying X1 0.25 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "49e20776c5201292f2713bcc4e335b70626e80caa41898afaf707659b5f16d01",
+    "5a46da72a248c3e862e556d06b7a6dac755e99b13a41424f2347450f864b8c38",
+    "aae9f6a4c164118abb6b888bbb2d8615dcd3e36cc9bf3fdfb8ffd58c77a74dd2",
+    "a1b669a05a6b4305f7868fdb907fa7d25edde69410f952b997aaae6d37b152c7"
+   ]
+  },
+  "chuanying/0.20mm-standard-chuanying-x1-0.4-nozzle": {
+   "id": "chuanying/0.20mm-standard-chuanying-x1-0.4-nozzle",
+   "name": "0.20mm Standard @Chuanying X1 0.4 Nozzle",
+   "label": "0.20 mm Standard",
+   "layerHeight": 0.2,
+   "path": "Chuanying/process/0.20mm Standard @Chuanying X1 0.4 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "49e20776c5201292f2713bcc4e335b70626e80caa41898afaf707659b5f16d01",
+    "5a46da72a248c3e862e556d06b7a6dac755e99b13a41424f2347450f864b8c38",
+    "aae9f6a4c164118abb6b888bbb2d8615dcd3e36cc9bf3fdfb8ffd58c77a74dd2"
+   ]
+  },
+  "chuanying/0.30mm-standard-chuanying-x1-0.6-nozzle": {
+   "id": "chuanying/0.30mm-standard-chuanying-x1-0.6-nozzle",
+   "name": "0.30mm Standard @Chuanying X1 0.6 Nozzle",
+   "label": "0.30 mm Standard",
+   "layerHeight": 0.3,
+   "path": "Chuanying/process/0.30mm Standard @Chuanying X1 0.6 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "49e20776c5201292f2713bcc4e335b70626e80caa41898afaf707659b5f16d01",
+    "3dd3601fb38d8adc6154f82b1237b4356c311967a509111daeb756636b1eb936",
+    "765648b9e6beb0d8a563959079e71e9b6c9939d026b68b5a3e66e2073f5a211d"
+   ]
+  },
+  "chuanying/0.40mm-standard-chuanying-x1-0.8-nozzle": {
+   "id": "chuanying/0.40mm-standard-chuanying-x1-0.8-nozzle",
+   "name": "0.40mm Standard @Chuanying X1 0.8 Nozzle",
+   "label": "0.40 mm Standard",
+   "layerHeight": 0.4,
+   "path": "Chuanying/process/0.40mm Standard @Chuanying X1 0.8 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "49e20776c5201292f2713bcc4e335b70626e80caa41898afaf707659b5f16d01",
+    "3dd3601fb38d8adc6154f82b1237b4356c311967a509111daeb756636b1eb936",
+    "765648b9e6beb0d8a563959079e71e9b6c9939d026b68b5a3e66e2073f5a211d",
+    "3d839db204ea823ce07d8bcfc096890ef60200cbb648cc32663a597a9606b314"
+   ]
+  },
   "co-print/0.2mm-fast-co-print-chromaset-0.4": {
    "id": "co-print/0.2mm-fast-co-print-chromaset-0.4",
    "name": "0.2mm Fast @Co Print ChromaSet 0.4",
@@ -88991,6 +89207,30 @@
     "e1d4a1f51db859abce2516d2c09e67470563fe9eac707f295b81336b8c5579b0"
    ]
   },
+  "dremel/.05mm-super-detail-dremel-3d40-0.4": {
+   "id": "dremel/.05mm-super-detail-dremel-3d40-0.4",
+   "name": ".05mm Super Detail @Dremel 3D40 0.4",
+   "label": ".05mm Super Detail",
+   "layerHeight": 0.05,
+   "path": "Dremel/process/.05mm Super Detail @Dremel 3D40 0.4.json",
+   "chain": [
+    "883e18537459dcd6b295f3cbfde9b65addf0f6ae37555088c129444a9a3e1ea6",
+    "8a059c6895fd82d2b971e511a9c60e65a05c7925b25030fb8070d0cbfd17d0ef",
+    "109fbce70f55c0cf7f8f4caf5546fc30d873cfc756be3e5405fb21b9db9256b4"
+   ]
+  },
+  "dremel/.05mm-super-detail-dremel-3d45-0.4": {
+   "id": "dremel/.05mm-super-detail-dremel-3d45-0.4",
+   "name": ".05mm Super Detail @Dremel 3D45 0.4",
+   "label": ".05mm Super Detail",
+   "layerHeight": 0.05,
+   "path": "Dremel/process/.05mm Super Detail @Dremel 3D45 0.4.json",
+   "chain": [
+    "883e18537459dcd6b295f3cbfde9b65addf0f6ae37555088c129444a9a3e1ea6",
+    "8a059c6895fd82d2b971e511a9c60e65a05c7925b25030fb8070d0cbfd17d0ef",
+    "990f717d2bbd12ea01cdf47004a305141a0cfa6f4944dad8ea2229f703b02bc4"
+   ]
+  },
   "dremel/.10mm-detail-dremel-3d20-0.4": {
    "id": "dremel/.10mm-detail-dremel-3d20-0.4",
    "name": ".10mm Detail @Dremel 3D20 0.4",
@@ -89001,6 +89241,30 @@
     "883e18537459dcd6b295f3cbfde9b65addf0f6ae37555088c129444a9a3e1ea6",
     "8a059c6895fd82d2b971e511a9c60e65a05c7925b25030fb8070d0cbfd17d0ef",
     "727f5d8c8dcc46b08eaa182950c5f28a35e56489cc71bfa6737f86d78ea0ff18"
+   ]
+  },
+  "dremel/.10mm-detail-dremel-3d40-0.4": {
+   "id": "dremel/.10mm-detail-dremel-3d40-0.4",
+   "name": ".10mm Detail @Dremel 3D40 0.4",
+   "label": ".10mm Detail",
+   "layerHeight": 0.1,
+   "path": "Dremel/process/.10mm Detail @Dremel 3D40 0.4.json",
+   "chain": [
+    "883e18537459dcd6b295f3cbfde9b65addf0f6ae37555088c129444a9a3e1ea6",
+    "8a059c6895fd82d2b971e511a9c60e65a05c7925b25030fb8070d0cbfd17d0ef",
+    "5116567de9299b4dd4055683e829a77ead56365da7a2c855d635429104cfe39d"
+   ]
+  },
+  "dremel/.10mm-detail-dremel-3d45-0.4": {
+   "id": "dremel/.10mm-detail-dremel-3d45-0.4",
+   "name": ".10mm Detail @Dremel 3D45 0.4",
+   "label": ".10mm Detail",
+   "layerHeight": 0.1,
+   "path": "Dremel/process/.10mm Detail @Dremel 3D45 0.4.json",
+   "chain": [
+    "883e18537459dcd6b295f3cbfde9b65addf0f6ae37555088c129444a9a3e1ea6",
+    "8a059c6895fd82d2b971e511a9c60e65a05c7925b25030fb8070d0cbfd17d0ef",
+    "f2608d88952574e7070b9394d155e987cf34b31075f746c41088716c4502942d"
    ]
   },
   "dremel/.20mm-standard-dremel-3d20-0.4": {
@@ -89015,6 +89279,30 @@
     "66ec4757e909fc6079d4daa291897515a5003ae08c0166c7a15785836492c8cc"
    ]
   },
+  "dremel/.20mm-standard-dremel-3d40-0.4": {
+   "id": "dremel/.20mm-standard-dremel-3d40-0.4",
+   "name": ".20mm Standard @Dremel 3D40 0.4",
+   "label": ".20mm Standard",
+   "layerHeight": 0.2,
+   "path": "Dremel/process/.20mm Standard @Dremel 3D40 0.4.json",
+   "chain": [
+    "883e18537459dcd6b295f3cbfde9b65addf0f6ae37555088c129444a9a3e1ea6",
+    "8a059c6895fd82d2b971e511a9c60e65a05c7925b25030fb8070d0cbfd17d0ef",
+    "97ced9f63115513f1f0258e78299a442f1aa13954ab556d285d6e66b911a3230"
+   ]
+  },
+  "dremel/.20mm-standard-dremel-3d45-0.4": {
+   "id": "dremel/.20mm-standard-dremel-3d45-0.4",
+   "name": ".20mm Standard @Dremel 3D45 0.4",
+   "label": ".20mm Standard",
+   "layerHeight": 0.2,
+   "path": "Dremel/process/.20mm Standard @Dremel 3D45 0.4.json",
+   "chain": [
+    "883e18537459dcd6b295f3cbfde9b65addf0f6ae37555088c129444a9a3e1ea6",
+    "8a059c6895fd82d2b971e511a9c60e65a05c7925b25030fb8070d0cbfd17d0ef",
+    "76ad3690d1a5a67b945e3178f3c880fc4ab01d948c4aa03cf755b0208db75be6"
+   ]
+  },
   "dremel/.30mm-draft-dremel-3d20-0.4": {
    "id": "dremel/.30mm-draft-dremel-3d20-0.4",
    "name": ".30mm Draft @Dremel 3D20 0.4",
@@ -89025,6 +89313,30 @@
     "883e18537459dcd6b295f3cbfde9b65addf0f6ae37555088c129444a9a3e1ea6",
     "8a059c6895fd82d2b971e511a9c60e65a05c7925b25030fb8070d0cbfd17d0ef",
     "fa5218233cc4c0eeb390428d1f063584b5a1099eb5fc2b9dbb3a91647c2cebf5"
+   ]
+  },
+  "dremel/.30mm-draft-dremel-3d40-0.4": {
+   "id": "dremel/.30mm-draft-dremel-3d40-0.4",
+   "name": ".30mm Draft @Dremel 3D40 0.4",
+   "label": ".30mm Draft",
+   "layerHeight": 0.3,
+   "path": "Dremel/process/.30mm Draft @Dremel 3D40 0.4.json",
+   "chain": [
+    "883e18537459dcd6b295f3cbfde9b65addf0f6ae37555088c129444a9a3e1ea6",
+    "8a059c6895fd82d2b971e511a9c60e65a05c7925b25030fb8070d0cbfd17d0ef",
+    "cafbeff700cad333b23865d298d52cd5ba90cd9fe0a7a3b8e718b115056e7abe"
+   ]
+  },
+  "dremel/.30mm-draft-dremel-3d45-0.4": {
+   "id": "dremel/.30mm-draft-dremel-3d45-0.4",
+   "name": ".30mm Draft @Dremel 3D45 0.4",
+   "label": ".30mm Draft",
+   "layerHeight": 0.3,
+   "path": "Dremel/process/.30mm Draft @Dremel 3D45 0.4.json",
+   "chain": [
+    "883e18537459dcd6b295f3cbfde9b65addf0f6ae37555088c129444a9a3e1ea6",
+    "8a059c6895fd82d2b971e511a9c60e65a05c7925b25030fb8070d0cbfd17d0ef",
+    "9ecaf7d04dbf511e72a06af5a1edfcd484f63e204dc7af036582fde322b7bd28"
    ]
   },
   "elegoo/0.08mm-optimal-elegoo-c-0.2-nozzle": {
@@ -93199,6 +93511,66 @@
     "00b086c0872acf3d97f5b5cba5f0283fb7881fdd47cfd34bdb1e16058d37f8a0"
    ]
   },
+  "flashforge/0.06mm-standard-flashforge-ad5m-0.25-nozzle": {
+   "id": "flashforge/0.06mm-standard-flashforge-ad5m-0.25-nozzle",
+   "name": "0.06mm Standard @Flashforge AD5M 0.25 Nozzle",
+   "label": "0.06 mm Standard",
+   "layerHeight": 0.06,
+   "path": "Flashforge/process/0.06mm Standard @Flashforge AD5M 0.25 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "8d00bbfd711e39758ab5125e30522c4b28994a793fd434ab67894a41c7f53604",
+    "72047614e3596b0f70f986336ba1dbf0dc546150118d26469236b5369a184b5a",
+    "f2b47e7935d25cdf3a42fce4649ed030e8972eb6a422492a3f1da267c47be331",
+    "3d9e60873361e3944aacd5d38d8b581f8a8b19334a476459d7f9a38ea2257399"
+   ]
+  },
+  "flashforge/0.06mm-standard-flashforge-ad5m-pro-0.25-nozzle": {
+   "id": "flashforge/0.06mm-standard-flashforge-ad5m-pro-0.25-nozzle",
+   "name": "0.06mm Standard @Flashforge AD5M Pro 0.25 Nozzle",
+   "label": "0.06 mm Standard",
+   "layerHeight": 0.06,
+   "path": "Flashforge/process/0.06mm Standard @Flashforge AD5M Pro 0.25 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "8d00bbfd711e39758ab5125e30522c4b28994a793fd434ab67894a41c7f53604",
+    "7aa5035d9a9251a5bd3c8ffaf760905c61c6fdadac08e0345a2b1df9aaf0c5b2",
+    "c0549dc0a666ce0ef26d2899a5f1a5e6b594acda8fdc68482aec826244113e99",
+    "c237e037190a3f3e25e56976827a6131017584e594463ef5a800586082441f18"
+   ]
+  },
+  "flashforge/0.08mm-standard-flashforge-ad5m-0.25-nozzle": {
+   "id": "flashforge/0.08mm-standard-flashforge-ad5m-0.25-nozzle",
+   "name": "0.08mm Standard @Flashforge AD5M 0.25 Nozzle",
+   "label": "0.08 mm Standard",
+   "layerHeight": 0.08,
+   "path": "Flashforge/process/0.08mm Standard @Flashforge AD5M 0.25 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "8d00bbfd711e39758ab5125e30522c4b28994a793fd434ab67894a41c7f53604",
+    "72047614e3596b0f70f986336ba1dbf0dc546150118d26469236b5369a184b5a",
+    "f2b47e7935d25cdf3a42fce4649ed030e8972eb6a422492a3f1da267c47be331",
+    "d888122314acb806ea13d07b3552047263097869dc734937c75f4a6fa898ea39"
+   ]
+  },
+  "flashforge/0.08mm-standard-flashforge-ad5m-pro-0.25-nozzle": {
+   "id": "flashforge/0.08mm-standard-flashforge-ad5m-pro-0.25-nozzle",
+   "name": "0.08mm Standard @Flashforge AD5M Pro 0.25 Nozzle",
+   "label": "0.08 mm Standard",
+   "layerHeight": 0.08,
+   "path": "Flashforge/process/0.08mm Standard @Flashforge AD5M Pro 0.25 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "8d00bbfd711e39758ab5125e30522c4b28994a793fd434ab67894a41c7f53604",
+    "7aa5035d9a9251a5bd3c8ffaf760905c61c6fdadac08e0345a2b1df9aaf0c5b2",
+    "c0549dc0a666ce0ef26d2899a5f1a5e6b594acda8fdc68482aec826244113e99",
+    "ed9ecf4f92680a3972631122b35c7357d1741aa69b4aa3569e96fadae5e1a673"
+   ]
+  },
   "flashforge/0.10mm-standard-ff-ad5x-0.25-nozzle": {
    "id": "flashforge/0.10mm-standard-ff-ad5x-0.25-nozzle",
    "name": "0.10mm Standard @FF AD5X 0.25 nozzle",
@@ -93242,6 +93614,90 @@
     "7aa5035d9a9251a5bd3c8ffaf760905c61c6fdadac08e0345a2b1df9aaf0c5b2",
     "c0549dc0a666ce0ef26d2899a5f1a5e6b594acda8fdc68482aec826244113e99",
     "518f591d172d11ccabfdc248e75b2a800b6ae5220adf8c38b210ddf2a826f044"
+   ]
+  },
+  "flashforge/0.10mm-standard-flashforge-ad5m-0.25-nozzle": {
+   "id": "flashforge/0.10mm-standard-flashforge-ad5m-0.25-nozzle",
+   "name": "0.10mm Standard @Flashforge AD5M 0.25 Nozzle",
+   "label": "0.10 mm Standard",
+   "layerHeight": 0.1,
+   "path": "Flashforge/process/0.10mm Standard @Flashforge AD5M 0.25 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "8d00bbfd711e39758ab5125e30522c4b28994a793fd434ab67894a41c7f53604",
+    "72047614e3596b0f70f986336ba1dbf0dc546150118d26469236b5369a184b5a",
+    "f2b47e7935d25cdf3a42fce4649ed030e8972eb6a422492a3f1da267c47be331",
+    "3be457c31849aad3203b74c17cc479d58db9257d4185fe0eae698c69d91ce1f4"
+   ]
+  },
+  "flashforge/0.10mm-standard-flashforge-ad5m-pro-0.25-nozzle": {
+   "id": "flashforge/0.10mm-standard-flashforge-ad5m-pro-0.25-nozzle",
+   "name": "0.10mm Standard @Flashforge AD5M Pro 0.25 Nozzle",
+   "label": "0.10 mm Standard",
+   "layerHeight": 0.1,
+   "path": "Flashforge/process/0.10mm Standard @Flashforge AD5M Pro 0.25 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "8d00bbfd711e39758ab5125e30522c4b28994a793fd434ab67894a41c7f53604",
+    "7aa5035d9a9251a5bd3c8ffaf760905c61c6fdadac08e0345a2b1df9aaf0c5b2",
+    "c0549dc0a666ce0ef26d2899a5f1a5e6b594acda8fdc68482aec826244113e99",
+    "fae1f57dc9ba95105f25c0a44bd4d0de22b904aa1f2b7531bde6eb8c11e6a310"
+   ]
+  },
+  "flashforge/0.12mm-detail-flashforge-guider-2s-0.4-nozzle": {
+   "id": "flashforge/0.12mm-detail-flashforge-guider-2s-0.4-nozzle",
+   "name": "0.12mm Detail @Flashforge Guider 2s 0.4 nozzle",
+   "label": "0.12 mm Detail",
+   "layerHeight": 0.12,
+   "path": "Flashforge/process/0.12mm Detail @Flashforge Guider 2s 0.4 nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "8ecc471adf7bc178be440ecbfe2d5a167d599fd65705f41ac02d52f54d508f8f"
+   ]
+  },
+  "flashforge/0.12mm-fine-flashforge-ad5m-0.4-nozzle": {
+   "id": "flashforge/0.12mm-fine-flashforge-ad5m-0.4-nozzle",
+   "name": "0.12mm Fine @Flashforge AD5M 0.4 Nozzle",
+   "label": "0.12 mm Fine",
+   "layerHeight": 0.12,
+   "path": "Flashforge/process/0.12mm Fine @Flashforge AD5M 0.4 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "8d00bbfd711e39758ab5125e30522c4b28994a793fd434ab67894a41c7f53604",
+    "72047614e3596b0f70f986336ba1dbf0dc546150118d26469236b5369a184b5a",
+    "45a9c1bcd5e6efb8e1cf4c21faa5a4b4e2ab6fd08ad9808624be05c510aa0ce4"
+   ]
+  },
+  "flashforge/0.12mm-fine-flashforge-ad5m-pro-0.4-nozzle": {
+   "id": "flashforge/0.12mm-fine-flashforge-ad5m-pro-0.4-nozzle",
+   "name": "0.12mm Fine @Flashforge AD5M Pro 0.4 Nozzle",
+   "label": "0.12 mm Fine",
+   "layerHeight": 0.12,
+   "path": "Flashforge/process/0.12mm Fine @Flashforge AD5M Pro 0.4 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "8d00bbfd711e39758ab5125e30522c4b28994a793fd434ab67894a41c7f53604",
+    "7aa5035d9a9251a5bd3c8ffaf760905c61c6fdadac08e0345a2b1df9aaf0c5b2",
+    "cfd4b3e221e1b4789912bf9e221609b74ab811a4159bbe8e3f9a4af30cb586a7"
+   ]
+  },
+  "flashforge/0.12mm-fine-flashforge-g3u-0.4-nozzle": {
+   "id": "flashforge/0.12mm-fine-flashforge-g3u-0.4-nozzle",
+   "name": "0.12mm Fine @Flashforge G3U 0.4 Nozzle",
+   "label": "0.12 mm Fine",
+   "layerHeight": 0.12,
+   "path": "Flashforge/process/0.12mm Fine @Flashforge G3U 0.4 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "8d00bbfd711e39758ab5125e30522c4b28994a793fd434ab67894a41c7f53604",
+    "78fdbd07bf91917d446ea93e42ac7b61490d305af8e38c4fac31aa4aea6e3fc1",
+    "5d6f00aaa741bbb0089a99be074635ab9c9b2573b1b178bd8b087628db686322"
    ]
   },
   "flashforge/0.12mm-standard-ff-ad5x-0.25-nozzle": {
@@ -93289,6 +93745,47 @@
     "bd6ce863bbdb690a08a91d87aff4a77fd3fee1068db6995fd3c7370e4dca5201"
    ]
   },
+  "flashforge/0.12mm-standard-flashforge-ad5m-0.25-nozzle": {
+   "id": "flashforge/0.12mm-standard-flashforge-ad5m-0.25-nozzle",
+   "name": "0.12mm Standard @Flashforge AD5M 0.25 Nozzle",
+   "label": "0.12 mm Standard",
+   "layerHeight": 0.12,
+   "path": "Flashforge/process/0.12mm Standard @Flashforge AD5M 0.25 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "8d00bbfd711e39758ab5125e30522c4b28994a793fd434ab67894a41c7f53604",
+    "72047614e3596b0f70f986336ba1dbf0dc546150118d26469236b5369a184b5a",
+    "f2b47e7935d25cdf3a42fce4649ed030e8972eb6a422492a3f1da267c47be331"
+   ]
+  },
+  "flashforge/0.12mm-standard-flashforge-ad5m-pro-0.25-nozzle": {
+   "id": "flashforge/0.12mm-standard-flashforge-ad5m-pro-0.25-nozzle",
+   "name": "0.12mm Standard @Flashforge AD5M Pro 0.25 Nozzle",
+   "label": "0.12 mm Standard",
+   "layerHeight": 0.12,
+   "path": "Flashforge/process/0.12mm Standard @Flashforge AD5M Pro 0.25 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "8d00bbfd711e39758ab5125e30522c4b28994a793fd434ab67894a41c7f53604",
+    "7aa5035d9a9251a5bd3c8ffaf760905c61c6fdadac08e0345a2b1df9aaf0c5b2",
+    "c0549dc0a666ce0ef26d2899a5f1a5e6b594acda8fdc68482aec826244113e99"
+   ]
+  },
+  "flashforge/0.13mm-standard-flashforge-ad4-0.3-nozzle": {
+   "id": "flashforge/0.13mm-standard-flashforge-ad4-0.3-nozzle",
+   "name": "0.13mm Standard @Flashforge AD4 0.3 Nozzle",
+   "label": "0.13 mm Standard",
+   "layerHeight": 0.13,
+   "path": "Flashforge/process/0.13mm Standard @Flashforge AD4 0.3 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "ee87dcd469eaae1450ec90bf2040d213fbd49a99a2078d3277cec4298339b1f1",
+    "78d6d0c379f1badd39e432d477ad15e7a9cfbe9440255984be2b021a3d880164"
+   ]
+  },
   "flashforge/0.14mm-standard-ff-ad5x-0.25-nozzle": {
    "id": "flashforge/0.14mm-standard-ff-ad5x-0.25-nozzle",
    "name": "0.14mm Standard @FF AD5X 0.25 nozzle",
@@ -93332,6 +93829,48 @@
     "7aa5035d9a9251a5bd3c8ffaf760905c61c6fdadac08e0345a2b1df9aaf0c5b2",
     "c0549dc0a666ce0ef26d2899a5f1a5e6b594acda8fdc68482aec826244113e99",
     "ebba1615a50ab48af0bba9cd5551d1ec590aca096e48f9603658b10ce997010f"
+   ]
+  },
+  "flashforge/0.14mm-standard-flashforge-ad5m-0.25-nozzle": {
+   "id": "flashforge/0.14mm-standard-flashforge-ad5m-0.25-nozzle",
+   "name": "0.14mm Standard @Flashforge AD5M 0.25 Nozzle",
+   "label": "0.14 mm Standard",
+   "layerHeight": 0.14,
+   "path": "Flashforge/process/0.14mm Standard @Flashforge AD5M 0.25 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "8d00bbfd711e39758ab5125e30522c4b28994a793fd434ab67894a41c7f53604",
+    "72047614e3596b0f70f986336ba1dbf0dc546150118d26469236b5369a184b5a",
+    "f2b47e7935d25cdf3a42fce4649ed030e8972eb6a422492a3f1da267c47be331",
+    "a1ae25a7a54a58bc47f1436927e4aeb1bec881c177626bc9f751783141c682c6"
+   ]
+  },
+  "flashforge/0.14mm-standard-flashforge-ad5m-pro-0.25-nozzle": {
+   "id": "flashforge/0.14mm-standard-flashforge-ad5m-pro-0.25-nozzle",
+   "name": "0.14mm Standard @Flashforge AD5M Pro 0.25 Nozzle",
+   "label": "0.14 mm Standard",
+   "layerHeight": 0.14,
+   "path": "Flashforge/process/0.14mm Standard @Flashforge AD5M Pro 0.25 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "8d00bbfd711e39758ab5125e30522c4b28994a793fd434ab67894a41c7f53604",
+    "7aa5035d9a9251a5bd3c8ffaf760905c61c6fdadac08e0345a2b1df9aaf0c5b2",
+    "c0549dc0a666ce0ef26d2899a5f1a5e6b594acda8fdc68482aec826244113e99",
+    "8b1c01ba098c7e92544543f75182b61434861721b83627edfef345c5b41814e0"
+   ]
+  },
+  "flashforge/0.16mm-optimal-flashforge-guider-2s-0.4-nozzle": {
+   "id": "flashforge/0.16mm-optimal-flashforge-guider-2s-0.4-nozzle",
+   "name": "0.16mm Optimal @Flashforge Guider 2s 0.4 nozzle",
+   "label": "0.16 mm Optimal",
+   "layerHeight": 0.16,
+   "path": "Flashforge/process/0.16mm Optimal @Flashforge Guider 2s 0.4 nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "183078a521db0240d642b217ca3f82029ab134af168358e1ec162fcc0c17eb4d"
    ]
   },
   "flashforge/0.16mm-standard-ff-ad5x": {
@@ -93417,6 +93956,60 @@
     "77f877295dc153ab45aa3c8038b403a16bb582084c6fe4556a998e97548ba023",
     "d6fbe3bc848419ccab1da017ba2e2b71eb176e92d0ba2eacd4db66ecd87d11a2",
     "e3732533ed9b4bed4e708e821bf13abb8cd3232af2c63da2e69b89c307a6fe14"
+   ]
+  },
+  "flashforge/0.18mm-fine-flashforge-ad5m-0.6-nozzle": {
+   "id": "flashforge/0.18mm-fine-flashforge-ad5m-0.6-nozzle",
+   "name": "0.18mm Fine @Flashforge AD5M 0.6 Nozzle",
+   "label": "0.18 mm Fine",
+   "layerHeight": 0.18,
+   "path": "Flashforge/process/0.18mm Fine @Flashforge AD5M 0.6 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "ee87dcd469eaae1450ec90bf2040d213fbd49a99a2078d3277cec4298339b1f1",
+    "823d71d791b3359185b4628dd1176eae525697e29a7e0d67fbeb3d0e5e9852ac",
+    "512e1c436461d0a90d23cff3e45a7be37592d50ff10697be1b8bf94f230d33b6"
+   ]
+  },
+  "flashforge/0.18mm-fine-flashforge-ad5m-pro-0.6-nozzle": {
+   "id": "flashforge/0.18mm-fine-flashforge-ad5m-pro-0.6-nozzle",
+   "name": "0.18mm Fine @Flashforge AD5M Pro 0.6 Nozzle",
+   "label": "0.18 mm Fine",
+   "layerHeight": 0.18,
+   "path": "Flashforge/process/0.18mm Fine @Flashforge AD5M Pro 0.6 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "ee87dcd469eaae1450ec90bf2040d213fbd49a99a2078d3277cec4298339b1f1",
+    "77f877295dc153ab45aa3c8038b403a16bb582084c6fe4556a998e97548ba023",
+    "d6fbe3bc848419ccab1da017ba2e2b71eb176e92d0ba2eacd4db66ecd87d11a2"
+   ]
+  },
+  "flashforge/0.18mm-standard-flashforge-g3u-0.6-nozzle": {
+   "id": "flashforge/0.18mm-standard-flashforge-g3u-0.6-nozzle",
+   "name": "0.18mm Standard @Flashforge G3U 0.6 Nozzle",
+   "label": "0.18 mm Standard",
+   "layerHeight": 0.18,
+   "path": "Flashforge/process/0.18mm Standard @Flashforge G3U 0.6 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "ee87dcd469eaae1450ec90bf2040d213fbd49a99a2078d3277cec4298339b1f1",
+    "c99f2481c41f96800f18a0942d472f6ab6add177f2578a4e1393add9911587e4",
+    "4df6357e571e4b74af83a00304f47549e891994756dc265a2b7c66b258dd796b"
+   ]
+  },
+  "flashforge/0.20mm-high-speed-flashforge-ad4-hs-nozzle": {
+   "id": "flashforge/0.20mm-high-speed-flashforge-ad4-hs-nozzle",
+   "name": "0.20mm High-Speed @Flashforge AD4 HS Nozzle",
+   "label": "0.20 mm High-Speed",
+   "layerHeight": 0.2,
+   "path": "Flashforge/process/0.20mm High-Speed @Flashforge AD4 HS Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "97d12d556b3ba77621d5cc354acbad1731e08d3693e7f1bc8be9276953182c75"
    ]
   },
   "flashforge/0.20mm-standard-ff-ad5x": {
@@ -93517,6 +94110,81 @@
     "32402015f326ba21f87468dc982db34fcfe167f66f46dc5c90fa05f3b788f537"
    ]
   },
+  "flashforge/0.20mm-standard-flashforge-ad4-0.4-nozzle": {
+   "id": "flashforge/0.20mm-standard-flashforge-ad4-0.4-nozzle",
+   "name": "0.20mm Standard @Flashforge AD4 0.4 Nozzle",
+   "label": "0.20 mm Standard",
+   "layerHeight": 0.2,
+   "path": "Flashforge/process/0.20mm Standard @Flashforge AD4 0.4 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "6655640f6346a4fc98b5006478f87f2acbf7518f458ce290a11acbcb191dbe7b"
+   ]
+  },
+  "flashforge/0.20mm-standard-flashforge-ad5m-0.4-nozzle": {
+   "id": "flashforge/0.20mm-standard-flashforge-ad5m-0.4-nozzle",
+   "name": "0.20mm Standard @Flashforge AD5M 0.4 Nozzle",
+   "label": "0.20 mm Standard",
+   "layerHeight": 0.2,
+   "path": "Flashforge/process/0.20mm Standard @Flashforge AD5M 0.4 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "8d00bbfd711e39758ab5125e30522c4b28994a793fd434ab67894a41c7f53604",
+    "72047614e3596b0f70f986336ba1dbf0dc546150118d26469236b5369a184b5a"
+   ]
+  },
+  "flashforge/0.20mm-standard-flashforge-ad5m-pro-0.4-nozzle": {
+   "id": "flashforge/0.20mm-standard-flashforge-ad5m-pro-0.4-nozzle",
+   "name": "0.20mm Standard @Flashforge AD5M Pro 0.4 Nozzle",
+   "label": "0.20 mm Standard",
+   "layerHeight": 0.2,
+   "path": "Flashforge/process/0.20mm Standard @Flashforge AD5M Pro 0.4 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "8d00bbfd711e39758ab5125e30522c4b28994a793fd434ab67894a41c7f53604",
+    "7aa5035d9a9251a5bd3c8ffaf760905c61c6fdadac08e0345a2b1df9aaf0c5b2"
+   ]
+  },
+  "flashforge/0.20mm-standard-flashforge-artemis-0.4-nozzle": {
+   "id": "flashforge/0.20mm-standard-flashforge-artemis-0.4-nozzle",
+   "name": "0.20mm Standard @Flashforge Artemis 0.4 Nozzle",
+   "label": "0.20 mm Standard",
+   "layerHeight": 0.18,
+   "path": "Flashforge/process/0.20mm Standard @Flashforge Artemis 0.4 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "ec21ca67d04c0eb9b73609988a5dd9f3bd17239c8f41738c577789abbf8356b3"
+   ]
+  },
+  "flashforge/0.20mm-standard-flashforge-g3u-0.4-nozzle": {
+   "id": "flashforge/0.20mm-standard-flashforge-g3u-0.4-nozzle",
+   "name": "0.20mm Standard @Flashforge G3U 0.4 Nozzle",
+   "label": "0.20 mm Standard",
+   "layerHeight": 0.2,
+   "path": "Flashforge/process/0.20mm Standard @Flashforge G3U 0.4 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "8d00bbfd711e39758ab5125e30522c4b28994a793fd434ab67894a41c7f53604",
+    "78fdbd07bf91917d446ea93e42ac7b61490d305af8e38c4fac31aa4aea6e3fc1"
+   ]
+  },
+  "flashforge/0.20mm-standard-flashforge-guider-2s-0.4-nozzle": {
+   "id": "flashforge/0.20mm-standard-flashforge-guider-2s-0.4-nozzle",
+   "name": "0.20mm Standard @Flashforge Guider 2s 0.4 nozzle",
+   "label": "0.20 mm Standard",
+   "layerHeight": 0.2,
+   "path": "Flashforge/process/0.20mm Standard @Flashforge Guider 2s 0.4 nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "bdcc1fbbd09a1e57cda35da6c2e0481092e16401e57544d6bcda4a5c6ff337c6"
+   ]
+  },
   "flashforge/0.24mm-draft-ff-ad5x": {
    "id": "flashforge/0.24mm-draft-ff-ad5x",
    "name": "0.24mm Draft @FF AD5X",
@@ -93529,6 +94197,48 @@
     "8d00bbfd711e39758ab5125e30522c4b28994a793fd434ab67894a41c7f53604",
     "7aa5035d9a9251a5bd3c8ffaf760905c61c6fdadac08e0345a2b1df9aaf0c5b2",
     "5d07ab142680b7bd905ebeb49129fcb2c247f9a43625898d11939773590594c4"
+   ]
+  },
+  "flashforge/0.24mm-draft-flashforge-ad5m-0.4-nozzle": {
+   "id": "flashforge/0.24mm-draft-flashforge-ad5m-0.4-nozzle",
+   "name": "0.24mm Draft @Flashforge AD5M 0.4 Nozzle",
+   "label": "0.24 mm Draft",
+   "layerHeight": 0.24,
+   "path": "Flashforge/process/0.24mm Draft @Flashforge AD5M 0.4 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "8d00bbfd711e39758ab5125e30522c4b28994a793fd434ab67894a41c7f53604",
+    "72047614e3596b0f70f986336ba1dbf0dc546150118d26469236b5369a184b5a",
+    "8529f7eb463596b1d98893868eb201af6a5f755139586fe2abd39b2bd0dd2539"
+   ]
+  },
+  "flashforge/0.24mm-draft-flashforge-ad5m-pro-0.4-nozzle": {
+   "id": "flashforge/0.24mm-draft-flashforge-ad5m-pro-0.4-nozzle",
+   "name": "0.24mm Draft @Flashforge AD5M Pro 0.4 Nozzle",
+   "label": "0.24 mm Draft",
+   "layerHeight": 0.24,
+   "path": "Flashforge/process/0.24mm Draft @Flashforge AD5M Pro 0.4 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "8d00bbfd711e39758ab5125e30522c4b28994a793fd434ab67894a41c7f53604",
+    "7aa5035d9a9251a5bd3c8ffaf760905c61c6fdadac08e0345a2b1df9aaf0c5b2",
+    "d751dd0257f31502f6e7b05e5bbc7a01152faadec0379db6740b7a502ebb5994"
+   ]
+  },
+  "flashforge/0.24mm-draft-flashforge-g3u-0.4-nozzle": {
+   "id": "flashforge/0.24mm-draft-flashforge-g3u-0.4-nozzle",
+   "name": "0.24mm Draft @Flashforge G3U 0.4 Nozzle",
+   "label": "0.24 mm Draft",
+   "layerHeight": 0.24,
+   "path": "Flashforge/process/0.24mm Draft @Flashforge G3U 0.4 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "8d00bbfd711e39758ab5125e30522c4b28994a793fd434ab67894a41c7f53604",
+    "78fdbd07bf91917d446ea93e42ac7b61490d305af8e38c4fac31aa4aea6e3fc1",
+    "1ac5bc10c5bc29ea27c6ab3db7f533ce90f498456031607bacb33a42ebf532c4"
    ]
   },
   "flashforge/0.24mm-fine-ff-ad5x-0.8-nozzle": {
@@ -93545,6 +94255,36 @@
     "7f995f676dedf96aa22b8140fc8ce526710ea3f4f351fa4156b08bbbc4a6347a",
     "0d4e5df54ff942e94051f31d794f52e658a2292744f25016e0aa6114b49962f1",
     "0d491faa466c6d2400d094a1ece3ab043bf6fa3c07e98478380c07a250c4a553"
+   ]
+  },
+  "flashforge/0.24mm-fine-flashforge-ad5m-0.8-nozzle": {
+   "id": "flashforge/0.24mm-fine-flashforge-ad5m-0.8-nozzle",
+   "name": "0.24mm Fine @Flashforge AD5M 0.8 Nozzle",
+   "label": "0.24 mm Fine",
+   "layerHeight": 0.24,
+   "path": "Flashforge/process/0.24mm Fine @Flashforge AD5M 0.8 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "ee87dcd469eaae1450ec90bf2040d213fbd49a99a2078d3277cec4298339b1f1",
+    "823d71d791b3359185b4628dd1176eae525697e29a7e0d67fbeb3d0e5e9852ac",
+    "c0a54e6167a3416395a0f942c643136cff92c66a954ad5f24e9faca47fe6307a",
+    "5e5c320f0406d3ea37197355f7e2cf54d736dc4ed7a59eea1a3366408a63a1cd"
+   ]
+  },
+  "flashforge/0.24mm-fine-flashforge-ad5m-pro-0.8-nozzle": {
+   "id": "flashforge/0.24mm-fine-flashforge-ad5m-pro-0.8-nozzle",
+   "name": "0.24mm Fine @Flashforge AD5M Pro 0.8 Nozzle",
+   "label": "0.24 mm Fine",
+   "layerHeight": 0.24,
+   "path": "Flashforge/process/0.24mm Fine @Flashforge AD5M Pro 0.8 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "ee87dcd469eaae1450ec90bf2040d213fbd49a99a2078d3277cec4298339b1f1",
+    "77f877295dc153ab45aa3c8038b403a16bb582084c6fe4556a998e97548ba023",
+    "7f995f676dedf96aa22b8140fc8ce526710ea3f4f351fa4156b08bbbc4a6347a",
+    "0d4e5df54ff942e94051f31d794f52e658a2292744f25016e0aa6114b49962f1"
    ]
   },
   "flashforge/0.24mm-standard-ff-g4": {
@@ -93659,6 +94399,30 @@
     "57ffc0ba47f7bf7798eecc435d20d799948ffb3b17af12ced5a146a3b4919b87"
    ]
   },
+  "flashforge/0.30mm-draft-flashforge-guider-2s-0.4-nozzle": {
+   "id": "flashforge/0.30mm-draft-flashforge-guider-2s-0.4-nozzle",
+   "name": "0.30mm Draft @Flashforge Guider 2s 0.4 nozzle",
+   "label": "0.30 mm Draft",
+   "layerHeight": 0.3,
+   "path": "Flashforge/process/0.30mm Draft @Flashforge Guider 2s 0.4 nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "37493eaccdf66a4dfe065c4dab8a217f6b3efd687238860ba5f1b6829ffd88bb"
+   ]
+  },
+  "flashforge/0.30mm-fast-flashforge-ad4-0.4-nozzle": {
+   "id": "flashforge/0.30mm-fast-flashforge-ad4-0.4-nozzle",
+   "name": "0.30mm Fast @Flashforge AD4 0.4 Nozzle",
+   "label": "0.30 mm Fast",
+   "layerHeight": 0.3,
+   "path": "Flashforge/process/0.30mm Fast @Flashforge AD4 0.4 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "48b38a990a01745ec1376f414c9886b360a6bb09f088379046eacdee9266776b"
+   ]
+  },
   "flashforge/0.30mm-standard-ff-ad5x-0.6-nozzle": {
    "id": "flashforge/0.30mm-standard-ff-ad5x-0.6-nozzle",
    "name": "0.30mm Standard @FF AD5X 0.6 nozzle",
@@ -93699,6 +94463,58 @@
     "ee87dcd469eaae1450ec90bf2040d213fbd49a99a2078d3277cec4298339b1f1",
     "c99f2481c41f96800f18a0942d472f6ab6add177f2578a4e1393add9911587e4",
     "d371983203bb68fcc2f05366b020990d3547a0e431fc8bfc564bbb2adde67e68"
+   ]
+  },
+  "flashforge/0.30mm-standard-flashforge-ad4-0.6-nozzle": {
+   "id": "flashforge/0.30mm-standard-flashforge-ad4-0.6-nozzle",
+   "name": "0.30mm Standard @Flashforge AD4 0.6 Nozzle",
+   "label": "0.30 mm Standard",
+   "layerHeight": 0.3,
+   "path": "Flashforge/process/0.30mm Standard @Flashforge AD4 0.6 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "ee87dcd469eaae1450ec90bf2040d213fbd49a99a2078d3277cec4298339b1f1",
+    "df2b84b0a76f41b295f3f0f2ed0dabb7208bcdf7dc821bdfabdb9c339e38a91f"
+   ]
+  },
+  "flashforge/0.30mm-standard-flashforge-ad5m-0.6-nozzle": {
+   "id": "flashforge/0.30mm-standard-flashforge-ad5m-0.6-nozzle",
+   "name": "0.30mm Standard @Flashforge AD5M 0.6 Nozzle",
+   "label": "0.30 mm Standard",
+   "layerHeight": 0.3,
+   "path": "Flashforge/process/0.30mm Standard @Flashforge AD5M 0.6 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "ee87dcd469eaae1450ec90bf2040d213fbd49a99a2078d3277cec4298339b1f1",
+    "823d71d791b3359185b4628dd1176eae525697e29a7e0d67fbeb3d0e5e9852ac"
+   ]
+  },
+  "flashforge/0.30mm-standard-flashforge-ad5m-pro-0.6-nozzle": {
+   "id": "flashforge/0.30mm-standard-flashforge-ad5m-pro-0.6-nozzle",
+   "name": "0.30mm Standard @Flashforge AD5M Pro 0.6 Nozzle",
+   "label": "0.30 mm Standard",
+   "layerHeight": 0.3,
+   "path": "Flashforge/process/0.30mm Standard @Flashforge AD5M Pro 0.6 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "ee87dcd469eaae1450ec90bf2040d213fbd49a99a2078d3277cec4298339b1f1",
+    "77f877295dc153ab45aa3c8038b403a16bb582084c6fe4556a998e97548ba023"
+   ]
+  },
+  "flashforge/0.30mm-standard-flashforge-g3u-0.6-nozzle": {
+   "id": "flashforge/0.30mm-standard-flashforge-g3u-0.6-nozzle",
+   "name": "0.30mm Standard @Flashforge G3U 0.6 Nozzle",
+   "label": "0.30 mm Standard",
+   "layerHeight": 0.3,
+   "path": "Flashforge/process/0.30mm Standard @Flashforge G3U 0.6 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "ee87dcd469eaae1450ec90bf2040d213fbd49a99a2078d3277cec4298339b1f1",
+    "c99f2481c41f96800f18a0942d472f6ab6add177f2578a4e1393add9911587e4"
    ]
   },
   "flashforge/0.32mm-standard-ff-g4-0.8-hf-nozzle": {
@@ -93856,6 +94672,47 @@
     "1a7c8fab8263d6b30add4897b51532f3b2016c4ed1b0c700b52842f6a17b7386"
    ]
   },
+  "flashforge/0.40mm-standard-flashforge-ad5m-0.8-nozzle": {
+   "id": "flashforge/0.40mm-standard-flashforge-ad5m-0.8-nozzle",
+   "name": "0.40mm Standard @Flashforge AD5M 0.8 Nozzle",
+   "label": "0.40 mm Standard",
+   "layerHeight": 0.4,
+   "path": "Flashforge/process/0.40mm Standard @Flashforge AD5M 0.8 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "ee87dcd469eaae1450ec90bf2040d213fbd49a99a2078d3277cec4298339b1f1",
+    "823d71d791b3359185b4628dd1176eae525697e29a7e0d67fbeb3d0e5e9852ac",
+    "c0a54e6167a3416395a0f942c643136cff92c66a954ad5f24e9faca47fe6307a"
+   ]
+  },
+  "flashforge/0.40mm-standard-flashforge-ad5m-pro-0.8-nozzle": {
+   "id": "flashforge/0.40mm-standard-flashforge-ad5m-pro-0.8-nozzle",
+   "name": "0.40mm Standard @Flashforge AD5M Pro 0.8 Nozzle",
+   "label": "0.40 mm Standard",
+   "layerHeight": 0.4,
+   "path": "Flashforge/process/0.40mm Standard @Flashforge AD5M Pro 0.8 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "ee87dcd469eaae1450ec90bf2040d213fbd49a99a2078d3277cec4298339b1f1",
+    "77f877295dc153ab45aa3c8038b403a16bb582084c6fe4556a998e97548ba023",
+    "7f995f676dedf96aa22b8140fc8ce526710ea3f4f351fa4156b08bbbc4a6347a"
+   ]
+  },
+  "flashforge/0.40mm-standard-flashforge-g3u-0.8-nozzle": {
+   "id": "flashforge/0.40mm-standard-flashforge-g3u-0.8-nozzle",
+   "name": "0.40mm Standard @Flashforge G3U 0.8 Nozzle",
+   "label": "0.40 mm Standard",
+   "layerHeight": 0.4,
+   "path": "Flashforge/process/0.40mm Standard @Flashforge G3U 0.8 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "b3b270aa6905384a270aa2ec876bcd3f1c2c4fb40f9070b616e58e0d1c59af45",
+    "69f18e0c81f6922d4003a0fb831302ba4b0aa16b0072577a7176ce5d1f642c74"
+   ]
+  },
   "flashforge/0.42mm-draft-ff-ad5x-0.6-nozzle": {
    "id": "flashforge/0.42mm-draft-ff-ad5x-0.6-nozzle",
    "name": "0.42mm Draft @FF AD5X 0.6 nozzle",
@@ -93869,6 +94726,34 @@
     "77f877295dc153ab45aa3c8038b403a16bb582084c6fe4556a998e97548ba023",
     "3f1965acdf612f5442a8eaed93d04d8b4e5abbf00aa927fe0b90bbaa2985a476",
     "b264423dc92a12e3cfc167840efbff452f1c73c03c9b703788184ebf0ba8d347"
+   ]
+  },
+  "flashforge/0.42mm-draft-flashforge-ad5m-0.6-nozzle": {
+   "id": "flashforge/0.42mm-draft-flashforge-ad5m-0.6-nozzle",
+   "name": "0.42mm Draft @Flashforge AD5M 0.6 Nozzle",
+   "label": "0.42 mm Draft",
+   "layerHeight": 0.42,
+   "path": "Flashforge/process/0.42mm Draft @Flashforge AD5M 0.6 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "ee87dcd469eaae1450ec90bf2040d213fbd49a99a2078d3277cec4298339b1f1",
+    "823d71d791b3359185b4628dd1176eae525697e29a7e0d67fbeb3d0e5e9852ac",
+    "f1d06365d83f4cbea23ea4a6f6630f8e4d9d70710026b349fa41085fec1975c1"
+   ]
+  },
+  "flashforge/0.42mm-draft-flashforge-ad5m-pro-0.6-nozzle": {
+   "id": "flashforge/0.42mm-draft-flashforge-ad5m-pro-0.6-nozzle",
+   "name": "0.42mm Draft @Flashforge AD5M Pro 0.6 Nozzle",
+   "label": "0.42 mm Draft",
+   "layerHeight": 0.42,
+   "path": "Flashforge/process/0.42mm Draft @Flashforge AD5M Pro 0.6 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "ee87dcd469eaae1450ec90bf2040d213fbd49a99a2078d3277cec4298339b1f1",
+    "77f877295dc153ab45aa3c8038b403a16bb582084c6fe4556a998e97548ba023",
+    "3f1965acdf612f5442a8eaed93d04d8b4e5abbf00aa927fe0b90bbaa2985a476"
    ]
   },
   "flashforge/0.42mm-standard-ff-g4-0.6-hf-nozzle": {
@@ -93927,6 +94812,20 @@
     "88c849ac4be3560319ca5624c158bf599fc26c915184d3aae27cb26dc2fce372"
    ]
   },
+  "flashforge/0.42mm-standard-flashforge-g3u-0.6-nozzle": {
+   "id": "flashforge/0.42mm-standard-flashforge-g3u-0.6-nozzle",
+   "name": "0.42mm Standard @Flashforge G3U 0.6 Nozzle",
+   "label": "0.42 mm Standard",
+   "layerHeight": 0.42,
+   "path": "Flashforge/process/0.42mm Standard @Flashforge G3U 0.6 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "ee87dcd469eaae1450ec90bf2040d213fbd49a99a2078d3277cec4298339b1f1",
+    "c99f2481c41f96800f18a0942d472f6ab6add177f2578a4e1393add9911587e4",
+    "c88d933d0b484f7f8d3593641eb75478da6e127baebd8a9ee8a10bb4d86f4b14"
+   ]
+  },
   "flashforge/0.48mm-standard-ff-g4-0.8-hf-nozzle": {
    "id": "flashforge/0.48mm-standard-ff-g4-0.8-hf-nozzle",
    "name": "0.48mm Standard @FF G4 0.8 HF nozzle",
@@ -93969,6 +94868,36 @@
     "7f995f676dedf96aa22b8140fc8ce526710ea3f4f351fa4156b08bbbc4a6347a",
     "5c682315d5b95a4b3ab604c14dc89db9b2a8d4afedae95d9c3393de8cb93ab82",
     "b762144689668ae1d4b3caab20949eb7a9e20c5f6754c979d3f9e79e2ab1f494"
+   ]
+  },
+  "flashforge/0.56mm-draft-flashforge-ad5m-0.8-nozzle": {
+   "id": "flashforge/0.56mm-draft-flashforge-ad5m-0.8-nozzle",
+   "name": "0.56mm Draft @Flashforge AD5M 0.8 Nozzle",
+   "label": "0.56 mm Draft",
+   "layerHeight": 0.56,
+   "path": "Flashforge/process/0.56mm Draft @Flashforge AD5M 0.8 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "ee87dcd469eaae1450ec90bf2040d213fbd49a99a2078d3277cec4298339b1f1",
+    "823d71d791b3359185b4628dd1176eae525697e29a7e0d67fbeb3d0e5e9852ac",
+    "c0a54e6167a3416395a0f942c643136cff92c66a954ad5f24e9faca47fe6307a",
+    "73e53c8db0708d55557b4ca2972145efc9ae73b440718a201b8398d6f1516b8e"
+   ]
+  },
+  "flashforge/0.56mm-draft-flashforge-ad5m-pro-0.8-nozzle": {
+   "id": "flashforge/0.56mm-draft-flashforge-ad5m-pro-0.8-nozzle",
+   "name": "0.56mm Draft @Flashforge AD5M Pro 0.8 Nozzle",
+   "label": "0.56 mm Draft",
+   "layerHeight": 0.56,
+   "path": "Flashforge/process/0.56mm Draft @Flashforge AD5M Pro 0.8 Nozzle.json",
+   "chain": [
+    "28bfa28fa4dceaf17a23050e636d15a9980b2d7b85f99d512dc4113083d5322c",
+    "aa7396dc0f1ff15c88c1236954c40fe033fefc207e1f3aca5456c05bc52b6513",
+    "ee87dcd469eaae1450ec90bf2040d213fbd49a99a2078d3277cec4298339b1f1",
+    "77f877295dc153ab45aa3c8038b403a16bb582084c6fe4556a998e97548ba023",
+    "7f995f676dedf96aa22b8140fc8ce526710ea3f4f351fa4156b08bbbc4a6347a",
+    "5c682315d5b95a4b3ab604c14dc89db9b2a8d4afedae95d9c3393de8cb93ab82"
    ]
   },
   "flyingbear/0.08mm-extra-fine-flyingbear-ghost7": {
@@ -109750,6 +110679,166 @@
    },
    "templateCommands": []
   },
+  "chuanying/chuanying-generic-abs": {
+   "id": "chuanying/chuanying-generic-abs",
+   "name": "Chuanying Generic ABS",
+   "material": "ABS",
+   "vendorTuned": true,
+   "path": "Chuanying/filament/Chuanying Generic ABS.json",
+   "chain": [
+    "e50153a9d859235a9d477cc5c114174635561093b508e111fd2be4186c3f49fc",
+    "d6da0ad82e51b7075812c69e53c6b7b4ffea8ae46fd6a03b398e1ad1ffd941b0",
+    "b834a15bb163cf1efd8da99ec24dafd5bd3474e00935e7ee5b17f6592d88223e"
+   ],
+   "nozzleTemp": 260,
+   "nozzleRange": [
+    240,
+    280
+   ],
+   "density": 1.04,
+   "diameter": 1.75,
+   "bedTemps": {
+    "cool_plate_temp": 0,
+    "cool_plate_temp_initial_layer": 0,
+    "eng_plate_temp": 100,
+    "eng_plate_temp_initial_layer": 105,
+    "hot_plate_temp": 105,
+    "hot_plate_temp_initial_layer": 105,
+    "textured_plate_temp": 100,
+    "textured_plate_temp_initial_layer": 105,
+    "supertack_plate_temp": 0,
+    "supertack_plate_temp_initial_layer": 0
+   },
+   "templateCommands": []
+  },
+  "chuanying/chuanying-generic-asa": {
+   "id": "chuanying/chuanying-generic-asa",
+   "name": "Chuanying Generic ASA",
+   "material": "ASA",
+   "vendorTuned": true,
+   "path": "Chuanying/filament/Chuanying Generic ASA.json",
+   "chain": [
+    "e50153a9d859235a9d477cc5c114174635561093b508e111fd2be4186c3f49fc",
+    "e69709a3c3976e3d7869eef009ba2cd375562981d28a04607029cfa08cf56d75",
+    "90ac96bc3d2781eba0b2373f1f0186fdc258c0381e4d0e0d053ec1494430f50a"
+   ],
+   "nozzleTemp": 260,
+   "nozzleRange": [
+    230,
+    270
+   ],
+   "density": 1.04,
+   "diameter": 1.75,
+   "bedTemps": {
+    "cool_plate_temp": 60,
+    "cool_plate_temp_initial_layer": 60,
+    "eng_plate_temp": 60,
+    "eng_plate_temp_initial_layer": 60,
+    "hot_plate_temp": 105,
+    "hot_plate_temp_initial_layer": 105,
+    "textured_plate_temp": 60,
+    "textured_plate_temp_initial_layer": 60,
+    "supertack_plate_temp": 0,
+    "supertack_plate_temp_initial_layer": 0
+   },
+   "templateCommands": []
+  },
+  "chuanying/chuanying-generic-petg": {
+   "id": "chuanying/chuanying-generic-petg",
+   "name": "Chuanying Generic PETG",
+   "material": "PETG",
+   "vendorTuned": true,
+   "path": "Chuanying/filament/Chuanying Generic PETG.json",
+   "chain": [
+    "e50153a9d859235a9d477cc5c114174635561093b508e111fd2be4186c3f49fc",
+    "5c298d355fc33f758f896e2614cda22d38054703961ba37bc7e8e12cc0802075",
+    "625792ec1076fe354a932bd68fea861de27313091854c74e4f6ba88f48a227fd"
+   ],
+   "nozzleTemp": 255,
+   "nozzleRange": [
+    220,
+    260
+   ],
+   "density": 1.27,
+   "diameter": 1.75,
+   "bedTemps": {
+    "cool_plate_temp": 60,
+    "cool_plate_temp_initial_layer": 60,
+    "eng_plate_temp": 0,
+    "eng_plate_temp_initial_layer": 0,
+    "hot_plate_temp": 70,
+    "hot_plate_temp_initial_layer": 70,
+    "textured_plate_temp": 80,
+    "textured_plate_temp_initial_layer": 80,
+    "supertack_plate_temp": 70,
+    "supertack_plate_temp_initial_layer": 70
+   },
+   "templateCommands": []
+  },
+  "chuanying/chuanying-generic-pla": {
+   "id": "chuanying/chuanying-generic-pla",
+   "name": "Chuanying Generic PLA",
+   "material": "PLA",
+   "vendorTuned": true,
+   "path": "Chuanying/filament/Chuanying Generic PLA.json",
+   "chain": [
+    "e50153a9d859235a9d477cc5c114174635561093b508e111fd2be4186c3f49fc",
+    "0dc0e0679ce186a559b4e8bf19d4f298c27d9bfe77a9ac91fd31ecb5e0c6e10a",
+    "cbb8559690c689b3f75353018a59ef16f26e0ae4fa4cbfd569024e43b9ae3438"
+   ],
+   "nozzleTemp": 220,
+   "nozzleRange": [
+    190,
+    230
+   ],
+   "density": 1.24,
+   "diameter": 1.75,
+   "bedTemps": {
+    "cool_plate_temp": 35,
+    "cool_plate_temp_initial_layer": 35,
+    "eng_plate_temp": 0,
+    "eng_plate_temp_initial_layer": 0,
+    "hot_plate_temp": 50,
+    "hot_plate_temp_initial_layer": 55,
+    "textured_plate_temp": 55,
+    "textured_plate_temp_initial_layer": 55,
+    "supertack_plate_temp": 45,
+    "supertack_plate_temp_initial_layer": 45
+   },
+   "templateCommands": []
+  },
+  "chuanying/chuanying-generic-tpu": {
+   "id": "chuanying/chuanying-generic-tpu",
+   "name": "Chuanying Generic TPU",
+   "material": "TPU",
+   "vendorTuned": true,
+   "path": "Chuanying/filament/Chuanying Generic TPU.json",
+   "chain": [
+    "e50153a9d859235a9d477cc5c114174635561093b508e111fd2be4186c3f49fc",
+    "832cc63f3911608ac36a017c5570a222c30fbe3e36e1c0f21b855dc13c5671f9",
+    "b4623c600953f9b42ce3e656407a5eb0938ece1afe89875d6a90fce2f9e3a214"
+   ],
+   "nozzleTemp": 235,
+   "nozzleRange": [
+    190,
+    250
+   ],
+   "density": 1.24,
+   "diameter": 1.75,
+   "bedTemps": {
+    "cool_plate_temp": 60,
+    "cool_plate_temp_initial_layer": 60,
+    "eng_plate_temp": 60,
+    "eng_plate_temp_initial_layer": 60,
+    "hot_plate_temp": 45,
+    "hot_plate_temp_initial_layer": 45,
+    "textured_plate_temp": 60,
+    "textured_plate_temp_initial_layer": 60,
+    "supertack_plate_temp": 0,
+    "supertack_plate_temp_initial_layer": 0
+   },
+   "templateCommands": []
+  },
   "co-print/coprint-generic-abs": {
    "id": "co-print/coprint-generic-abs",
    "name": "CoPrint Generic ABS",
@@ -113467,6 +114556,53 @@
    "bedTemps": {},
    "templateCommands": []
   },
+  "dremel/dremel-generic-pla-3d40-all": {
+   "id": "dremel/dremel-generic-pla-3d40-all",
+   "name": "Dremel Generic PLA @3D40 all",
+   "material": "PLA",
+   "vendorTuned": true,
+   "path": "Dremel/filament/Dremel Generic PLA @3D40 all.json",
+   "chain": [
+    "162bca72886137a8b5736cab767627f764729da771968757322093c366d1cbea",
+    "ec4fc63032cc73cf82fd71ed0bd7d3da77241fd9a343c3e6b31a72f05dbc7279",
+    "f425141b85c788c45913397d3f33e597d0bae0a0135a5da577e6ff313f867858",
+    "8f3bd30f50f3ceb1027786fc37a7c9045f1dc01351a9ff0782b4bef50e7bffe5"
+   ],
+   "nozzleTemp": 225,
+   "nozzleRange": [
+    190,
+    230
+   ],
+   "density": 1.24,
+   "diameter": 1.75,
+   "bedTemps": {
+    "hot_plate_temp": 60,
+    "hot_plate_temp_initial_layer": 60
+   },
+   "templateCommands": []
+  },
+  "dremel/dremel-generic-pla-3d45-all": {
+   "id": "dremel/dremel-generic-pla-3d45-all",
+   "name": "Dremel Generic PLA @3D45 all",
+   "material": "PLA",
+   "vendorTuned": true,
+   "path": "Dremel/filament/Dremel Generic PLA @3D45 all.json",
+   "chain": [
+    "162bca72886137a8b5736cab767627f764729da771968757322093c366d1cbea",
+    "ec4fc63032cc73cf82fd71ed0bd7d3da77241fd9a343c3e6b31a72f05dbc7279",
+    "f425141b85c788c45913397d3f33e597d0bae0a0135a5da577e6ff313f867858",
+    "e06301b9316bcd53c0d54a7190cd17f54e6af4eb9f65ad8eaf06ace26d0aca7b"
+   ],
+   "nozzleTemp": 200,
+   "nozzleRange": [
+    190,
+    230
+   ],
+   "density": 1.24,
+   "diameter": 1.75,
+   "bedTemps": {},
+   "templateCommands": []
+  },
   "elegoo/elegoo-pla-0.2-nozzle": {
    "id": "elegoo/elegoo-pla-0.2-nozzle",
    "name": "Elegoo PLA @0.2 nozzle",
@@ -114032,6 +115168,37 @@
    },
    "templateCommands": []
   },
+  "flashforge/flashforge-generic-abs-g3u": {
+   "id": "flashforge/flashforge-generic-abs-g3u",
+   "name": "Flashforge Generic ABS @G3U",
+   "material": "ABS",
+   "vendorTuned": true,
+   "path": "Flashforge/filament/Flashforge Generic ABS @G3U.json",
+   "chain": [
+    "f3e9217dbc09b202b2261e4a49eb9d6a5d4db68e3fe8b4ffeabd958e34066ff2",
+    "392f48e32178fe25ea08b8cad6f402fbe7ce2c92c94d79de5156b61e8db2a74d",
+    "2038f8c41a97f4cc58938d58b09941380994de80889ea2e9abea75713f47ed3d",
+    "601e56d413ec3b9bd33d2a68162dbec642af37c94cc7feaaa819a9d62128cd0d"
+   ],
+   "nozzleTemp": 230,
+   "nozzleRange": [
+    220,
+    260
+   ],
+   "density": 1.04,
+   "diameter": 1.75,
+   "bedTemps": {
+    "cool_plate_temp": 80,
+    "cool_plate_temp_initial_layer": 80,
+    "eng_plate_temp": 80,
+    "eng_plate_temp_initial_layer": 80,
+    "hot_plate_temp": 105,
+    "hot_plate_temp_initial_layer": 105,
+    "textured_plate_temp": 80,
+    "textured_plate_temp_initial_layer": 80
+   },
+   "templateCommands": []
+  },
   "flashforge/flashforge-generic-asa": {
    "id": "flashforge/flashforge-generic-asa",
    "name": "Flashforge Generic ASA",
@@ -114090,6 +115257,37 @@
     "hot_plate_temp_initial_layer": 105,
     "textured_plate_temp": 60,
     "textured_plate_temp_initial_layer": 60
+   },
+   "templateCommands": []
+  },
+  "flashforge/flashforge-generic-asa-g3u": {
+   "id": "flashforge/flashforge-generic-asa-g3u",
+   "name": "Flashforge Generic ASA @G3U",
+   "material": "ASA",
+   "vendorTuned": true,
+   "path": "Flashforge/filament/Flashforge Generic ASA @G3U.json",
+   "chain": [
+    "f3e9217dbc09b202b2261e4a49eb9d6a5d4db68e3fe8b4ffeabd958e34066ff2",
+    "392f48e32178fe25ea08b8cad6f402fbe7ce2c92c94d79de5156b61e8db2a74d",
+    "2038f8c41a97f4cc58938d58b09941380994de80889ea2e9abea75713f47ed3d",
+    "33568cac78610750e9ee56ad16b6a8e9054e119df541aecd08d65e943bec2d92"
+   ],
+   "nozzleTemp": 240,
+   "nozzleRange": [
+    220,
+    260
+   ],
+   "density": 1.04,
+   "diameter": 1.75,
+   "bedTemps": {
+    "cool_plate_temp": 80,
+    "cool_plate_temp_initial_layer": 80,
+    "eng_plate_temp": 80,
+    "eng_plate_temp_initial_layer": 80,
+    "hot_plate_temp": 105,
+    "hot_plate_temp_initial_layer": 105,
+    "textured_plate_temp": 80,
+    "textured_plate_temp_initial_layer": 80
    },
    "templateCommands": []
   },
@@ -114154,6 +115352,37 @@
    },
    "templateCommands": []
   },
+  "flashforge/flashforge-generic-petg-g3u": {
+   "id": "flashforge/flashforge-generic-petg-g3u",
+   "name": "Flashforge Generic PETG @G3U",
+   "material": "PETG",
+   "vendorTuned": true,
+   "path": "Flashforge/filament/Flashforge Generic PETG @G3U.json",
+   "chain": [
+    "f3e9217dbc09b202b2261e4a49eb9d6a5d4db68e3fe8b4ffeabd958e34066ff2",
+    "29442946556a03e7f6f79b7ac3092a283f2655f79cf973ed9d8fdac1c5b6e9f8",
+    "54d1f11ebe4bc149e73f573550d5f776c8d8311c2eba28fbbdaef427f5749d53",
+    "d7ef7181359b8b4a8388fcbaa142e86e6fc43ff3c9ab9bda59536f6dbd7af7fe"
+   ],
+   "nozzleTemp": 250,
+   "nozzleRange": [
+    230,
+    260
+   ],
+   "density": 1.27,
+   "diameter": 1.75,
+   "bedTemps": {
+    "cool_plate_temp": 85,
+    "cool_plate_temp_initial_layer": 85,
+    "eng_plate_temp": 85,
+    "eng_plate_temp_initial_layer": 85,
+    "hot_plate_temp": 75,
+    "hot_plate_temp_initial_layer": 75,
+    "textured_plate_temp": 85,
+    "textured_plate_temp_initial_layer": 85
+   },
+   "templateCommands": []
+  },
   "flashforge/flashforge-generic-pla": {
    "id": "flashforge/flashforge-generic-pla",
    "name": "Flashforge Generic PLA",
@@ -114212,6 +115441,252 @@
     "hot_plate_temp_initial_layer": 50,
     "textured_plate_temp": 60,
     "textured_plate_temp_initial_layer": 55
+   },
+   "templateCommands": []
+  },
+  "flashforge/flashforge-generic-pla-g3u": {
+   "id": "flashforge/flashforge-generic-pla-g3u",
+   "name": "Flashforge Generic PLA @G3U",
+   "material": "PLA",
+   "vendorTuned": true,
+   "path": "Flashforge/filament/Flashforge Generic PLA @G3U.json",
+   "chain": [
+    "f3e9217dbc09b202b2261e4a49eb9d6a5d4db68e3fe8b4ffeabd958e34066ff2",
+    "0b21ecbcc5fe8289029bc2bbd3f680270eb74407ca912139609316c57ab5f1c5",
+    "9f4122920ebcef1506166c64a0bfe62e9bc0b0703d54e8f0f6a908a04853107b",
+    "833c0e2a94755f959f07ac7a8f0408ada3b3431c70616526af75ccd5f23e1ea5"
+   ],
+   "nozzleTemp": 220,
+   "nozzleRange": [
+    190,
+    230
+   ],
+   "density": 1.24,
+   "diameter": 1.75,
+   "bedTemps": {
+    "cool_plate_temp": 60,
+    "cool_plate_temp_initial_layer": 55,
+    "eng_plate_temp": 60,
+    "eng_plate_temp_initial_layer": 55,
+    "hot_plate_temp": 50,
+    "hot_plate_temp_initial_layer": 55,
+    "textured_plate_temp": 60,
+    "textured_plate_temp_initial_layer": 55
+   },
+   "templateCommands": []
+  },
+  "flashforge/flashforge-generic-tpu": {
+   "id": "flashforge/flashforge-generic-tpu",
+   "name": "Flashforge Generic TPU",
+   "material": "TPU",
+   "vendorTuned": true,
+   "path": "Flashforge/filament/Flashforge Generic TPU.json",
+   "chain": [
+    "f3e9217dbc09b202b2261e4a49eb9d6a5d4db68e3fe8b4ffeabd958e34066ff2",
+    "13d4d74898cfa3fd50115c643c90ea3d1fdddd513fd925b5d8005f5658142e2c",
+    "428b0724c8db6d943960a4a4af1d28863b93a16b99d58e3642cfe1dafa14d63c"
+   ],
+   "nozzleTemp": 225,
+   "nozzleRange": [
+    190,
+    250
+   ],
+   "density": 1.24,
+   "diameter": 1.75,
+   "bedTemps": {
+    "cool_plate_temp": 60,
+    "cool_plate_temp_initial_layer": 60,
+    "eng_plate_temp": 60,
+    "eng_plate_temp_initial_layer": 60,
+    "hot_plate_temp": 45,
+    "hot_plate_temp_initial_layer": 45,
+    "textured_plate_temp": 60,
+    "textured_plate_temp_initial_layer": 60
+   },
+   "templateCommands": []
+  },
+  "flashforge/generic-abs-flashforge-ad4": {
+   "id": "flashforge/generic-abs-flashforge-ad4",
+   "name": "Generic ABS @Flashforge AD4",
+   "material": "ABS",
+   "vendorTuned": true,
+   "path": "Flashforge/filament/Generic ABS @Flashforge AD4.json",
+   "chain": [
+    "f3e9217dbc09b202b2261e4a49eb9d6a5d4db68e3fe8b4ffeabd958e34066ff2",
+    "392f48e32178fe25ea08b8cad6f402fbe7ce2c92c94d79de5156b61e8db2a74d",
+    "2038f8c41a97f4cc58938d58b09941380994de80889ea2e9abea75713f47ed3d",
+    "a053c24f452be82db36df9ca81cf1d36e7bcb17076b7abe4c04553a29eed2401"
+   ],
+   "nozzleTemp": 240,
+   "nozzleRange": [
+    230,
+    270
+   ],
+   "density": 1.04,
+   "diameter": 1.75,
+   "bedTemps": {
+    "cool_plate_temp": 80,
+    "cool_plate_temp_initial_layer": 80,
+    "eng_plate_temp": 80,
+    "eng_plate_temp_initial_layer": 80,
+    "hot_plate_temp": 105,
+    "hot_plate_temp_initial_layer": 105,
+    "textured_plate_temp": 80,
+    "textured_plate_temp_initial_layer": 80
+   },
+   "templateCommands": []
+  },
+  "flashforge/generic-asa-flashforge-ad4": {
+   "id": "flashforge/generic-asa-flashforge-ad4",
+   "name": "Generic ASA @Flashforge AD4",
+   "material": "ASA",
+   "vendorTuned": true,
+   "path": "Flashforge/filament/Generic ASA @Flashforge AD4.json",
+   "chain": [
+    "f3e9217dbc09b202b2261e4a49eb9d6a5d4db68e3fe8b4ffeabd958e34066ff2",
+    "f4797e568f7eeac388c6a3b50040149872351c5ccf79dec93279511c5eaa8cd5",
+    "29a1222d23a3aef40e8b11f1f758b69392165e3ee8e8bf3a087ec4cd084a01c7",
+    "7ceaa2a071ea154d20635c992f3cdb273e96f86630f6e3cb2f82cc2a73d92e8d"
+   ],
+   "nozzleTemp": 250,
+   "nozzleRange": [
+    230,
+    270
+   ],
+   "density": 1.04,
+   "diameter": 1.75,
+   "bedTemps": {
+    "cool_plate_temp": 60,
+    "cool_plate_temp_initial_layer": 60,
+    "eng_plate_temp": 60,
+    "eng_plate_temp_initial_layer": 60,
+    "hot_plate_temp": 105,
+    "hot_plate_temp_initial_layer": 105,
+    "textured_plate_temp": 60,
+    "textured_plate_temp_initial_layer": 60
+   },
+   "templateCommands": []
+  },
+  "flashforge/generic-petg-flashforge-ad4": {
+   "id": "flashforge/generic-petg-flashforge-ad4",
+   "name": "Generic PETG @Flashforge AD4",
+   "material": "PETG",
+   "vendorTuned": true,
+   "path": "Flashforge/filament/Generic PETG @Flashforge AD4.json",
+   "chain": [
+    "f3e9217dbc09b202b2261e4a49eb9d6a5d4db68e3fe8b4ffeabd958e34066ff2",
+    "29442946556a03e7f6f79b7ac3092a283f2655f79cf973ed9d8fdac1c5b6e9f8",
+    "54d1f11ebe4bc149e73f573550d5f776c8d8311c2eba28fbbdaef427f5749d53",
+    "fb6e62eb22dde297a814b5b90b5196e80ac533622f90208a8f20ea06a7a5851f"
+   ],
+   "nozzleTemp": 235,
+   "nozzleRange": [
+    220,
+    260
+   ],
+   "density": 1.27,
+   "diameter": 1.75,
+   "bedTemps": {
+    "cool_plate_temp": 85,
+    "cool_plate_temp_initial_layer": 85,
+    "eng_plate_temp": 85,
+    "eng_plate_temp_initial_layer": 85,
+    "hot_plate_temp": 65,
+    "hot_plate_temp_initial_layer": 70,
+    "textured_plate_temp": 85,
+    "textured_plate_temp_initial_layer": 85
+   },
+   "templateCommands": []
+  },
+  "flashforge/generic-petg-flashforge-artemis": {
+   "id": "flashforge/generic-petg-flashforge-artemis",
+   "name": "Generic PETG @Flashforge Artemis",
+   "material": "PETG",
+   "vendorTuned": true,
+   "path": "Flashforge/filament/Flashforge Generic PETG @Flashforge Artemis.json",
+   "chain": [
+    "f3e9217dbc09b202b2261e4a49eb9d6a5d4db68e3fe8b4ffeabd958e34066ff2",
+    "29442946556a03e7f6f79b7ac3092a283f2655f79cf973ed9d8fdac1c5b6e9f8",
+    "8862980db6788d673840f2b5f6c3494df7327f6922aaddc98bf8911757ee0e2b"
+   ],
+   "nozzleTemp": 235,
+   "nozzleRange": [
+    220,
+    250
+   ],
+   "density": 1.27,
+   "diameter": 1.75,
+   "bedTemps": {
+    "cool_plate_temp": 85,
+    "cool_plate_temp_initial_layer": 85,
+    "eng_plate_temp": 85,
+    "eng_plate_temp_initial_layer": 85,
+    "hot_plate_temp": 80,
+    "hot_plate_temp_initial_layer": 80,
+    "textured_plate_temp": 85,
+    "textured_plate_temp_initial_layer": 85
+   },
+   "templateCommands": []
+  },
+  "flashforge/generic-pla-flashforge-ad4": {
+   "id": "flashforge/generic-pla-flashforge-ad4",
+   "name": "Generic PLA @Flashforge AD4",
+   "material": "PLA",
+   "vendorTuned": true,
+   "path": "Flashforge/filament/Generic PLA @Flashforge AD4.json",
+   "chain": [
+    "f3e9217dbc09b202b2261e4a49eb9d6a5d4db68e3fe8b4ffeabd958e34066ff2",
+    "0b21ecbcc5fe8289029bc2bbd3f680270eb74407ca912139609316c57ab5f1c5",
+    "9f4122920ebcef1506166c64a0bfe62e9bc0b0703d54e8f0f6a908a04853107b",
+    "d2c44a6bb737c1ba85d47224c0c60169bbeedba536b15a918f906b7ec10c3222"
+   ],
+   "nozzleTemp": 210,
+   "nozzleRange": [
+    190,
+    230
+   ],
+   "density": 1.24,
+   "diameter": 1.75,
+   "bedTemps": {
+    "cool_plate_temp": 60,
+    "cool_plate_temp_initial_layer": 55,
+    "eng_plate_temp": 60,
+    "eng_plate_temp_initial_layer": 55,
+    "hot_plate_temp": 60,
+    "hot_plate_temp_initial_layer": 60,
+    "textured_plate_temp": 60,
+    "textured_plate_temp_initial_layer": 55
+   },
+   "templateCommands": []
+  },
+  "flashforge/generic-pla-high-speed-flashforge-ad4": {
+   "id": "flashforge/generic-pla-high-speed-flashforge-ad4",
+   "name": "Generic PLA High Speed @Flashforge AD4",
+   "material": "PLA",
+   "vendorTuned": true,
+   "path": "Flashforge/filament/Generic PLA High Speed @Flashforge AD4.json",
+   "chain": [
+    "f3e9217dbc09b202b2261e4a49eb9d6a5d4db68e3fe8b4ffeabd958e34066ff2",
+    "0b21ecbcc5fe8289029bc2bbd3f680270eb74407ca912139609316c57ab5f1c5",
+    "abc4c157db92e5851061fb03ad9b401e927629ac53d1de9ae8ce3bd94e9bd194",
+    "13d6090362f831a76c4d209471d5167281cb6eaef9e1b6500cb0d037a42eed9b"
+   ],
+   "nozzleTemp": 220,
+   "nozzleRange": [
+    190,
+    230
+   ],
+   "density": 1.24,
+   "diameter": 1.75,
+   "bedTemps": {
+    "cool_plate_temp": 60,
+    "cool_plate_temp_initial_layer": 60,
+    "eng_plate_temp": 60,
+    "eng_plate_temp_initial_layer": 60,
+    "hot_plate_temp": 55,
+    "hot_plate_temp_initial_layer": 60,
+    "textured_plate_temp": 60,
+    "textured_plate_temp_initial_layer": 60
    },
    "templateCommands": []
   },
@@ -114309,6 +115784,68 @@
     "textured_plate_temp_initial_layer": 45,
     "textured_cool_plate_temp": 45,
     "textured_cool_plate_temp_initial_layer": 45
+   },
+   "templateCommands": []
+  },
+  "flashforge/generic-tpu-flashforge-ad4": {
+   "id": "flashforge/generic-tpu-flashforge-ad4",
+   "name": "Generic TPU @Flashforge AD4",
+   "material": "TPU",
+   "vendorTuned": true,
+   "path": "Flashforge/filament/Generic TPU @Flashforge AD4.json",
+   "chain": [
+    "f3e9217dbc09b202b2261e4a49eb9d6a5d4db68e3fe8b4ffeabd958e34066ff2",
+    "13d4d74898cfa3fd50115c643c90ea3d1fdddd513fd925b5d8005f5658142e2c",
+    "428b0724c8db6d943960a4a4af1d28863b93a16b99d58e3642cfe1dafa14d63c",
+    "fa5083d2f8a11cca7b507dedf83cf8cc8c974f5d3a12e109f782344635c4732e"
+   ],
+   "nozzleTemp": 225,
+   "nozzleRange": [
+    190,
+    250
+   ],
+   "density": 1.24,
+   "diameter": 1.75,
+   "bedTemps": {
+    "cool_plate_temp": 60,
+    "cool_plate_temp_initial_layer": 60,
+    "eng_plate_temp": 60,
+    "eng_plate_temp_initial_layer": 60,
+    "hot_plate_temp": 45,
+    "hot_plate_temp_initial_layer": 45,
+    "textured_plate_temp": 60,
+    "textured_plate_temp_initial_layer": 60
+   },
+   "templateCommands": []
+  },
+  "flashforge/polymaker-generic-s1": {
+   "id": "flashforge/polymaker-generic-s1",
+   "name": "Polymaker Generic S1",
+   "material": "PA",
+   "vendorTuned": true,
+   "path": "Flashforge/filament/Polymaker/Polymaker Generic S1.json",
+   "chain": [
+    "f3e9217dbc09b202b2261e4a49eb9d6a5d4db68e3fe8b4ffeabd958e34066ff2",
+    "0b21ecbcc5fe8289029bc2bbd3f680270eb74407ca912139609316c57ab5f1c5",
+    "9f4122920ebcef1506166c64a0bfe62e9bc0b0703d54e8f0f6a908a04853107b",
+    "4a0b051c9b31902f89373d7ab2604b690915a3e7fc957adf4b8b1ccca3fff7c8"
+   ],
+   "nozzleTemp": 220,
+   "nozzleRange": [
+    200,
+    230
+   ],
+   "density": 1.2,
+   "diameter": 1.75,
+   "bedTemps": {
+    "cool_plate_temp": 60,
+    "cool_plate_temp_initial_layer": 55,
+    "eng_plate_temp": 60,
+    "eng_plate_temp_initial_layer": 55,
+    "hot_plate_temp": 50,
+    "hot_plate_temp_initial_layer": 55,
+    "textured_plate_temp": 60,
+    "textured_plate_temp_initial_layer": 55
    },
    "templateCommands": []
   },
@@ -124286,10 +125823,12 @@
   "1050ce25c311f6ae7ef912d49beaa8ac0efbae360d57e089ac409eecba425944": "Snapmaker/machine/Snapmaker A250 (0.6 nozzle).json",
   "1083a6e89a4eec4707595b509e5608cc1d55a77b7fc308e1f048dad5a71997cb": "Mellow/machine/M1 0.8 nozzle.json",
   "10893ea8d94f35fbdef169ad6288beb99d5b58f9c5f5854223fa77f8ede766f2": "Anker/filament/Anker Generic PETG @base.json",
+  "109fbce70f55c0cf7f8f4caf5546fc30d873cfc756be3e5405fb21b9db9256b4": "Dremel/process/.05mm Super Detail @Dremel 3D40 0.4.json",
   "10b9d64b015954d336da430c8c4501ef8bc126d115ce8322f928006149b735d4": "Qidi/filament/Qidi Generic PLA @Qidi Q1 Pro 0.2 nozzle.json",
   "10e3d7276b149b514253489299b95e1072433a98dd4526bd313c04d4d6148d5d": "Elegoo/process/EN3SERIES/0.24mm Draft @Elegoo N3Max 0.4 nozzle.json",
   "10eb65e740fbfa9d94fdf170905fc6933ed38bd9e490f94ab404b64a477f433f": "Creality/process/0.32mm Optimal @Creality K2 Plus 0.8 nozzle.json",
   "110e207ea670e366061b77a190ee9b3e6aa927d02afa3b87ae4f508baf0e67d8": "WEMAKE3D/process/fdm_process_common.json",
+  "111f73a0d67f95eddaa48bfd427e6e6f6ee69ea9f18df5a86735fbf5479471c8": "Flashforge/machine/fdm_artemis_common.json",
   "1121a1189042da48fadad55a371399522c2d26ee9b320d5cb37d1636bc6ad2e5": "Qidi/process/0.30mm Extra Draft @Qidi XCFPro.json",
   "112c12d307f8667e00e7ec500467f1ee7474be498fdb1d33623bb9465e358f3e": "FlyingBear/process/S1/0.12mm Fine @FlyingBear S1.json",
   "112ee15b866e6d05a1823bb743a7d37c6e413a5ff1543a39acf8bd81ca372b9b": "Creality/machine/Creality SPARKX i7 0.4 nozzle.json",
@@ -124328,6 +125867,7 @@
   "13bd0af89669729ec6d561587e96ea99014b63747ab193a9e99cccb7e508b4ef": "Elegoo/filament/BASE/Generic PETG @base.json",
   "13c060ee189c9fce8600afee8a018e7833a7b7d69cc888322345b687c8025777": "Creality/filament/Generic TPU @K1C_CFS-C-all.json",
   "13d4d74898cfa3fd50115c643c90ea3d1fdddd513fd925b5d8005f5658142e2c": "Flashforge/filament/fdm_filament_tpu.json",
+  "13d6090362f831a76c4d209471d5167281cb6eaef9e1b6500cb0d037a42eed9b": "Flashforge/filament/Generic PLA High Speed @Flashforge AD4.json",
   "14015c3b8793a447ea93e5e2bba44685022cd816314c956df90814f3b163124c": "Qidi/process/0.06mm Standard @Qidi XMax3 0.2 nozzle.json",
   "143722b7d14db54d6c7339732d141031c051621718a095900edd6f85a2fdaf4d": "Peopoly/filament/Peopoly Generic PETG.json",
   "14410535e5b431e8b2bd13f132bebc8aaf325568aeeeb6a2677f42f747ec3194": "Blocks/machine/BLOCKS RF50 0.8 nozzle.json",
@@ -124362,6 +125902,7 @@
   "164ec55d9f42aab4e027541d54e86e9d02d70d608102ae4748f294494f119073": "FlyingBear/filament/fdm_filament_pla.json",
   "165d59f46db556790a2675f51eaab43faef7d1da4983c665fe384a3526a7db2c": "Prusa/filament/Prusa Generic ASA @MK4S HF0.5.json",
   "1662c5395dba5aed79c112c849d809ba11d7517ea516030a2617c5c9dfd96183": "Creality/filament/Generic PC @K2 Plus-all.json",
+  "167488769e9df806fcc75a1942931d7e8d1b82d717d2def6f4664a1e28e2505c": "Flashforge/machine/Flashforge Adventurer 4 Series 0.3 nozzle.json",
   "16a2520aeebdcd213b01922b49c6640d3fb0a678e38d5a70d799fda0cba7d9be": "Elegoo/process/EN4SERIES/0.30mm Fine @Elegoo N4 1.0 nozzle.json",
   "16af026cb51ddb1b99e739d8057280f852524490e6736531dd6f6ce07aec76f5": "Elegoo/machine/EOSGIGA/Elegoo OrangeStorm Giga 0.6 nozzle.json",
   "16b8fa07fe73026469d422839cd2b21e3276a349ea999da0899e33263819ee99": "LONGER/process/fdm_process_common.json",
@@ -124385,6 +125926,7 @@
   "180591af716668622984bfe7479f89af3146bf1f31fcebabfd5b69cd1599dd37": "Creality/process/0.12mm Fine @Creality CR10SE 0.4.json",
   "18268c64f2db003ef3b67305ab211eecaa8d796bb04b42ebc0f205bd3e6e3456": "Creality/process/0.28mm SuperDraft @Creality CR-6 0.4.json",
   "1827f457f734c4f7ef205dfc1537e4a62fe228ab8be87e47a17e23fc34af1b1e": "Mellow/process/0.28mm Extra Draft @M1.json",
+  "183078a521db0240d642b217ca3f82029ab134af168358e1ec162fcc0c17eb4d": "Flashforge/process/0.16mm Optimal @Flashforge Guider 2s 0.4 nozzle.json",
   "1853166cf88a34314e5ba6c6f30e9c56bddcc6a6503a294cded28a2bd8dfe917": "Elegoo/machine/EN2SERIES/Elegoo Neptune 2S 0.8 nozzle.json",
   "188a1b1f47d3ceb3b4b178018c50d0e2ddf99f9cee6848e989f3444fafb0113b": "FlyingBear/filament/fdm_filament_tpu.json",
   "18bdfd6ab19c07d2479f261a7758b5f675ab630a4884ac3cb6579e60fae34075": "Qidi/filament/Q2/Generic TPU 95A @Qidi Q2C 0.8 nozzle.json",
@@ -124418,6 +125960,7 @@
   "1a98e15266feb8b973644f896a248b54e3b4801845cb8e977631df5b9888dd11": "Anycubic/process/0.36mm Standard @Anycubic Kobra 3 Max 0.6 nozzle.json",
   "1ab1ff32d5cb4d0e45212af9fc7f807b5f4dea1d7e85c7dcfe9bad2078026056": "Elegoo/process/EN4SERIES/0.40mm Standard @Elegoo N4Max 0.8 nozzle.json",
   "1ab909486a13681ada1071bce2bac63269b25901ac8b038ed8faa3df898fe289": "Elegoo/process/EC2/0.08mm Optimal @Elegoo C2 0.2 nozzle.json",
+  "1ac5bc10c5bc29ea27c6ab3db7f533ce90f498456031607bacb33a42ebf532c4": "Flashforge/process/0.24mm Draft @Flashforge G3U 0.4 Nozzle.json",
   "1ae72c6f33d44569e9f99472f18438dba74480c721a2aa11e167ef4ee240507a": "Ratrig/filament/RatRig Generic TPU.json",
   "1af1599c0d7617e9574c975170850a83ff9821f3f6169c0d20aa5c927ff44c54": "Elegoo/process/EN3SERIES/0.40mm Standard @Elegoo N3Max 0.8 nozzle.json",
   "1b1c99c9847afdd4e061ff3e05d689478c794c21592cb2ce2093aca51bc02983": "LONGER/process/0.28mm Extra Draft @LONGER LK10 Plus (0.8 nozzle).json",
@@ -124769,6 +126312,7 @@
   "3340d58325edd81893ad8a37868405c1a85c595972709d1f9c50698c6cdf67a3": "Phrozen/filament/fdm_filament_common.json",
   "335148a073bc8e4d2bd4becaf169dd177d1e1614b1315ff7043deb41bfcd5bf9": "Anycubic/process/0.30mm Draft @Anycubic Kobra.json",
   "33542be769dcfc9a313ea10c5f78380efca0da0f5a554e37ea7bdb93bf746125": "MagicMaker/process/0.10mm Fine Fast @MM hj SK.json",
+  "33568cac78610750e9ee56ad16b6a8e9054e119df541aecd08d65e943bec2d92": "Flashforge/filament/Flashforge Generic ASA @G3U.json",
   "335855b886a4f34f601cb8f8f669c2190997e1591bf936b0c4408d300efc37b8": "Creality/process/0.20mm Standard @Creality Ender3 0.8.json",
   "335eb20864e9198cdb5e2968d93daeba26d381babed22d8b9b2b09140deedcd6": "RH3D/filament/fdm_filament_tpu.json",
   "3374f88865033eb7261ed02fc6e6d421ca10d042bef020a78487b7a3f5bfb368": "Anycubic/process/0.20mm Standard @Anycubic Kobra 2 Neo 0.4 nozzle.json",
@@ -124784,6 +126328,7 @@
   "3492143f6463a3a095cba072d500691216d057792cb3e95b1a2c4e3538f8bfe4": "Artillery/process/0.25mm Draft @Artillery Genius Pro.json",
   "34a269e8b8689ef72835e11f8e01363cbed2cbdde2da520f8f9c812a09482d07": "Anycubic/process/0.12mm Standard @Anycubic Kobra S1 Max 0.4 nozzle.json",
   "34b252ae0aafaa86da54a00f45ef67b5805db36ceec2ccb5fb44689eb88ede78": "Voron/process/fdm_process_voron_common_1_0.json",
+  "34b2b9d22fed2157f956f263bc28491c7ef53764bf4f5ca3f6a302cdad342958": "Flashforge/machine/Flashforge Adventurer 5M 0.4 Nozzle.json",
   "34b39f09411dc7dde5ecbbf91c79f82d2eb39b0ed2f059f01c4481372ac48a5f": "Elegoo/process/EC2/0.24mm Optimal @Elegoo C2 0.6 nozzle.json",
   "34e7a1d8d12d6c61e5a47d4f90f28ed530d8557df4d70e3bca8acfaf1923aad1": "OrcaArena/filament/fdm_filament_pa.json",
   "34f0b7ba7244d9a6370bc876637da38a36864cb12b60964c711975809efaa1e0": "Snapmaker/machine/fdm_a350_bk.json",
@@ -124825,6 +126370,7 @@
   "372423e21b52a647e017e5a2dd586c0cceb89e454194e755be3040a6b5e6f316": "Prusa/filament/Prusa Generic PA @MK3.5 0.8.json",
   "372c798e205fb8cfe52534d1e0fbeb3dc4158ae6adfaf9b6b5c7aaca2b5a9e1c": "Prusa/process/0.15mm Detail @MK3S 0.6.json",
   "372c957baa00f0ec5ae191c47fc4bd5c22b7240900c8d59d0a405b2c4e2acad1": "Creality/machine/Creality K1 Max (0.4 nozzle).json",
+  "37493eaccdf66a4dfe065c4dab8a217f6b3efd687238860ba5f1b6829ffd88bb": "Flashforge/process/0.30mm Draft @Flashforge Guider 2s 0.4 nozzle.json",
   "374fe18ac4503dfa15018cb9a6609a4e80c2167a1a4203b615cc48b053a680b0": "Elegoo/machine/fdm_machine_common.json",
   "375a2570ee3141cb1925e0eb974e2e97bb45c426690df5f734ac107256fe90a9": "Elegoo/process/EN3SERIES/0.20mm Strength @Elegoo N3Plus 0.4 nozzle.json",
   "37646d027baea7538203383add2e6d5c65505e0a8712381f8fd76b4a6d36d62e": "WonderMaker/process/fdm_process_wm_0.48_nozzle_0.8.json",
@@ -124903,6 +126449,7 @@
   "3ae9bf82bf75e08d4049f19537e3d4ba685fefe04e64ef8c11eef05772fed742": "Qidi/process/0.25mm Draft @Qidi XSmart3.json",
   "3aea10e2e0d7b294ef6ff0c7c68749abfbadb29fa403e05013c200aa8719e60f": "Blocks/process/0.54mm Extra Draft 0.8 nozzle @Blocks_RD50_V2.json",
   "3aec44482fb53fb6f1a3baecd1f0d175be6519a18ed4432c507a7e67a362bb91": "Kingroon/process/0.20mm Standard @Kingroon KP3S PRO V2.json",
+  "3afd00162106d1505f21577c7e13b342be84d2fd069c621ebbf50c64949a1a72": "Flashforge/machine/Flashforge Guider 2s 0.4 nozzle.json",
   "3b030c535935ebf244d08429758901258c6b864474251ecc967a6bf985485838": "Prusa/machine/Prusa CORE One L HF 0.6 nozzle.json",
   "3b13a99da6ef0b13e5f5b3937716fdc77014135b7b114d5b4729e0edd2c937fe": "Custom/machine/fdm_machine_common.json",
   "3b2c17402300ccce3d213866ae40ba0373526cc489cab0d873d74d37bcb6bb74": "Peopoly/process/0.24mm Draft @MagnetoX.json",
@@ -124914,6 +126461,7 @@
   "3bc1ca872bc224835c9557a359c19181c293a84600870a1d0188c5abcafad2da": "Creality/filament/fdm_filament_petg.json",
   "3bc578c703b55feee93a6f214d5a337677b1201cafa52ec22c5c7087a60281e8": "Creality/process/0.18mm Detail @Creality K2 Plus 0.6 nozzle.json",
   "3bc9970bfd1d13b8beabb960fce08886e89eaaf19aba4ba1d0fe65a26dd3ec7b": "Elegoo/process/EN3SERIES/0.20mm Strength @Elegoo N3Max 0.4 nozzle.json",
+  "3be457c31849aad3203b74c17cc479d58db9257d4185fe0eae698c69d91ce1f4": "Flashforge/process/0.10mm Standard @Flashforge AD5M 0.25 Nozzle.json",
   "3bf5bb9b471fb55787318e71617160cbb7413a0050afb7a26526e7bbf3925c3f": "Voron/machine/Voron 2.4 350 1.0 nozzle.json",
   "3c0ad0f7abee9ab37fbda5cc15c6baa766e466255144d995bdff3a91aa77309f": "Elegoo/process/EN3SERIES/0.32mm Optimal @Elegoo N3Pro 0.8 nozzle.json",
   "3c23d93c06c9b39695a1805a263fa551f29747f417705591a32db48ad125f149": "Creality/process/0.16mm Optimal @Creality Ender3 Pro 0.6.json",
@@ -124938,10 +126486,13 @@
   "3d68bd105a2b48c8388fb4fe430554c0d178226dafd0d8b126715539022fbb9e": "Anycubic/process/0.20mm Standard @Anycubic Kobra 3 Max 0.8 nozzle.json",
   "3d7b83813eab0c728335796d3366d1cd07d1742ac4372de43672f4167c19e2a5": "Qidi/filament/Q2/QIDI PLA Rapido @Qidi Q2 0.2 nozzle.json",
   "3d7c1dba6d9a8f723e909ffaa1c0f109970d99e02e737f7632ae24065a59ddb7": "Voron/process/0.24mm Fine 0.8 nozzle @Voron.json",
+  "3d839db204ea823ce07d8bcfc096890ef60200cbb648cc32663a597a9606b314": "Chuanying/process/0.40mm Standard @Chuanying X1 0.8 Nozzle.json",
   "3d8cb15ec4a02b641ec51f9b7238c97e232dd824a2bf2cf56914786b475d04e1": "Flashforge/process/0.16mm Standard @FF G4 HF.json",
   "3d8ccde32437db786e7eeab7d21aefabd92039a7b4066de86d46698c45e5b743": "UltiMaker/machine/UltiMaker 2 0.4 nozzle.json",
+  "3d9e60873361e3944aacd5d38d8b581f8a8b19334a476459d7f9a38ea2257399": "Flashforge/process/0.06mm Standard @Flashforge AD5M 0.25 Nozzle.json",
   "3da4f3a19c55590e8a1922ec534bd1a2126500d02398adbf60013085daa6ab4e": "Anycubic/machine/Anycubic Kobra 3 Max 0.4 nozzle.json",
   "3db7c138f92d434b41616cfdeae338e3f339c0cbd104470ffaf272570c6d2085": "Prusa/filament/Prusa Generic PC @MK3.5 0.8.json",
+  "3dd3601fb38d8adc6154f82b1237b4356c311967a509111daeb756636b1eb936": "Chuanying/process/fdm_process_chuanying_0.30.json",
   "3df08fc0d4ff31875872b715c79663ab24e248fe9689a008ccf2e42ea5d7b528": "Z-Bolt/process/0.24mm Standard @Z-Bolt 0.6 nozzle.json",
   "3df8faa81cac13d17fe322a6ebc4dd2efa4b4d08444e3b6877f5da264809fdf6": "Custom/machine/fdm_klipper_common.json",
   "3e3da709ca11a9b698e20b67f883db8967fe6d420db9308bdc41a52204c0f1fa": "Prusa/process/0.07mm DETAIL @CORE One 0.25.json",
@@ -125054,6 +126605,7 @@
   "45a37e8448dfb09ebad1fbf7febd56ce43eb13a35bfdb480b428e99e1a1f3863": "OrcaArena/process/fdm_process_arena_0.24_nozzle_0.8.json",
   "45a8a0e5a4e4a481fd3fade19d6e8abe0fc00512d0922b1279a04a08ce29895f": "Creality/process/0.16mm Optimal @Creality K2 0.4 nozzle.json",
   "45a913c61c209199332d87602d91c1a70c60f119a03cf7f38ff3b4b8814d9fa9": "Prusa/filament/Prusa Generic PLA @MK4S HF0.4.json",
+  "45a9c1bcd5e6efb8e1cf4c21faa5a4b4e2ab6fd08ad9808624be05c510aa0ce4": "Flashforge/process/0.12mm Fine @Flashforge AD5M 0.4 Nozzle.json",
   "45a9f504454430e77a61505c6b7dcb37b301171c9aaa8f3d2bff62712890aa22": "Qidi/filament/Q2/Generic PETG @Qidi Q2 0.8 nozzle.json",
   "45b096d4560e8e0bc671a16f77a7c5e52d15dfbc3f6f1c7e76f4bee57bb79f6e": "Flashforge/machine/Flashforge Guider4 0.8 HF nozzle.json",
   "45bfa0bf58b55db0b08b042a6f5835026aaceb767cf3446ff7ad3725a967db72": "Eryone/process/eryone_ER20_Klipper/0.48mm Draft @Eryone ER20 Klipper 0.8 nozzle.json",
@@ -125112,6 +126664,7 @@
   "488d0fe1a45991d96c00681fca079775f65d158e49a94be70c6f7e6d69b4b6a4": "Folgertech/machine/Folgertech FT-5 0.4 nozzle.json",
   "489b631f8ea49f00e91a6f77a98b8c6231589f0826dca061ece3ec279373a609": "OrcaArena/filament/fdm_filament_pc.json",
   "48ac0fe2a61edc5ea795ee797b7e86a9d63b1e7e53c3efe244954bde508cab41": "InfiMech/process/EX/fdm_process_common_EX.json",
+  "48b38a990a01745ec1376f414c9886b360a6bb09f088379046eacdee9266776b": "Flashforge/process/0.30mm Fast @Flashforge AD4 0.4 Nozzle.json",
   "48b6ba9c53a84655451940d31d12303b5746859682cdf6a24d1c39444c20402c": "OrcaArena/process/0.10mm Standard @Arena X1C 0.2 nozzle.json",
   "48d337853cc54fc242d0b2715fcd7f760ccf6019c0408829cd669e178f49befd": "Qidi/process/0.40mm Standard @Qidi XPlus3 0.8 nozzle.json",
   "48d5cd3d96a81737c77edfd600df1760a56bb5cd966930da58b5ddefbed13fd6": "Anycubic/process/0.15mm Optimal @Anycubic KobraPlus.json",
@@ -125128,8 +126681,10 @@
   "4995cc603d9affa786a197cfd8ca3ac17eee433d8a80c1a099984e5f62e18784": "Creality/process/0.24mm Optimal @Creality K1C 0.6 nozzle.json",
   "49b1253ad6f6f228b25f880d36325adb5b98dbe91708acb441574794268da894": "Prusa/process/0.12mm STRUCTURAL @MK4S 0.3.json",
   "49d003765acf6fa8e7bebe12067cc5e48a82d921239897f258d868be98c77e14": "Prusa/process/0.15mm STRUCTURAL @MK4S 0.6.json",
+  "49e20776c5201292f2713bcc4e335b70626e80caa41898afaf707659b5f16d01": "Chuanying/process/fdm_process_chuanying_common.json",
   "49e9355b145ec70fe3c62274f92033e36d6908665c3ca6f11c2b418af097e6c3": "Prusa/process/0.20mm High Flow @MK3.5 0.6.json",
   "49ea7de4d072e2236b7ac756dcd094c5d9bb59063159888c3e7133ccc06b50e8": "LONGER/process/0.16mm Optimal @LONGER LK10 (0.4 nozzle).json",
+  "4a0b051c9b31902f89373d7ab2604b690915a3e7fc957adf4b8b1ccca3fff7c8": "Flashforge/filament/Polymaker/Polymaker Generic S1.json",
   "4a0b2bdb62bdd108f7d877c8a8b8a40143a573a0a9aa5c15acc6b01da0025187": "FlyingBear/machine/Ghost7/FlyingBear Ghost7 0.4 nozzle.json",
   "4a0b98ae7c4cd0b134d14cd03e43eaec68cd211c2d6c9316a79e00fdf053645f": "Prusa/filament/Prusa Generic ASA @MK4S HF0.4.json",
   "4a0fd901e1e94c15334dae2ebb05c158f8d480843dd45087e6775b92558a2e87": "Creality/process/0.24mm Draft @Creality CR-6 0.4.json",
@@ -125162,6 +126717,7 @@
   "4b3a8aceea3799e9996482ac83044406ac8b4480c6670da6d6008d23913a847d": "Prusa/process/0.30mm DETAIL @CORE One L 0.8.json",
   "4b404e4732370f9edcbd27a5ef831016586f288604cbcd3ef74108d0ed9ca5f7": "Elegoo/process/EC2/0.16mm Extra Fine @Elegoo C2 0.8 nozzle.json",
   "4b444443eeb8da15b4b97dce1d7dfe9cf893aff0800c2a27000d6febca9639a3": "Creality/process/0.20mm Standard @Creality Ender5S1.json",
+  "4b483aeb346c659f55daf0706cd1d9b36becf620cafe007bcb848e2e42cf5b2b": "Chuanying/machine/Chuanying X1 0.6 Nozzle.json",
   "4b51e63d09434830735feffe9d878dc744cdf81d54fd3f8f8a76f00810df4d48": "Elegoo/process/ECC/0.14mm Extra Draft @Elegoo CC 0.2 nozzle.json",
   "4b5ecd79517f7fd3d1945f055293be29697b2f9f268ab489e4dcafd8daa9e13e": "Creality/filament/Generic TPU @K2 SE-all.json",
   "4b6d8dd6da655c8139b58f5d9db8e65f57f08d0c55986aa8494a5bc99ddc7370": "Elegoo/process/EN3SERIES/0.32mm Optimal @Elegoo N3Plus 0.8 nozzle.json",
@@ -125210,6 +126766,7 @@
   "4da91ab390226915e8f420188c2cae95430bd713e8ac173e6109f2d4538fcd01": "Qidi/process/fdm_process_QIDI_0.32_nozzle_0.8.json",
   "4db40575d6f8b5f3b38b900e2053df548a1a2e3450cee0ab89599654d4d07d44": "Flashforge/process/0.20mm Standard @FF G4P.json",
   "4de93c676f1754bcc40b0c6eef831815a3001fd80a62124653135d011b015405": "Elegoo/process/EN4SERIES/0.36mm Draft @Elegoo N4 0.6 nozzle.json",
+  "4df6357e571e4b74af83a00304f47549e891994756dc265a2b7c66b258dd796b": "Flashforge/process/0.18mm Standard @Flashforge G3U 0.6 Nozzle.json",
   "4e01340b79fa3b11ded0f5f0d475959c4b5ce9c1ce65dcf52b179e436ac39314": "Elegoo/process/EN4SERIES/0.48mm Draft @Elegoo N4 0.8 nozzle.json",
   "4e08b3321413bbe8ee1bd210c268d75a4d3b46eceda50550062023c32512f590": "CoLiDo/machine/CoLiDo SR1 0.4 nozzle.json",
   "4e13ef640d93016f3a7635edaa14edf8697942b8cf74483bdeb6afc61b493963": "Qidi/process/0.24mm Standard @Qidi Q2 0.6 nozzle.json",
@@ -125255,7 +126812,9 @@
   "50b9b56dab9f4a0caca699dc24d25c9d133e806f832e004ea9b56bd3b84d1c0d": "Voron/machine/Voron Trident 350 0.2 nozzle.json",
   "50d932304148f03c01b8d0882efef1d8890c399132368b02bdee1a1e2db06302": "Artillery/process/0.16mm High Quality @Artillery X4Pro 0.4 nozzle.json",
   "510ca55ea58def19b37213e4076362a95747be1fed5ecdf2f96413febfb0df08": "WEMAKE3D/machine/WEMAKE3D PhoenixProV1 0.6mm nozzle.json",
+  "5116567de9299b4dd4055683e829a77ead56365da7a2c855d635429104cfe39d": "Dremel/process/.10mm Detail @Dremel 3D40 0.4.json",
   "51204e66b175b3ab67940379151d4809bf5f2691a130d01f7a5e31a534771cb3": "Flashforge/process/0.32mm Standard @FF G4P 0.8 HF nozzle.json",
+  "512e1c436461d0a90d23cff3e45a7be37592d50ff10697be1b8bf94f230d33b6": "Flashforge/process/0.18mm Fine @Flashforge AD5M 0.6 Nozzle.json",
   "514188a663dd27399faeea0fdb4c3a9559ee35c6eeb21fc3fbc4cf3e1e277cca": "Elegoo/machine/EC/Elegoo Centauri 0.2 nozzle.json",
   "514266c92f85d42b7bbc55ddae867bd1c02d1f52cd48178e1e3a8fa0ee9da3b5": "Creality/process/0.10mm HighDetail @Creality Ender5Pro (2019) 0.2.json",
   "515e430d632a95b2372d8aad6f5131e777dfe988133847e62d54cf1cbff0e2e3": "Anycubic/process/0.24mm Standard @Anycubic Kobra X 0.4 nozzle.json",
@@ -125418,6 +126977,7 @@
   "5a2de0aba78c3b06bd4d27004143e972b15cc7ee6e294ce654ae92c5b87eb7f0": "Prusa/process/0.30mm Detail @Prusa XL 0.8.json",
   "5a326dcd475679917e0ef9224b5c8b73502511eb16e4a8062ddb87ff2174d320": "Eryone/process/eryone_ER20_Klipper/0.12mm High Quality @Eryone ER20 Klipper.json",
   "5a40d59ae327fd811ad844165b2529ef6fc1c4f66211d1ca93a5ae62f48242d6": "Qidi/machine/fdm_machine_common.json",
+  "5a46da72a248c3e862e556d06b7a6dac755e99b13a41424f2347450f864b8c38": "Chuanying/process/fdm_process_chuanying_0.20.json",
   "5a5f851e2e13c1bc2e3f97c05b56e767e644d0b5a4eddd4a003a3d4ca4a431e6": "WEMAKE3D/process/0.15mm Standard @WEMAKE3D TinyBotV1 0.3mm nozzle.json",
   "5a70bbf53fb01f5743488df8e843590c1fc129e85eaf56e63999d591e68c1901": "Creality/filament/Generic TPU @K2 Pro-all.json",
   "5a89df5fedc98a1cf7b983a3bc64e427811c2b93240f67a00cddce5a22e05e79": "Anycubic/machine/Anycubic Kobra 2 Max 0.4 nozzle.json",
@@ -125464,6 +127024,7 @@
   "5d49cfd39f4bae9140d285a1d8edfc90138fb8a4b7ac8f14b1f99a374459cc3c": "Flashforge/process/0.36mm Standard @FF G4 0.6 HF nozzle.json",
   "5d677d94a191793391430f6b9e69d1fb913e4b4b6ec49aa3a926aa83203c40f0": "CoLiDo/process/0.28mm Extra Draft @CoLiDo X16.json",
   "5d6b91626b4943c3bcab7fd4c688b979715c33f242025ba5d83e3332347894fa": "Elegoo/filament/Generic/Generic PLA @Elegoo.json",
+  "5d6f00aaa741bbb0089a99be074635ab9c9b2573b1b178bd8b087628db686322": "Flashforge/process/0.12mm Fine @Flashforge G3U 0.4 Nozzle.json",
   "5da05e623af8a02985f6ddfafbdd9d097b93fad546b2e539b777fc6248d8ae65": "Snapmaker/machine/fdm_linear2.json",
   "5da10c04b9673527f8b8d6242262f7cbff6e4b4614811e6b1881b0eb5b498089": "Creality/process/0.56mm SuperDraft @Creality K2 Plus 0.8 nozzle.json",
   "5da6f3f19fc5400c1c76dfb4038d4da43e978ef1062b58e68d0636bb49e23000": "Artillery/process/0.15mm Optimal @Artillery Genius Pro.json",
@@ -125478,6 +127039,7 @@
   "5e574203ed174fcf74ec2709e61be9abc56f86766454a447b33fa9ec06fbea2e": "Qidi/filament/Qidi Generic ASA @Qidi Q1 Pro 0.6 nozzle.json",
   "5e578e9deeb9e484705b29e96811f76d70f113c95b4f2dde3d2ca8d114f57238": "OrcaArena/process/0.28mm Extra Draft @Arena X1C.json",
   "5e59307f908e2367869372f1355c3c8cc864ca25ac9d001998c495e0b0491be6": "Creality/filament/Generic ABS @Ender-3 V4-all.json",
+  "5e5c320f0406d3ea37197355f7e2cf54d736dc4ed7a59eea1a3366408a63a1cd": "Flashforge/process/0.24mm Fine @Flashforge AD5M 0.8 Nozzle.json",
   "5e6916af6fd191c2ef0a3bb69c97ec93732dd67b3e6daca0b076e2353aab9f05": "Blocks/process/0.12mm Fine 0.4 nozzle @Blocks_RD50_V2.json",
   "5e7fd6e67a35d08853b021b4a6d2946964f6a575d66d9677ebc94e7c7935af51": "Prusa/process/0.25mm High Flow @MINIIS.json",
   "5eb0d64cefed058b7bb4d45f9f94f5fe6a07f1b1cd4c4e7e2dfe3d00558a2a84": "Anycubic/machine/Anycubic Kobra Plus 0.4 nozzle.json",
@@ -125506,6 +127068,7 @@
   "600b21bd2113e2f68e48c87af49915be614e277252965c059342434eab5da766": "Co Print/filament/CoPrint Generic ABS.json",
   "600fc46527726e4b7afdb88010ff8b3be1e905877c54386bb61933630a1e419b": "Positron3D/machine/fdm_common_the_positron.json",
   "60117203d792d5f9ab2115e31810ef912b7e85b93f6b7afdf3e5be50bc197b80": "Folgertech/process/0.20mm Standard @FT.json",
+  "601e56d413ec3b9bd33d2a68162dbec642af37c94cc7feaaa819a9d62128cd0d": "Flashforge/filament/Flashforge Generic ABS @G3U.json",
   "607877c91b6d853990a4c88e542cbd429ad38f01fd8fc16721491fa33cd3b78f": "OpenEYE/process/0.20mm Standard @OpenEYE Peacock V2.json",
   "60855189f582ad29796a89e2d9963cc2e07ac39af371973f48453674723a647c": "Wanhao France/machine/D12 230 PRO SMARTPAD DIRECT 0.4 nozzle.json",
   "608e3056682e8ea02f63dba690475e6db31ba428bbd2b27ae085a966c2a78003": "Tiertime/process/0.30mm Standard @Tiertime UP600 HS 0.6 nozzle.json",
@@ -125532,6 +127095,7 @@
   "621c756dfee0c54c567d67c7e10f93eb0e79d4f6b5e6dba852354cbb683cc7da": "Ratrig/process/0.20mm Standard @RatRig.json",
   "62472e42e4d8ba32b558c5ee4167b3a0426aaf360aea8da004e1ae8e54a3206f": "Creality/process/0.24mm Optimal @Creality Hi 0.6 nozzle.json",
   "6252aa36e7e72ad1b7a641638402d806fab41841d971e8cb1b1b177b8b343c9f": "Prusa/process/0.25mm SPEED @MK4S 0.5.json",
+  "625792ec1076fe354a932bd68fea861de27313091854c74e4f6ba88f48a227fd": "Chuanying/filament/Chuanying Generic PETG.json",
   "6266608d78252e24368dd0d91db27f7832ff378c3f72baaf99578121542c9790": "Creality/process/0.32mm Optimal @Creality K2 Pro 0.8 nozzle.json",
   "62a2c894d22360c3f6d234ea9f10297a15be78504887a34d5f3e555ab1962ddb": "Ratrig/process/0.25mm Speed @RatRig V-Core 4 0.4.json",
   "62bcc6608aea0f90db9739c9c53d03abba6a2d6972eec7bb64e9aa5d47059ffc": "BIQU/machine/fdm_biqu_common.json",
@@ -125557,6 +127121,7 @@
   "6413cc19082b4dbbea11268fa8a0bb91e47017f1156a3198ef9bee9b755eabdb": "Prusa/machine/Prusa CORE One HF 0.4 nozzle.json",
   "6419795074f255db5c476652e72de9fec4f4dcf1eeb821761f483df85c041dd1": "Elegoo/process/ECC/0.24mm Optimal @Elegoo CC 0.6 nozzle.json",
   "64238137f8123d12c6c3c94fcc43c5c75281249124dacf654b05435fc0de2ab8": "Prusa/process/0.20mm SPEED @MK4S HF0.5.json",
+  "64253dcfd85b83928aab37ca9d2b831ae2c8dec5c2cee66be1b9933d6c1dc5c8": "Flashforge/machine/Flashforge Artemis 0.4 Nozzle.json",
   "644a360ee96c5cbc8dff849c64fc1f612a78b9523064d2eff6a99643dafb4dce": "InfiMech/process/EX+APS/0.24mm Draft @InfiMech EX+APS.json",
   "646f054380443af0085933b27564b22bbed6b35fcd4e217a322371372d1f1790": "Voron/process/0.15mm Fine 0.5 nozzle @Voron.json",
   "6498b8043aada1d3d4f023540a32173c11bc8f494389d1b159ead8b07f098c95": "Prusa/process/0.20mm Speed @Prusa XL 0.5.json",
@@ -125585,6 +127150,7 @@
   "6643d751b4a3f9e2de439ed811827e4e01aa52b004fda3ac4b35bfd78b285a8e": "WonderMaker/filament/fdm_filament_pla.json",
   "664b61826c89ce2cae07132ec533caea25261f5adab938c1d27495c4894d5621": "CoLiDo/process/0.24mm Draft @CoLiDo X16.json",
   "664de3aa55da0183c8b9f83a29deeabc64f92a8cc14bea7802d96948b97fff13": "Creality/process/0.12mm Fine @Creality CR10Max.json",
+  "6655640f6346a4fc98b5006478f87f2acbf7518f458ce290a11acbcb191dbe7b": "Flashforge/process/0.20mm Standard @Flashforge AD4 0.4 Nozzle.json",
   "66615902b994ee56d8ecf334d56dcc78720b67a60f2a606951887b0a59b53ccc": "Qidi/process/0.16mm Optimal @Qidi Q2.json",
   "66637c0f323129330d6a5b3ce178de99a59ea784ddd3fdb2f0d95b0536b25012": "Custom/process/0.08mm Extra Fine @MyKlipper.json",
   "6667859ad0b6a353f153de1f1759f76cd372f1bfd16b3983c9ecccf45165dc4c": "Creality/process/0.20mm Standard @Creality K1C 0.4 nozzle.json",
@@ -125644,6 +127210,7 @@
   "69cf008d3e861350010bad0b24a9b29616aaf00e8215f653c6845ad2d6c23f1c": "Elegoo/process/ECC2/0.20mm Strength @Elegoo CC2 0.4 nozzle.json",
   "69dce51f223727d6bb806cc68797ac9543431259baba1b10a4cea6ee17b36dd0": "Anycubic/process/0.08mm Standard @Anycubic Kobra S1 Max 0.25 nozzle.json",
   "69e11253cb7229eb995e9d5e89e212e38fb23062b0766f8698cd9ee11487b3e3": "Prusa/process/0.20mm SPEED @CORE One 0.6.json",
+  "69f18e0c81f6922d4003a0fb831302ba4b0aa16b0072577a7176ce5d1f642c74": "Flashforge/process/0.40mm Standard @Flashforge G3U 0.8 Nozzle.json",
   "69f4179eade4229e0a4e2fe809be94edcd3f412227c9e849d13d131495fab47a": "WonderMaker/process/fdm_process_wm_0.16.json",
   "69f5aa3cbf6f665ef29942d1478cbdc13274f27e254bc9d95e681ced1f108ee0": "Qidi/process/0.20mm Standard @Qidi Q2C.json",
   "6a0278c01928351f5d7e4411bf1e71d6b0af379d58d477f2e4c5870318ab4ced": "Ratrig/process/0.25mm Speed @RatRig V-Core 4 0.6.json",
@@ -125737,6 +127304,7 @@
   "6f78b01c163ad9064ba9c164acc1d79b2f4557827c751135e1bb926c19cfff93": "Elegoo/process/EOSGIGA/0.24mm Draft @Elegoo Giga 0.4 nozzle.json",
   "6f8630e1e182815a30b5ef1a3666deac082357d1fa87be592c92d8c522d8c8e1": "Snapmaker/machine/Snapmaker A350 QSKit (0.4 nozzle).json",
   "6f86fe4649d25f70753f95dc1f4474acbd37da6eb1113817502aa25ffc32eef5": "Anker/process/0.20mm Fast @Anker.json",
+  "6fab2112632218b374e0c8542f5d7705b523234f21241a9880d17a42071dfdac": "Flashforge/machine/Flashforge Guider 3 Ultra 0.8 Nozzle.json",
   "6faf87796abb698b0298c0de0e32fbeb4c53a954f1d89b7865f4af78789a95cc": "OpenEYE/process/0.08mm Extra Fine @OpenEYE Peacock V2 0.2 nozzle.json",
   "6fd4fff86c8ebae81e66c049798ba527be61a559f477c6ba6d2b71213617fe21": "WEMAKE3D/process/0.06mm Extra Fine @WEMAKE3D PhoenixProV1 0.3mm nozzle.json",
   "6fd5799a86043f813c44e7aff6ab5a7594da3cb1d8dcde253dae21d4cb10b4dc": "Voron/machine/Voron 2.4 250 0.15 nozzle.json",
@@ -125808,6 +127376,7 @@
   "7383456aa86d4f2c9c2421fe3a17233163e439f8f8b1b60562c2060de5e7bf78": "OpenEYE/machine/OpenEYE Peacock V2 0.8 nozzle.json",
   "73a5ad610534cd966996aa128a243c84e62b87a020fb47cf5a91e106f39dff0e": "Tiertime/filament/fdm_filament_abs.json",
   "73ddf01b3d27c13eb2062c6ed2ee099a6f6d549a61c2079a4269a1d229a440bc": "Vivedino/process/0.08mm Extra Fine @Troodon2.json",
+  "73e53c8db0708d55557b4ca2972145efc9ae73b440718a201b8398d6f1516b8e": "Flashforge/process/0.56mm Draft @Flashforge AD5M 0.8 Nozzle.json",
   "73ee2a9e5c1ad84955e757459cd63a549e5a65a203b360d7693d094dd3987fb4": "Volumic/process/Very high speed - 0.15mm.json",
   "7401dc033449b7e3acde7ca89aa135b0a84197a1a4e59e0c0a73e80e21226166": "Blocks/machine/fdm_machine_common.json",
   "740c449c57c77db5a0207acb09b5d5a275c7592a0bbada09428ec30b1708e7ca": "Elegoo/process/EN4SERIES/0.36mm Draft @Elegoo N4Plus 0.6 nozzle.json",
@@ -125841,12 +127410,15 @@
   "761ed17f6c2d433d24701b885ee50c64d3e4084d1c49cf84f1fe53d5354a6ce3": "Co Print/machine/Co Print ChromaSet 0.4 nozzle - Ender-3 V3 Plus.json",
   "762015b8f7b6274938f2a8e03bd496e2709f38f28696a827b3125d40694e98c8": "Creality/process/0.40mm Standard @Creality K2 0.8 nozzle.json",
   "765563c3b013fc468339f87205144bcd69cc2e7dc3ca41c2e575c37c5c85ea1f": "Geeetech/machine/Geeetech A20 T 0.4 nozzle.json",
+  "765648b9e6beb0d8a563959079e71e9b6c9939d026b68b5a3e66e2073f5a211d": "Chuanying/process/0.30mm Standard @Chuanying X1 0.6 Nozzle.json",
   "7658ed984f8c23d3013f16fed9b330e9888c7948838f7028e4c21ce5160d8a20": "Sovol/process/0.20mm High-Speed @Sovol SV06.json",
   "76619ee2910d02cb5749053e34fdb9b7403cbdb118b6a357f66d352a272ef22c": "Creality/process/0.20mm Standard @Creality CR10SE 0.6.json",
   "76624b07aa29038852132f6c75b3f127385bf2c732ee2bed1a89d4e9d0070e26": "RH3D/machine/E3NG v1.2S - 0.6 nozzle.json",
   "7681e5e8526cc95f9141fd0dc1658bdd1da530aceea1ce7fbf4f8838129dfef7": "Folgertech/process/0.08mm Extra Fine @FT.json",
   "7683c1b508c4158e637d6a226b29202cf05baa8997827250e88971e95e65f7ed": "Prusa/filament/Prusa Generic PC @MINIIS 0.8.json",
   "769cee25b14c5b70b4e8f5232eb0544ddb1f939dfd7df0c05a18b96bca3fbfa6": "SecKit/process/fdm_process_seckit_common.json",
+  "76a16149a41bdd843603d4ddef613c7372d6912d9074298fd7ae18bdfad5c227": "Chuanying/machine/Chuanying X1 0.8 Nozzle.json",
+  "76ad3690d1a5a67b945e3178f3c880fc4ab01d948c4aa03cf755b0208db75be6": "Dremel/process/.20mm Standard @Dremel 3D45 0.4.json",
   "76b143d5c583afbf19386025d239a034afdb2f44149372115e206c8314d479ef": "Prusa/process/0.30mm Draft @MK3S.json",
   "76d1417fa6c1ecc5f14fdbd575b2c8c73fb704fcb6dbb07a1f23b2de50958529": "Elegoo/filament/fdm_filament_abs.json",
   "76d18691d970a63bda516a3512126eac18585648e220389dd981c8f0179a6e34": "Vzbot/process/0.08mm Extra Fine @Vzbot_0.5_nozzle.json",
@@ -125885,6 +127457,7 @@
   "78cf2a32d4ddcde8e8ed656d0a6df245e91f505e3b91d1cb04a3d1e534f0d650": "Creality/process/0.36mm Draft @Creality K2 Pro 0.6 nozzle.json",
   "78d54ddcaad34bb9c1ab1fdc8a1cd2e8fcf03d4bb57743ac5ffd77289c7200f6": "Prusa/process/0.35mm Speed @MK3S 0.6.json",
   "78d6969ee66129910ec5e8b4f09487ebccffd2ff3af88d4721f08d3c6f271c8f": "Creality/process/0.28mm SuperDraft @Creality Ender3 Pro 0.4.json",
+  "78d6d0c379f1badd39e432d477ad15e7a9cfbe9440255984be2b021a3d880164": "Flashforge/process/0.13mm Standard @Flashforge AD4 0.3 Nozzle.json",
   "78e6712923abc06b18859bc5c3fbc1c8c733a600c3bf5feb55096bb6d368911e": "Qidi/process/0.20mm Standard @Qidi XMax3.json",
   "78e93ebf13f158f085faf70f5381f7d0e02aa168acc0d3c46ba381f32b1685fc": "Volumic/process/Very high speed - 0.20mm.json",
   "78ee8d90d30c6a5fe9583e5478a8e001640620abc301ccb74c97d6738b31e5ab": "Volumic/machine/VS30ULTRA (0.4 nozzle).json",
@@ -125940,9 +127513,11 @@
   "7c48f5e8507a66936bc73a7d5e477fe319ac21f4faf14681db837e86af2a60a6": "Qidi/process/0.08mm Standard @Qidi XMax3 0.2 nozzle.json",
   "7c6be603ba34839a416bd36a555b71d741d9446bf9387d645f964d376b1c7d4c": "Creality/process/0.12mm Fine @Creality Ender3 0.8.json",
   "7c7ba0c0a8e72b1411e112afc093824b7453e32fcafac0f02d5aa08b153509bd": "Prusa/process/0.32mm Structural @Prusa XL 0.6.json",
+  "7c7ba698ecb1112d7d728776df0224b47d85c35913745cbe9cc6cb895e7d65e0": "Chuanying/machine/Chuanying X1 0.4 Nozzle.json",
   "7c829569b64928769941b189648971a3adf0e4eeae6c9906f72ce8b6fbdbee1b": "Tiertime/process/0.36mm Draft @Tiertime UP600 HS 0.6 nozzle.json",
   "7c9b48da5c51a84644a9afc404c2881cd7ebef96245950d01b6afd22c04abd22": "Anycubic/machine/Anycubic Kobra 3 0.6 nozzle.json",
   "7cd7822511b5057e9335b199dc29fbfbf64f5c224f8a156ed49e4d44fac36e68": "Prusa/process/0.12mm Structural @Prusa XL 0.25.json",
+  "7ceaa2a071ea154d20635c992f3cdb273e96f86630f6e3cb2f82cc2a73d92e8d": "Flashforge/filament/Generic ASA @Flashforge AD4.json",
   "7cf24f25ac5326924f349aa9b760c8677a5ce632a60c600e5481460ac1e18c5e": "Anycubic/process/0.40mm Standard @Anycubic Kobra 3 Max 0.8 nozzle.json",
   "7cfaef0fc85efc2b6c3962b239b19c29b14fd808cf18fc5d6451fa53ff03eaa4": "Elegoo/process/EC/0.30mm Strength @Elegoo C 0.6 nozzle.json",
   "7d1e5d09e4ef87edcf97a07ffb4964429831fe4b2908e71bf16be851c4a9c11b": "Tiertime/process/fdm_process_tiertime_0.42_nozzle_0.6.json",
@@ -125981,6 +127556,7 @@
   "7fd19177b9fe6f4cdda132a7498b9ae52abf59a1363dbfa494ebfe8330e93a1c": "Creality/machine/Creality Ender-5 Pro (2019) 0.25 nozzle.json",
   "7ffdfada28b48e460ca14a64ce11938ef8df9f46fc50e7a41cc6ea954ba23dc4": "Geeetech/machine/Geeetech Mizar 0.8 nozzle.json",
   "8012f4fccab406df1a51ee2139de01ef996884ec0c6186ccb21546c9a7452c31": "WEMAKE3D/process/fdm_process_phoenixProV1_common.json",
+  "8026f636cd7398b4bef956042294575aa47f1f9c8aa3e0c46651fd2abbc29071": "Flashforge/machine/Flashforge Adventurer 4 Series 0.6 nozzle.json",
   "80373d9932c3576777ebb9ea94ef3a42bc2e444124b99023cadfa84fcb03c8a5": "Creality/process/0.16mm Optimal @Creality K1C_CFS-C 0.4 nozzle.json",
   "807bd946fc829d73ad31f73d558241050df427f4427037718eb06ed24aa1556e": "Qidi/process/0.12mm Standard @Qidi XMax3 0.2 nozzle.json",
   "807e0d22f14aa7603f1a21778ea0d721103eabf779755765ac73dd4a80566054": "Volumic/machine/VS30SC2 Stage 2 (0.4 nozzle).json",
@@ -126005,6 +127581,7 @@
   "81f7e4d94d4738c5df08e77f32bf2c5e7dbeafc1ca62b280047dd8aadb9663b7": "OrcaArena/process/fdm_process_arena_0.14_nozzle_0.2.json",
   "820b84bf14ba3917e7c808bedd12a6863649a4623154d2dd86a071b29276366c": "Voron/process/0.24mm Optimal 0.6 nozzle @Voron.json",
   "820e4e78e84aee354b4204de4678d22945e0b1dae9494e7f31173f6b5a1da3fc": "Qidi/filament/Qidi Generic ABS @Qidi Q1 Pro 0.8 nozzle.json",
+  "823d71d791b3359185b4628dd1176eae525697e29a7e0d67fbeb3d0e5e9852ac": "Flashforge/process/0.30mm Standard @Flashforge AD5M 0.6 Nozzle.json",
   "825a58ff5df2a1030131b079723b764aefbe23d52d3dcfea7707d595e953886d": "Elegoo/process/ECC2/0.30mm Standard @Elegoo CC2 0.6 nozzle.json",
   "825f9dd234eaa73656ef60332b79c5e751e5b525af417a7ccc0891a3cf8df1ab": "Qidi/process/0.24mm Standard @Qidi XSmart3 0.6 nozzle.json",
   "827eca7df1d9205f891975bb6122802cfde697a16ec36f942a7719acfb7114e5": "Mellow/process/fdm_process_M1_common.json",
@@ -126028,6 +127605,7 @@
   "832ee9f92b48db020ddd5c0b9fb655ac23adeabd66bdb2842ff54332f82fa15c": "Z-Bolt/process/0.48mm Standard @Z-Bolt S300 0.8 nozzle.json",
   "8331600fe6430d724d660825902585fedc55e90496bf525bd0e67d3b19eddf72": "Sovol/machine/Sovol Zero 0.4 nozzle.json",
   "8336f5fc02f05bd13b6348806fa459148c1d2803c18b0345582d230040db5923": "RH3D/machine/E3NG v1.2S - 0.3 nozzle.json",
+  "833c0e2a94755f959f07ac7a8f0408ada3b3431c70616526af75ccd5f23e1ea5": "Flashforge/filament/Flashforge Generic PLA @G3U.json",
   "83471d3c6cb2a922d3322d0decaf0c647b9a6b405a2b2b77afec85a7fc66aeb3": "CoLiDo/filament/fdm_filament_pla.json",
   "835c18ea2a0b610185c80cebaa1e07a21a5dd33e80a0a59a62663d9ffdec8fb4": "Qidi/process/0.16mm Optimal @Qidi XMax3.json",
   "836be07755bb35295afd3935b5dbb89bf1695eec0ca74161e8f0c3ee13185acc": "Qidi/process/fdm_process_QIDI_0.40_nozzle_0.8.json",
@@ -126050,7 +127628,9 @@
   "851c3e858f23183be02ddf66752a9c91f7deb23835232e818ded00e46e3ae503": "Geeetech/machine/Geeetech Mizar 0.2 nozzle.json",
   "852605feeb8dc737a98a00e98adb56bacb19dcc5627626f70a7a54f7756be847": "Geeetech/process/0.10mm Standard @Geeetech Thunder 0.2 nozzle.json",
   "8527aadf6fd89d19d37351fd56dfd8fcf218bd0af72525759789ef37e83ac9d5": "Elegoo/machine/EN3SERIES/Elegoo Neptune 3 Pro 0.6 nozzle.json",
+  "8529f7eb463596b1d98893868eb201af6a5f755139586fe2abd39b2bd0dd2539": "Flashforge/process/0.24mm Draft @Flashforge AD5M 0.4 Nozzle.json",
   "8532c2d4b7af1752ad0e2c0dcede9ffbfbd162f9a30babfd8094653abd9d4c03": "Prusa/filament/Prusa Generic ASA @MK3.5.json",
+  "85409aef864d8cdaa3abf8593a23b54b1e73b9f79f786022ceaad367c13b2872": "Flashforge/machine/Flashforge Adventurer 4 Series 0.4 nozzle.json",
   "85583704f12ce7a5f20a9e6cb2a86227a414091e2888cf10e989e18f3be11642": "Qidi/filament/Q2/Generic PLA @Qidi Q2C 0.8 nozzle.json",
   "85804a9747ce24ff3c20d6ce0efb2af7fde1ecf97cd32d1e208a99f0f8b76396": "Flashforge/machine/Flashforge AD5X 0.4 nozzle.json",
   "85821d9868f0f49991c5e8005743188b6aab49922c454563e1d9a9e3f0e4702f": "Z-Bolt/filament/Generic PLA @Z-Bolt 0.8 nozzle.json",
@@ -126096,6 +127676,7 @@
   "883e18537459dcd6b295f3cbfde9b65addf0f6ae37555088c129444a9a3e1ea6": "Wanhao/process/fdm_process_common.json",
   "88565540a8a897fa90a8043f6f756e63a92f43cc6f436badaa8a074b14635ec2": "SecKit/filament/fdm_filament_pet.json",
   "885d5e230aeefe182072d1ca81b7c19a1a7c0fc75007b2a4fb4002139b2ea9d2": "Sovol/process/0.18mm Optimal @Sovol SV06Plus.json",
+  "8862980db6788d673840f2b5f6c3494df7327f6922aaddc98bf8911757ee0e2b": "Flashforge/filament/Flashforge Generic PETG @Flashforge Artemis.json",
   "8868aef3aefcbc0c2b77f4e8709e75d7868a1568d48f354b1433bc2a367bdeea": "Creality/process/0.24mm Draft @Creality Ender3 0.6.json",
   "88698a1b24e223bad9453b5474a874ab7b49621da66dcbf29e7c1c386d526cfe": "Mellow/process/0.16mm Optimal @M1.json",
   "8883cb18cb774a566798c940c379a7a84ec91a990cd737527ad2356b89856fbe": "Wanhao/process/fdm_process_wanhao_common.json",
@@ -126139,6 +127720,7 @@
   "8ae1ba0df13cfdea6f419d73dab3d1985558906c98b90363b132fbfcc8fa08cd": "Z-Bolt/process/0.20mm Strength @Z-Bolt 0.4 nozzle.json",
   "8af642564ed4a6fe0c29d240efc7192bf612fe400feb7cf188d6696f99c3aa45": "Blocks/filament/fdm_filament_pla.json",
   "8b019383fb6b6e6876b6b837d3ccd2cfd854929eafc1770e05ebd3ddd8a21def": "Blocks/process/0.60mm Standard 1.2 nozzle @Blocks.json",
+  "8b1c01ba098c7e92544543f75182b61434861721b83627edfef345c5b41814e0": "Flashforge/process/0.14mm Standard @Flashforge AD5M Pro 0.25 Nozzle.json",
   "8b244af9da777a21edd46ded7964adaca22396055a585fde5ad5344d0cc3cf9a": "Elegoo/process/EN3SERIES/0.40mm Optimal @Elegoo N3Max 1.0 nozzle.json",
   "8b372a21178cc8708c085a2c9c6f2bc8a0fcf0692c80d4471d2c2d6034ec198f": "Prusa/process/0.30mm Detail @MINIIS.json",
   "8b3ac3e2f37d8c6a0b48cc3abf839c0fd7604f7b3d39859b24e4d77f1fe3eb74": "Ratrig/process/0.20mm Quality @RatRig V-Core 4 0.4.json",
@@ -126202,6 +127784,7 @@
   "8ea4c9f950a5fdcd130cecf57524d01a3d7e49a14ff8e9bedba861eb62d9c504": "Artillery/machine/Artillery Genius 0.4 nozzle.json",
   "8eb6de724038861a1bbd6e9e5d9bba389dbaea79de25cb68026900d47314a2b0": "Comgrow/process/fdm_process_comgrow_common.json",
   "8ebe1d4d2c6ac47ca20eb951362aa6f90df777f3156f00fa0a0090b5cfcb3272": "Anker/filament/fdm_filament_tpu.json",
+  "8ecc471adf7bc178be440ecbfe2d5a167d599fd65705f41ac02d52f54d508f8f": "Flashforge/process/0.12mm Detail @Flashforge Guider 2s 0.4 nozzle.json",
   "8ecca0b03cbc8241f95e806493f050db24c76c29284b9dbc5e0e49873adabad4": "Positron3D/process/0.12mm Fine @The Positron.json",
   "8ef0e9c70e03cacd0e6a91dde8f36ed36ca045ca363d9eef57db8affd4a56929": "Z-Bolt/process/0.32mm Standard @Z-Bolt S600 0.8 nozzle.json",
   "8f0555f6564ec162cc4a3999e5b58f93f4ecfcbe56e940671a8995ea3228facc": "Geeetech/process/fdm_process_Geeetech_HS_0.14_nozzle_0.2.json",
@@ -126212,6 +127795,7 @@
   "8f2b85b6704a35001ca53bb8d24af780fe0b5852412e7a67d10fb650a66829ae": "Creality/filament/Generic ASA @K1C-all.json",
   "8f369e299e8616df3459f3b73f57d26af69a900a03c41c4a146e81b3ffaaa2e5": "Geeetech/machine/Geeetech Mizar S 0.8 nozzle.json",
   "8f36cbbfae0fbc6dd533bf101813cfeb94f930d40bd215609947b9d88f67f188": "Creality/process/0.20mm Standard @Creality K1 SE 0.4.json",
+  "8f3bd30f50f3ceb1027786fc37a7c9045f1dc01351a9ff0782b4bef50e7bffe5": "Dremel/filament/Dremel Generic PLA @3D40 all.json",
   "8f4b146c40b14d9d8674b6a1e2bf1a29b8a34318abf174cf124e76854c7c9e0f": "Tiertime/process/fdm_process_tiertime_0.24_nozzle_0.6.json",
   "8f6dc5812c9553059f923dcfaf30bda59f88697ea9481ed3ef0075a9ec2bf557": "Anycubic/filament/Generic PETG @Anycubic Kobra X 0.4 nozzle.json",
   "8f744fe786562b54024d454562b4f5d682ef2c1ea48369135627c34cfdb5c31c": "Prusa/process/process_common_xl.json",
@@ -126240,6 +127824,7 @@
   "9068a1867a77ee62be4221f1f3b3c90f8eb550b969eca0216666f93e022f9c37": "Creality/process/0.12mm Detail @Creality Ender5Pro (2019) 0.5.json",
   "9073d8b6c9199cf7f10ad7e1f7a54f5021e0b22c5c52e32fa82e74b37973fee5": "Anycubic/process/0.20mm Standard @Anycubic Kobra S1 Max 0.4 nozzle.json",
   "907a0136ee2762556bf97820f1e221193a938e1ba5adf391c47b27344bd50bed": "Eryone/process/eryone_ER20/0.48mm Draft @Eryone ER20 0.8 nozzle.json",
+  "90ac96bc3d2781eba0b2373f1f0186fdc258c0381e4d0e0d053ec1494430f50a": "Chuanying/filament/Chuanying Generic ASA.json",
   "90b80d8363c1c0356076a429c2187e3137359a2eef506b29582197fe493f2151": "CoLiDo/filament/CoLiDo Generic ABS @CoLiDo DIY 4.0.json",
   "90bff96a89d8398155266eae931da60af7442a7cbc20cb28915fbc9a721d3f1d": "Qidi/machine/Qidi X-Max 3 0.4 nozzle.json",
   "90c3357f0a4adf6ceeb72e6b13baf1941f6a17932f1864bc6b66525a8f302cbf": "Volumic/process/Normal performance VS30 - 0.15mm.json",
@@ -126347,6 +127932,8 @@
   "979f2bf517124c55b5b37ffc328923b1f00a95698b207692bf88182bdc1a1417": "Anycubic/filament/fdm_filament_asa.json",
   "97a01dd4fd35d916d858a8812ab569518395c2ff0b3c8ebe8e7bd82613d8c451": "CoLiDo/process/0.15mm Optimal @CoLiDo SR1.json",
   "97cbb454dbe5940e8b761ca9ef6088d1365e5dd7aa0f1c5d30bc74c4ffed55b7": "OrcaArena/process/0.20mm Bambu Support W @Arena X1C.json",
+  "97ced9f63115513f1f0258e78299a442f1aa13954ab556d285d6e66b911a3230": "Dremel/process/.20mm Standard @Dremel 3D40 0.4.json",
+  "97d12d556b3ba77621d5cc354acbad1731e08d3693e7f1bc8be9276953182c75": "Flashforge/process/0.20mm High-Speed @Flashforge AD4 HS Nozzle.json",
   "97e5fe5ef96e78eb61ea0c8f9c356fd71b5a9bf99e6089dc2fc62853a60644a2": "Creality/process/0.12mm Detail @Creality K2 Plus 0.2 nozzle.json",
   "97f24e05a5d95349212bae8065e9a7cd21c8e851a3e80c7aac69285a3d9acfc7": "Prusa/process/0.30mm SPEED @MK4S HF0.8.json",
   "980b7511b3d7c002f6fac8d8391ef9453e98aea5133e09d1351c791e37429521": "Prusa/process/0.20mm Speed @MINIIS 0.6.json",
@@ -126363,6 +127950,7 @@
   "98e5f868c9802d5dd67b417d4b00ad89dd2241d74d2aefb6a4035a6426c62cd6": "Wanhao France/filament/fdm_filament_common.json",
   "98fa25dc1e2a43fddf3ed620f541096d5558de7f03bb1ff5434ae1659cc8d784": "Elegoo/filament/EC2/Elegoo PLA @EC2.json",
   "990b37c1b1ce9122ccaaf5d61e678a8f7fefaff484c4fd57f3416aab4c22cff5": "MagicMaker/process/0.30mm Draft Fast @MM hqs SF.json",
+  "990f717d2bbd12ea01cdf47004a305141a0cfa6f4944dad8ea2229f703b02bc4": "Dremel/process/.05mm Super Detail @Dremel 3D45 0.4.json",
   "99265b98b0db39a78a7398cbb28d79cdecd5f86b1c54745131933bedf36d8d79": "Elegoo/process/EOSGIGA/0.40mm Optimal @Elegoo Giga 1.0 nozzle.json",
   "9926a868932ae98293feb6fc46bd1e65b251e5538f3cc71d9546029a87f62a40": "Elegoo/process/EN3SERIES/0.60mm Draft @Elegoo N3Pro 1.0 nozzle.json",
   "99299287610a87add21aca1dd57d8e6b1221bb668170acfc37d2a9e0416e07a1": "Prusa/filament/Prusa Generic ABS @MK3.5.json",
@@ -126401,6 +127989,7 @@
   "9b0ca2c03ff0f851e7d0eabe27627dce40771b4423cd5c2ded18d7b51ff8eb32": "Prusa/machine/fdm_machine_common_mk4s.json",
   "9b10fce11a2bb8aaafb72c83333e431ae8c74b964cd284e2e8062475ec9c13b4": "Qidi/process/0.16mm Optimal @Qidi Q2C.json",
   "9b14fc30856932073125a034be332dd385069692fdad3aca26c0a3a82e1807bd": "Qidi/process/0.24mm Draft @Qidi X3.json",
+  "9b1f263dc060ecc69e9a7befb539fd843cee1c90a495c917b927655c0a95afbe": "Chuanying/machine/Chuanying X1 0.25 Nozzle.json",
   "9b2199ebacf08b5b613ccaaa2cbbcb80180631833be1fa3e3b33ed8a012e93cd": "Anker/filament/fdm_filament_asa.json",
   "9b40d73d7843fcf6132927866fc34d969399c0a0501f6c32e8ed2e6bb8839bbf": "Elegoo/process/EC2/0.24mm Draft @Elegoo C2 0.4 nozzle.json",
   "9b570a5f830399998991627a16a3082934aa3dc8547f9d6b5d28a9a0712e9db9": "Geeetech/process/fdm_process_Geeetech_HS_0.24_nozzle_0.6.json",
@@ -126438,6 +128027,7 @@
   "9d46d1326e575bb388dedff5c3aff59d7336258d88fd3f9b12c65ca2c0c820b0": "OpenEYE/process/fdm_process_openeye_0.24_nozzle_0.8.json",
   "9d62809d8af362ad81a88ff77a4657ef612f35b87c5e45efa412cf4f25279000": "Elegoo/process/EN3SERIES/0.28mm Extra Draft @Elegoo N3Pro 0.4 nozzle.json",
   "9d63ee23cf864bfbab27ce36a68044cb57c04fe603353e26ba4bbd8b413c4436": "Creality/machine/Creality K2 0.8 nozzle.json",
+  "9d776a39edf61de5c42cf991513397a1565d88bf46efe64f325ed207eca0e70b": "Flashforge/machine/Flashforge Adventurer 5M 0.8 Nozzle.json",
   "9d87a356c6ff81a1007177f279f5581c481cd01a2a3c3d3a5ff0366fd2547bbc": "Prusa/process/0.20mm SPEED @MK4S HF0.6.json",
   "9da16fb8fc4b9035fd0fc6638ef3760463bfc877ebd96f479eee23c1d3672db5": "Qidi/process/0.16mm Optimal @Qidi XSmart3.json",
   "9da50cec031d42caf9a0e4748f970a0a459b02c3a943c0baab3fb08a6f78b88a": "Anker/filament/Anker Generic PA 0.2 nozzle.json",
@@ -126459,6 +128049,7 @@
   "9ea85f8889e04df21ec4298e8207a951fcc47b43bfc381fd3ad92487c3ba7022": "SecKit/filament/SecKit Generic TPU.json",
   "9ebe19b0e8127db1119f7e6d1c79a7fee6bd68c1da3ccedff26bdee7757adca0": "Anycubic/process/0.36mm Standard @Anycubic Kobra S1 Max 0.6 nozzle.json",
   "9ebf2cc9c9b7914c1c50aca97ac616c9c22abb2f0eea3f3ec8ec37a282d01187": "Creality/process/0.16mm Optimal @Creality Ender5Pro (2019) 0.6.json",
+  "9ecaf7d04dbf511e72a06af5a1edfcd484f63e204dc7af036582fde322b7bd28": "Dremel/process/.30mm Draft @Dremel 3D45 0.4.json",
   "9ee00e23ef0d97656eca18fbc6b3edb926c062affa3cdd50b82efe4bbb79d0da": "Qidi/filament/Q2/Generic PC @Qidi Q2 0.8 nozzle.json",
   "9efbaf21b6853fb4d709344efabcb553ca7bbb0802262858bbcf0a07b701b985": "Creality/filament/Generic PETG @SPARKX i7-all.json",
   "9efdd9ed90d1b9c6fa8a1a278c70b4ef080e81149e0bfe2c360d55d41167f068": "Elegoo/machine/EN4SERIES/Elegoo Neptune 4 Plus 1.0 nozzle.json",
@@ -126485,6 +128076,7 @@
   "a03dcaefd9aeb10c9cf49c1e12e70f9a1ca38bd5b2503954c94ef307ebb50d00": "Creality/process/0.24mm Draft @Creality Ender5Pro (2019) 0.6.json",
   "a03e88c690eeaad9c62c108205a706dcc6bff5834f33c881e3bba7dff05fee7d": "InfiMech/process/0.16mm Optimal @InfiMech TX.json",
   "a04cf52ca0eb43d45bd454782adf8d6908d72489da57b70ca655f36cd27ad5a1": "Prusa/machine/Prusa CORE One HF 0.8 nozzle.json",
+  "a053c24f452be82db36df9ca81cf1d36e7bcb17076b7abe4c04553a29eed2401": "Flashforge/filament/Generic ABS @Flashforge AD4.json",
   "a0608a46941a05afccc80c27d6f7520ab82c59fc53cb839b457df377b1e33866": "Qidi/process/0.36mm Standard @Qidi Q2 0.6 nozzle.json",
   "a08727297d1aeda839c15323f92ce9907d4d43e169d0faf04798eb8f4c93b36f": "Elegoo/machine/EN2SERIES/Elegoo Neptune 0.4 nozzle.json",
   "a0925a9af9df9473c0332fd3effb777e59cccdc177916fc586b0c8e0422eabb2": "Prusa/process/0.10mm Detail @MK3S 0.4.json",
@@ -126508,6 +128100,8 @@
   "a186aae9d082ffa305574dd785c55abcf9595642d8b0addf1cfd847701f5d8ad": "Prusa/process/0.15mm High Flow @MK3.5.json",
   "a1875fc80eed10131b03219713d21c19b37e9e2a93d73e2723099b8111f7b231": "Z-Bolt/process/0.48mm Standard @Z-Bolt S600 0.8 nozzle.json",
   "a1a168e64a76eea64dd483671ab7a37c9c163258a37b8cb2fc83f9d4489a6b89": "Prusa/filament/Prusa Generic PA @MK3.5.json",
+  "a1ae25a7a54a58bc47f1436927e4aeb1bec881c177626bc9f751783141c682c6": "Flashforge/process/0.14mm Standard @Flashforge AD5M 0.25 Nozzle.json",
+  "a1b669a05a6b4305f7868fdb907fa7d25edde69410f952b997aaae6d37b152c7": "Chuanying/process/0.12mm Standard @Chuanying X1 0.25 Nozzle.json",
   "a1bf1c70f8d9ca8281ca32f1cf514e8cac4ba5423611ccea3ed195ea2c4314ba": "Vzbot/process/0.24mm Draft @Vzbot_0.5_nozzle.json",
   "a1cb0c8b2cd8bd0ed79b4632cde5dc43367a553c907fa8308c9ee7c2133fb221": "Blocks/process/0.28mm Extra Draft 0.4 nozzle @Blocks_RD50_V2.json",
   "a1cdd54d05ed6c31047531d9c7a502cb97b4ea5d8045c889db56f5c65cb2d04e": "Elegoo/machine/EN2SERIES/Elegoo Neptune X 0.4 nozzle.json",
@@ -126565,6 +128159,7 @@
   "a54d66ea3faa542deea77462a443985fa136c0ea21d5b501ede6bb3b9ff35593": "Volumic/process/Normal speed - 0.10mm.json",
   "a560bbdade1d3bd87227d0310f492e43a6fc10e21cd5212c7ed14fb44dc6dac8": "Prusa/process/0.40mm High Flow @MINIIS.json",
   "a567f30cfb40005459b4994b01ceb2c7915ac0284637f5f9ff907432851ff01a": "Z-Bolt/filament/Generic ABS @Z-Bolt 0.8 nozzle.json",
+  "a57959e8cf2d16c85857695cad8c578f629ba81403c6bf3a39f065f78950d6c7": "Chuanying/machine/fdm_machine_common.json",
   "a5992363837cef5864eae14f54829b4ae74013a5e035e0e85ce82b01aeacaf13": "Elegoo/machine/EN4SERIES/Elegoo Neptune 4 Plus 0.4 nozzle.json",
   "a5a3874f6b6da69b8131484fbeb32474b23d270e1a22f22df736e4b102739595": "Anycubic/process/0.30mm Draft @Anycubic KobraPlus.json",
   "a5b9becee29bc9d8661ae14a3e38c7716a6746b213873ceaace641fd8434e652": "Elegoo/machine/EC2/Elegoo Centauri 2 0.4 nozzle.json",
@@ -126576,6 +128171,7 @@
   "a606e31705328587a4a7d585660217a2e0c6b35f0d79933816c57aad4f240090": "MagicMaker/machine/MM slb 0.4 nozzle.json",
   "a647da4fe02146b0e5dce7f08f7ac045f9263ac048ff4e969239bf5c9eda12ea": "LONGER/process/0.28mm Extra Draft @LONGER LK10 (0.8 nozzle).json",
   "a65ccc505a2e20e9511fa24f01877072e3424d8823c588823e7185cbca53554e": "Z-Bolt/process/fdm_process_zbolt_0.30_nozzle_0.6.json",
+  "a6625104459430db80274da5d7348e41e28231d8828403d658b86c867f47103f": "Flashforge/machine/Flashforge Adventurer 4 Series HS nozzle.json",
   "a66619da56833823b2455d251cf68a098a49bbd385a958dfef4e72f88cd9d1b2": "Elegoo/process/EC/0.24mm Fine @Elegoo C 0.8 nozzle.json",
   "a677dae297d9476d7c12fb6c7d8e78ffa1f9a17452f707dab95a366d8127ba79": "TwoTrees/process/0.16mm Optimal @SK1.json",
   "a6864e20111d30c420f821ec8a7377b9ab5f37e35cca0bfbb20748e9f8a28739": "RolohaunDesign/process/0.32mm Extra Draft @Rook MK1 LDO.json",
@@ -126663,6 +128259,7 @@
   "aacaf6c2d851381a356b6ddf2ad0e847c792f2e74957eff594ebbfdfdfe2eced": "Geeetech/process/0.44mm Draft @Geeetech Thunder 0.8 nozzle.json",
   "aae57ff07d9d86f64093f28ceae58c79f91dc07d5ae783b2ff234717a41f2f1d": "Flashforge/process/0.24mm Standard @FF G4 HF.json",
   "aae585c6ceac9369bf09f32ac49765629b93f503867c5d29dc8d8c337e44ad24": "Qidi/process/0.30mm Standard @Qidi XSmart3 0.6 nozzle.json",
+  "aae9f6a4c164118abb6b888bbb2d8615dcd3e36cc9bf3fdfb8ffd58c77a74dd2": "Chuanying/process/0.20mm Standard @Chuanying X1 0.4 Nozzle.json",
   "aafa79853311c100b40cbe849f41450a179f9630635a67742dc154ccff33671d": "Z-Bolt/process/fdm_process_zbolt_0.12.json",
   "ab0195b978a87b9d8963e88f862df36c60df4507440bca923a48591e276207c5": "Creality/process/0.12mm Detail @Creality Ender5Pro (2019) 0.3.json",
   "ab13fc68614a720d7b75353076b45667bcc1f6e30510f1a6e7461264ffd103bf": "Flashforge/filament/Flashforge Generic ABS @FF AD5M 0.25 Nozzle.json",
@@ -126676,6 +128273,7 @@
   "abb21cc526f85b44b2dd307dbfca9f77504af4ee0924638c8b58f7570e242f5a": "CoLiDo/process/0.20mm Standard @CoLiDo DIY 4.0 V2.json",
   "abb8bc7e0fe97ef50b7421294f304e0401de18c8a736404d32f67978bded8d95": "Elegoo/process/EN3SERIES/0.30mm Fine @Elegoo N3Pro 1.0 nozzle.json",
   "abbef8b1183b9826c21e5a3ed5753c0e3e15232503e33cd9cf69f6a24c28d7cf": "Blocks/machine/BLOCKS RD50 V2 0.6 nozzle.json",
+  "abc4c157db92e5851061fb03ad9b401e927629ac53d1de9ae8ce3bd94e9bd194": "Flashforge/filament/Flashforge Generic HS PLA.json",
   "abd7b1083d8f6b3c069080d30eb0253de6e49a8482eac272b7bc7d325dcfbcb0": "Elegoo/process/EOSGIGA/0.30mm Fine @Elegoo Giga 1.0 nozzle.json",
   "abf9709752008798830b0a7b79e75160ea948e7b406a92841c3556bb3d777fac": "Elegoo/process/EOSGIGA/0.18mm Fine @Elegoo Giga 0.6 nozzle.json",
   "ac006ac217fbeae588a579c51d9dc7ab82ff3eafbf7b51bcc93e19188879ddd2": "Prusa/process/0.15mm Structural @Prusa XL 0.5.json",
@@ -126776,6 +128374,7 @@
   "b376240c09c8274335478d0580d875a936573a9d42792fb74a3ed03b21ad5c97": "Vzbot/process/0.20mm Standard @Vzbot_0.5_nozzle.json",
   "b37d7c6f83c30fcc7db2c8838ad77b7da870c2c732b4388220a6b5386275223c": "RolohaunDesign/machine/fdm_common_Rook MK1 LDO.json",
   "b37f75b6db34b70721e9d0e30637532b673d74e2dbe50152376a9a05f4c9072a": "Prusa/process/0.10mm Speed @MINIIS.json",
+  "b3b270aa6905384a270aa2ec876bcd3f1c2c4fb40f9070b616e58e0d1c59af45": "Flashforge/process/fdm_process_flashforge_0.40.json",
   "b3bede70a804bcae943bce68a55adf8e13394c38fb99c4f10db45f47ce8faf94": "Sovol/filament/Sovol Zero PLA Basic.json",
   "b3c0ef594e6d6eefd0c9c9b5e7329dd66afd4c8bb5b07d1271d5aa1c23de5a6e": "InfiMech/process/HSN/0.24mm Draft @InfiMech TX HSN.json",
   "b3d7d457bc488d4be9c56599fa2e2cb9c8b1995b3c7c7e36e559edebeb086419": "Vzbot/filament/fdm_filament_tpu.json",
@@ -126784,6 +128383,7 @@
   "b3f834fb39dcb4cd52ea7fe75e149dc3e7556c58be73eb2340cee7adb595fe86": "Qidi/process/0.48mm Standard @Qidi Q2C 0.8 nozzle.json",
   "b404af24ba2d4eabdb6a19589222562744642d000e7cfa09410e7ede142c97ae": "Flashforge/machine/fdm_flashforge_common.json",
   "b407772ca3e7155f578deb0f4ad2051d5f613d3fb793dd470da7235d5960ecf0": "Anycubic/process/0.40mm Standard @Anycubic Kobra 3 0.8 nozzle.json",
+  "b4623c600953f9b42ce3e656407a5eb0938ece1afe89875d6a90fce2f9e3a214": "Chuanying/filament/Chuanying Generic TPU.json",
   "b47ee69f13850523fea7c1ed2b789296a88762341abc66e519a55bb88e927778": "Qidi/process/0.12mm Standard @Qidi Q2 0.2 nozzle.json",
   "b485305f987b614025570b1f15ef653fdeafa33f7eee168760e303abe6d91cb4": "Creality/process/0.24mm Draft @Creality K1Max (0.4 nozzle).json",
   "b48ef28c196a123a4e7d121f0d3320cd4d86eb6d9967fa117b8cd9bfbd1774dd": "WEMAKE3D/machine/fdm_machine_tinybotv1_common.json",
@@ -126846,6 +128446,7 @@
   "b81f453517e29d39fe8a00cbc6ffd90772b263430a062822700446fd1f7e2705": "Flashforge/machine/fdm_machine_common.json",
   "b8247249ec7651be4476a6804260f43c6d0e1f97f6464796f11e6425cd013a76": "Qidi/process/fdm_process_QIDI_0.10_nozzle_0.2.json",
   "b826d034c78b45efd8713b94b6cea21292c999ddde43c1d43ad6bf2343a31e13": "Creality/process/0.16mm Optimal @Creality CR-6 0.2.json",
+  "b834a15bb163cf1efd8da99ec24dafd5bd3474e00935e7ee5b17f6592d88223e": "Chuanying/filament/Chuanying Generic ABS.json",
   "b84ea118a3bac7ee97c34def644a2324ec4af83b6b63c557a4c1046710a756a8": "Z-Bolt/process/0.36mm Standard @Z-Bolt S600 0.6 nozzle.json",
   "b863e891297d7d59f98ac540ac1ee8ce4b4cac5893f6495d96ae053d0c9bef92": "Qidi/process/fdm_process_qidi_common.json",
   "b8856bc84131106db0f6f7cac61b1d0d1235cafbb9e8069b5ce2b1a11883adb4": "Blocks/process/0.46mm Draft 0.8 nozzle @Blocks_RD50_V2.json",
@@ -126948,6 +128549,7 @@
   "bdb979ead0b2d86e0bf0b8afeac2afa2b268498bee0dd1fbfe073fa78c788138": "Creality/process/0.14mm Optimal @Creality K2 Plus 0.2 nozzle.json",
   "bdc359f1cb0581c9bf45756d2c9dbdf05935f85719a61cda7bd8ace4e67ee77b": "LH/process/0.20mm Quiet @LH Stinger.json",
   "bdc973bd93eeaf8b72bb03a06cf3f77fe718e62a396f32546b9e946efacbbc2a": "Qidi/filament/Qidi Generic PLA @Qidi Q1 Pro 0.8 nozzle.json",
+  "bdcc1fbbd09a1e57cda35da6c2e0481092e16401e57544d6bcda4a5c6ff337c6": "Flashforge/process/0.20mm Standard @Flashforge Guider 2s 0.4 nozzle.json",
   "bddadfddc114d3d0b8c6feb796ebfed6f7e9b003e5ff883ae489ae026cb8d39c": "Afinia/process/fdm_process_afinia_0.36_nozzle_0.6_HS.json",
   "bde1089742ff7921fb3e91b12e79eefc0685f342be8b5e27fb8f9a94555f5d24": "OpenEYE/process/fdm_process_openeye_0.08_nozzle_0.2.json",
   "be094f21997e849a38efcecdf873b70e021e201ccce2796321864223fa7dcec8": "Eryone/process/eryone_ER20_Klipper/fdm_process_ER20_Klipper_0.12.json",
@@ -126988,6 +128590,7 @@
   "c08ed7ccefc5003b415f96a36e94c440488da4e718bc00a637a80496b909c298": "Elegoo/process/EN4SERIES/0.12mm Fine @Elegoo N4Plus 0.4 nozzle.json",
   "c09409ecc5518c210ebefa839d150881e1ed2600b74369b1fa3be8159d9b3263": "OpenEYE/process/0.20mm Balanced Strength @OpenEYE Peacock V2.json",
   "c0a44168acb1192dbc1f942a1d1064a3836b71302352c10743976db9d5e855fa": "WonderMaker/process/0.30mm Standard @WonderMaker ZR 0.6 nozzle.json",
+  "c0a54e6167a3416395a0f942c643136cff92c66a954ad5f24e9faca47fe6307a": "Flashforge/process/0.40mm Standard @Flashforge AD5M 0.8 Nozzle.json",
   "c0b22c5b011692adde6ca686bc30428abbaf94a1dd02b72ff74c24e15e526476": "Elegoo/process/ECC2/0.36mm Draft @Elegoo CC2 0.6 nozzle.json",
   "c0bd892e2862d482bf42eb331508c1e6371f6fb83b40c49e29dc36323375dd0b": "Prusa/process/0.20mm High Flow @MK3.5.json",
   "c0ccbc190897ae5089f0b5fc96ac9d92292c0eafd79127037a1f482277ff9f10": "Anker/filament/Anker Generic PC @base.json",
@@ -127013,10 +128616,12 @@
   "c20337873bf13e5d1f583985978cfc74d3813a8e1054b9d7aa83cc2aa0a23b45": "Flashforge/process/0.36mm Standard @FF G4P 0.6 HF nozzle.json",
   "c20f40844c5894fdcdac2e6cca5b4784df4b62f892b3257a9996e55583b90a26": "re3D/machine/re3D TerabotX 2 1.75 nozzle.json",
   "c230ab3c760eaf372259772de817e3d40166e2af59323855e6f96ec734c2537e": "Qidi/filament/Q2/Generic PC @Qidi Q2C 0.8 nozzle.json",
+  "c237e037190a3f3e25e56976827a6131017584e594463ef5a800586082441f18": "Flashforge/process/0.06mm Standard @Flashforge AD5M Pro 0.25 Nozzle.json",
   "c271b5f7ac0164f7e1960638e8abacbf51176cbf1fdf404410ab1ace1f38156c": "Creality/process/0.16mm Optimal @Creality CR10V2.json",
   "c27b3cfc39632e65f9d811503f0e448b78e91f2a98ae974d3586e56e16d7fcad": "Custom/process/fdm_process_klipper_common.json",
   "c2a8bb4bcf385056978b371a0660082a9bbe250df5286812c777798143d771bc": "OrcaArena/process/0.36mm Standard @Arena X1C 0.6 nozzle.json",
   "c2c0e9db76cfda264ed20484fac1fc2d564a14cf498b14f9f7e32992c744ce8e": "Prusa/process/0.20mm Speed @MK3.5 0.6.json",
+  "c2cec2d284de8a359540094ed92cb59ec9d7490e1659c7be437d1ccabcff1256": "Flashforge/machine/fdm_adventurer4_common.json",
   "c2e3be5b96f73994cdc86d42247c42d5763b0aa5daa94a58243b1154ef795e64": "Geeetech/process/0.10mm Standard @Geeetech common 0.2 nozzle.json",
   "c2e8ea3b673421c766cc29a0a4432d0dbf1e51f9dc1fe5a84659c09ef61c38d8": "WEMAKE3D/process/0.08mm Extra Fine @WEMAKE3D PhoenixProV1 0.3mm nozzle.json",
   "c2f581bd1d8db243a86aa84b1c21887c1fefb50c5b76e74674d6a45ec3e0462b": "Snapmaker/machine/Snapmaker A350 BKit (0.2 nozzle).json",
@@ -127104,6 +128709,7 @@
   "c877ade63ff477385202bab10dd8a3022eb8df2e3dcbb1e11e53aa791efc1ccf": "Qidi/process/0.10mm Standard @Qidi XMax3 0.2 nozzle.json",
   "c87c221a01729248cfb2d5a745b8f5c9653366c5b0830b174fcb47efb7e11a00": "Z-Bolt/filament/Generic ABS @Z-Bolt 0.6 nozzle.json",
   "c8808e6b324c0e3d5853191af0dcee9db64a6ec264364075a0dfa8a6f98089a4": "Qidi/filament/Q2/Generic PC @Q2.json",
+  "c88d933d0b484f7f8d3593641eb75478da6e127baebd8a9ee8a10bb4d86f4b14": "Flashforge/process/0.42mm Standard @Flashforge G3U 0.6 Nozzle.json",
   "c8962c7952c40682057d04ffb0b4da0242ed9c82f13afc99fe3778ccfc065112": "Creality/machine/Creality CR-10 SE 0.8 nozzle.json",
   "c89f103d6fbb09bf4bfbb217bf25b992bd75b5ec4442c926c6fe63db01f33af0": "Prusa/process/0.32mm STRUCTURAL @CORE One L HF 0.5.json",
   "c8ca2ee7a8fd1999bf05894c416440c91430c24d8b1dce279ff12a930b8d09a8": "Elegoo/machine/EN4SERIES/Elegoo Neptune 4 Max 0.4 nozzle.json",
@@ -127142,6 +128748,7 @@
   "cad42526ba389a3c29043b924421c03d09325fffef8f9c016b355280be62131a": "Prusa/process/0.12mm SPEED @CORE One 0.25.json",
   "cae4d067404e2c92083c548aedab4e84ea368d0b5893467cb8fa0ce5b361a1ba": "Elegoo/process/EN4SERIES/0.20mm Standard @Elegoo N4Pro 0.4 nozzle.json",
   "caf2ac40c72db5c1b1e7ecef5f3779c743b7bda3b19c247f13df3044c043d5b9": "Anker/process/0.05mm Optimal 0.25 nozzle @Anker.json",
+  "cafbeff700cad333b23865d298d52cd5ba90cd9fe0a7a3b8e718b115056e7abe": "Dremel/process/.30mm Draft @Dremel 3D40 0.4.json",
   "cb0614a7463da66f7ef0c9fc53339ee3998daf515a2db4a5a299ab8b4ef92604": "Elegoo/process/EN3SERIES/0.24mm Draft @Elegoo N3Plus 0.4 nozzle.json",
   "cb3feebfbcaae6c86feb83dbbfb539b7bfd34879029a0da97b75f661b598cc31": "Prusa/process/0.40mm STRUCTURAL @MK4S HF0.8.json",
   "cb4785d612441b07a76e0afa71a5b2f1e8440211402ea3b8046fb327062a08dc": "Eryone/process/eryone_ER20/fdm_process_ER20_0.24.json",
@@ -127154,6 +128761,7 @@
   "cb7703e81d6f17ab6e224cd62a4871635548aa29414515ac4e6c7c53fa42c0be": "Elegoo/process/ECC2/0.30mm Strength @Elegoo CC2 0.6 nozzle.json",
   "cb8bb025bdeab6e6b5c847f4a6b0c8cb2fa780f3f72b8feba29f1d5dfa65f72b": "Prusa/process/0.20mm SPEED @CORE One 0.5.json",
   "cb938803fb0bd7e116cd9abc819910f97f616fca36765720732f92d1a110203c": "Prusa/filament/Prusa Generic PETG @MK4S HF0.6.json",
+  "cbb8559690c689b3f75353018a59ef16f26e0ae4fa4cbfd569024e43b9ae3438": "Chuanying/filament/Chuanying Generic PLA.json",
   "cbf39888f7b315a46c883a268d449c84205ca15959bd0c509c84e1f2ce2f10ec": "Voxelab/process/0.20mm Standard @Voxelab AquilaX2.json",
   "cc0a27eb8ef3a6ff064d775449e5847eaad2a5b70e57053051d55a97aa896eaf": "Voron/machine/Voron Trident 350 0.4 nozzle.json",
   "cc0db24364d6e2e90c395e7d80314e6d4a8be101c7d56d6f654426f7267c1401": "Z-Bolt/filament/Generic PETG @Z-Bolt 0.4 nozzle.json",
@@ -127223,6 +128831,7 @@
   "cf8c3873ed9dc3db7525ac7450d53912dfd107b68edbb2229a455e61e5f244e2": "Ratrig/machine/RatRig V-Core 4 HYBRID 400 0.8 nozzle.json",
   "cf8fda6eed08151672113473d1920564c40ebdf96169b6aa495f9e5580bbd62e": "Voron/machine/Voron Switchwire 250 0.6 nozzle.json",
   "cf9b5ff740cb715163632b0c442d5937224a6fa5bf32119db15ea56ab3110653": "RolohaunDesign/process/fdm_process_common.json",
+  "cfd4b3e221e1b4789912bf9e221609b74ab811a4159bbe8e3f9a4af30cb586a7": "Flashforge/process/0.12mm Fine @Flashforge AD5M Pro 0.4 Nozzle.json",
   "cff465bc72665eeadd9e2db979a91533f3b67c298ccc80d7be73a8a3cf4863f6": "Creality/filament/Creality Generic PLA @K2-all.json",
   "d01bbf8e094a9cef4d98996d74a3943c7501f94eeb843ef1791b2eccbf60c0c5": "Prusa/process/0.25mm Speed @MK3.5.json",
   "d03933aafda857da8fa04505bce209cc58a2a8ed6526d300646ca905b57b01fa": "Creality/filament/Generic ABS @K1C_CFS-C-all.json",
@@ -127266,6 +128875,7 @@
   "d263bb16f9c54a0f8119bca9b0d729c850320720c7615d1994f54f84a9b55291": "RH3D/process/0.25mm Standard @E3NG v1.2S.json",
   "d2786f83a60da02e690e3dbf584e853a3ce68b10de63a0fc48adaf303919edd9": "OrcaArena/process/0.18mm Standard @Arena X1C 0.6 nozzle.json",
   "d28cba660dbaf1ed968914392746e8068fb472be072819f05f14cbeef5d905de": "Snapmaker/process/0.06 Standard @Snapmaker (0.2 nozzle).json",
+  "d2c44a6bb737c1ba85d47224c0c60169bbeedba536b15a918f906b7ec10c3222": "Flashforge/filament/Generic PLA @Flashforge AD4.json",
   "d2cb7ef7b590d7207a70e68aac0de9c86fe43e42c57d26e5853d85d5741e0e6d": "FlyingBear/process/fdm_process_marlin_common.json",
   "d2dc1edfb42a79bb64c66749c02e7d7599c16e4b1622c852244b83feb621ebea": "Vzbot/process/0.20mm Standard @Vzbot_0.6_nozzle.json",
   "d2fc7f7465cbfab3b8b9056b905d63256eb82747dbdb49cb057e46e36fb18e4a": "Voron/machine/Voron 0.1 0.8 nozzle.json",
@@ -127332,7 +128942,9 @@
   "d74673c287e2e3300c6bf0913d0e244a61ef50fe2e206668ab6164b8ac35e88e": "Creality/filament/Creality Generic TPU.json",
   "d7470077d6edb185f126b537bcea3dcc09adbc21777b8c85ff8cea490aefdedf": "Vzbot/filament/fdm_filament_abs.json",
   "d7517a8082aa38b2537bee837b395b85c16ca8f9eb869d3a7d4c7e73a9c237ce": "Elegoo/machine/EN4SERIES/Elegoo Neptune 4 1.0 nozzle.json",
+  "d751dd0257f31502f6e7b05e5bbc7a01152faadec0379db6740b7a502ebb5994": "Flashforge/process/0.24mm Draft @Flashforge AD5M Pro 0.4 Nozzle.json",
   "d753c418270d509f488238672bed7c60e13672280f7d2ea6c74b0fb0d2a4c733": "Custom/process/0.28mm Extra Draft @MyMarlin.json",
+  "d7549857a1dbf054c686d4029bff4249d8fa345bd8696b73b015f01a4e873c49": "Flashforge/machine/Flashforge Adventurer 5M 0.6 Nozzle.json",
   "d758f8a9b232d5275cab0601738f7aaae3b62ff0a9c3d1e1a3c13420f9cf7a37": "RolohaunDesign/process/fdm_process_Rook MK1 LDO_common.json",
   "d75d0ee8513ba5ca2cdf9ec3360286d1e1c40334a81f2da9575894eb58575479": "Ginger Additive/filament/Ginger Generic PETG.json",
   "d7714a5c50a54f67264a7f0d78bf07d1391f289d35a88f4254242012823362f3": "Prusa/filament/Prusa Generic PC @MINIIS 0.6.json",
@@ -127346,6 +128958,7 @@
   "d7d6dacf4a448dd57f014e9b9a3e4a83bc0b8eb8cd6162cb2efa84c26e61194d": "Prusa/process/0.20mm Speed @MINIIS.json",
   "d7e221129edee468372c74aebc5582479339296e77df81a4d6c3e87a4019812a": "Creality/process/0.20mm Standard @Creality K1C_CFS-C 0.4 nozzle.json",
   "d7e2f639b643d7da8de5d33d5254dfe2864e0c2a9ff63ab1fbc2967d9cdde0d8": "Elegoo/process/ECC/0.24mm Fine @Elegoo CC 0.8 nozzle.json",
+  "d7ef7181359b8b4a8388fcbaa142e86e6fc43ff3c9ab9bda59536f6dbd7af7fe": "Flashforge/filament/Flashforge Generic PETG @G3U.json",
   "d7fced7d0457298b5b98e0dfba4e8258cc9dc169b5c15cecfc8a22c98ce0b0b7": "Volumic/process/High performance - 0.20mm.json",
   "d80209ec8400ded78fe5435a917275c40b9dd5647ed59617cce25ff57b0ce6c9": "OrcaArena/process/0.24mm Standard @Arena X1C 0.6 nozzle.json",
   "d80607c63701dd01091e607fa2361ee3a3a6481f42de82bae59e6d3621cf9b34": "Prusa/process/0.15mm Speed @Prusa XL 0.25.json",
@@ -127355,6 +128968,7 @@
   "d877f7b651d4399fa09d7d447cd1c7588a6ae46a7aca1050579cef1168e7a567": "LH/machine/fdm_lh_common.json",
   "d87dfab2d239edabb84272d4aaeea3bd6e2ff6e5a5e3d59c396fbcb1e014331b": "Snapmaker/process/0.38 Standard @Snapmaker (0.6 nozzle).json",
   "d87f2fc45db1194b3f720ee02aff65be0eb79e0365c630390aa00606c4f33ffc": "MagicMaker/process/0.20mm Standard @MM hj SK.json",
+  "d888122314acb806ea13d07b3552047263097869dc734937c75f4a6fa898ea39": "Flashforge/process/0.08mm Standard @Flashforge AD5M 0.25 Nozzle.json",
   "d89f7065adfc152017d0838026b2ad37ff0b0befe888401dfd5bba3505045026": "Anycubic/machine/Anycubic 4Max Pro 2 0.4 nozzle.json",
   "d8b2bc15da35d2b6dbb11f5ebd700fbde788db46002f23d2771a1ecf103e4a4e": "WonderMaker/process/fdm_process_wm_0.06_nozzle_0.2.json",
   "d8bc6f5e9be48eeb19166ef9eed5f54f4b4631a3f1a9ed02078ce82924fec6b8": "Prusa/process/process_highflow_miniis.json",
@@ -127456,6 +129070,7 @@
   "dead7e8cb7b02c25ba69f1ff5ef9ff199cee400aa55257ce0338f061a0feb33d": "Prusa/process/0.12mm Speed @Prusa XL 0.25.json",
   "deb3dfb667292c511489b8275952b157a889528e7108bc118b8038c541e3d9ba": "Phrozen/filament/Phrozen PLA @Phrozen Arco 0.4 nozzle.json",
   "def9f698299d6d7da59432efb436fd89a9eb502dde3b558381716bcd99dfc150": "Prusa/process/0.07mm UltraDetail @MK3S 0.4.json",
+  "df2b84b0a76f41b295f3f0f2ed0dabb7208bcdf7dc821bdfabdb9c339e38a91f": "Flashforge/process/0.30mm Standard @Flashforge AD4 0.6 Nozzle.json",
   "df49b50f603b5d947cdc601c0ad7f0750479fe1aa324581c10f8c1f092f331df": "Creality/process/0.40mm Draft @Creality CR-6 0.8.json",
   "df5181a04cd528c0ba12e79b9d18275407e3960af9f53588ad6e4d0416912154": "Ratrig/process/0.25mm Speed @RatRig V-Core 4 HYBRID 0.8.json",
   "df6d58de32945da75f9031be787736740450d076682e810642a1845b4a06085b": "Sovol/process/0.18mm Optimal @Sovol SV06.json",
@@ -127472,6 +129087,7 @@
   "e018002981eac2bf8b0a85c366eef7d3a7f0dab52e2d127565cf021303035d7f": "Prusa/process/0.20mm SPEED @CORE One L HF 0.4.json",
   "e018b0695c18de7fb78a9150f2f7a1e50d2f842451831a7dfe3b876b61e6c1a4": "OrcaArena/filament/OrcaArena Generic PETG.json",
   "e035f3396d33e324f70290a53e9a8e4fb7249200dc2cd33b6cba7e0229064a50": "Cubicon/process/cubicon default @Cubicon xCeler-I 0.4 nozzle.json",
+  "e06301b9316bcd53c0d54a7190cd17f54e6af4eb9f65ad8eaf06ace26d0aca7b": "Dremel/filament/Dremel Generic PLA @3D45 all.json",
   "e08306f47b24ffd15b3f51ca58b1b9826b40173beff9754aa68d529699a72e9b": "WEMAKE3D/process/0.16mm Draft @WEMAKE3D PhoenixProV1 0.2mm nozzle.json",
   "e084bd15486244802c12caebcb1e2e124b6454bb5b8c2d6cf9148047c1961711": "RH3D/machine/fdm_machine_common.json",
   "e099e40e1efc9f7582fa7a1bf02ea96ee31a0e0404da240d2a4cb7e6476331a9": "Anker/filament/Anker Generic TPU.json",
@@ -127482,6 +129098,7 @@
   "e0f5eae5ebe4e221a715fd0401014dcb14d6c9a69886184c27895597f8b6bf0a": "Creality/process/fdm_process_creality_common_0_5.json",
   "e0f637fde172748504f1c1347d279fe6e8e56e90aa49909a6492a49154bff13a": "Prusa/process/0.40mm Standard @MINIIS.json",
   "e10a9e66fdfd7c63ab80f11717b624db11f3155573dc904e71f38e92eb2902f7": "Elegoo/process/EC2/0.30mm Standard @Elegoo C2 0.6 nozzle.json",
+  "e10b8fd6f22d14e0ac85f3a5521706ec25e20c418a3aec4ec9e92f245b681838": "Dremel/machine/Dremel 3D45 0.4 nozzle.json",
   "e10c1ac49a58e505897c92498ec934a9d19df9d8cce19e72b676ef85ff26312f": "Elegoo/process/EC/0.20mm Standard @Elegoo C 0.4 nozzle.json",
   "e1119e2b4ecc12530f0cc277bcf6c5f5042588b5fa3640cf3c6545882a977cc7": "Artillery/process/0.20mm Standard @Artillery X1.json",
   "e1192aab9609a3ea18abf847277e6f66583dc50e1089f639c30b43df214bec5b": "WEMAKE3D/process/0.32mm Draft @WEMAKE3D PhoenixProV1 0.4mm nozzle.json",
@@ -127513,6 +129130,7 @@
   "e2e886293132e31ff3812964d6c0d680b5443b5b2da1a6661c620869a253c79a": "Ratrig/process/0.28mm Extra Draft @RatRig.json",
   "e2f5f330710ddc3436820d49b9c880544318943b07d3bd53cb7d36ba63bd7f66": "Prusa/process/0.30mm Draft @MK3S 0.4.json",
   "e3283afad5d4296b59e3545cd235f503b3319ef9fa6b9afcf74c568f40eee5d8": "LH/process/0.20mm Solid @LH Stinger.json",
+  "e32c07e426c8b0446802c8418f10b92a16882c187eae131f4d7bde81aeb12d9f": "Chuanying/machine/fdm_chuanying_common.json",
   "e33a387eefe1bcdc4a1fe38011c4263c1511dbb8ee0b33d7cef8532cf4f00f6a": "Qidi/filament/Q2/Generic PC @Qidi Q2C 0.6 nozzle.json",
   "e341d1e5ed3f24d22973b810e201f536936adf9fccee16406182b9d3f4364169": "Elegoo/process/ECC2/0.24mm Optimal @Elegoo CC2 0.6 nozzle.json",
   "e34f9e896ab64f8b7e919157d88bd7550720962ba4bcf9e1ef8c22a503a50b04": "Creality/machine/Creality CR-10 SE 0.4 nozzle.json",
@@ -127553,6 +129171,7 @@
   "e50153a9d859235a9d477cc5c114174635561093b508e111fd2be4186c3f49fc": "OrcaFilamentLibrary/filament/base/fdm_filament_common.json",
   "e50ae4ddb5aa7dc1e639c33fba6617a113c12899f2a1b1701e7157dbfab3d140": "OrcaFilamentLibrary/filament/Generic ABS @System.json",
   "e50e1dde18c9ae25d49c9a9f18fd81cc7aa321d46941db4b601f585b092854a6": "Sovol/machine/Sovol SV06 ACE 0.6 nozzle.json",
+  "e51087b4a25913c7d97ac747787864531edf29a112f9b199cff9562b01081ad8": "Dremel/machine/Dremel 3D40 0.4 nozzle.json",
   "e518fad656bb374e0acb9c69965a04044e0c37d58cda52e4963e435905160fad": "LONGER/filament/Generic PLA @LONGER LK10 Plus.json",
   "e5214dda1aeda63219dd15b092ef1a90563d622a4842f8835a8b739e05f75c36": "Creality/machine/Creality Ender-5 Pro (2019) 0.8 nozzle.json",
   "e5233336cb055a39f734b0b7409fd4ed446823de6ad94a247ebd0289cc02bf9c": "Qidi/process/0.32mm Standard @Qidi XMax3 0.8 nozzle.json",
@@ -127581,8 +129200,10 @@
   "e669d1a2e35b86f4d5ced736850db4720518cf0877bed08c85448c898b591d68": "Creality/filament/Generic PC @K1C_CFS-C-all.json",
   "e6709dc7bf543d4f4db36ae1a71e1cfd60b14160d03c162044cc2fff86afda58": "re3D/process/1.0mm Standard @re3D fgf 1.75.json",
   "e674bf83b7d2a359652feb9ea02d6af0fbce2ee9abeacb0da6700d2b2ddedb25": "Creality/process/0.16mm Optimal @Creality Ender3V3SE 0.6.json",
+  "e69709a3c3976e3d7869eef009ba2cd375562981d28a04607029cfa08cf56d75": "OrcaFilamentLibrary/filament/base/fdm_filament_asa.json",
   "e6a14c5038097952969bdbda095e9e3b667eea2e9f5f32a29f5c87c1c9ecb87e": "Ratrig/machine/RatRig V-Core 4 HYBRID 300 0.5 nozzle.json",
   "e6adbd5791c375beb03af1e6f413f87c2d6920b101332097390aaf8c3c64ae9b": "Prusa/process/0.15mm STRUCTURAL @CORE One L 0.5.json",
+  "e6e3c0877e1a2b94ae84bdb102ae28e0c95417ffde0e430f3045d371ab56af98": "Chuanying/machine/fdm_x1_common.json",
   "e6e4480ea042df8a04e8d397218932d39b9c83e3acb22a716dc98169b088844e": "Anycubic/filament/Anycubic PLA @Anycubic Kobra 3 0.4 nozzle.json",
   "e6f9b790136ed570c789c2b17190a2eff49572dd665b2e2e151e16c7a9004af2": "WEMAKE3D/process/0.12mm Extra Fine @WEMAKE3D TinyBotV1 0.6mm nozzle.json",
   "e704d0be69a1058da6d6ed87012ee5b89eb68b35fadb19944682df542b6e54be": "Creality/process/0.42mm SuperDraft @Creality K2 Pro 0.6 nozzle.json",
@@ -127671,6 +129292,7 @@
   "ebea9bf1637c22ed1d8b77fa666c166b77cf46ac755ba3c8ef5d8f91abc4c82a": "Prusa/process/0.05mm DETAIL @MK4S 0.25.json",
   "ec07e23b2671f920080bd3ca3584653dd883976bc79fc8e1662f82122e6ea925": "Z-Bolt/process/fdm_process_zbolt_0.20.json",
   "ec1d10fbfbfe36074d58344bd358ed4a113a1d4aae685c6f6055fc68d9af3ca7": "Prusa/process/0.15mm Quality @MK3S.json",
+  "ec21ca67d04c0eb9b73609988a5dd9f3bd17239c8f41738c577789abbf8356b3": "Flashforge/process/0.20mm Standard @Flashforge Artemis 0.4 Nozzle.json",
   "ec413f9e08e708a0cdcdd0a3ccc4df4041f416e8de3141eb038ce966f0da8623": "Elegoo/filament/BASE/Generic ASA @base.json",
   "ec45bcf73dae2c349bb39f231108191988b76200c97d1aafca9c2e78b1a219b0": "WEMAKE3D/machine/WEMAKE3D PhoenixProV1 0.2mm nozzle.json",
   "ec4fc63032cc73cf82fd71ed0bd7d3da77241fd9a343c3e6b31a72f05dbc7279": "Dremel/filament/fdm_filament_pla.json",
@@ -127695,6 +129317,7 @@
   "ed60818cf17e967b5d310f1fa3b3d1eeee8e9fa48e59c32373d1f71823fc2be9": "Snapmaker/machine/Snapmaker A350 QS+B Kit (0.2 nozzle).json",
   "ed8dcc961457b94afbccb5df104429f62263bb8ea061326e2f46e3f2bd81ded3": "RolohaunDesign/machine/Rook MK1 LDO 0.8 nozzle.json",
   "ed98ab64ee45f1d31210e208149869dd43326746966dc67d3a22e7d6f1ff5a72": "Creality/process/0.48mm Draft @Creality K2 Plus 0.8 nozzle.json",
+  "ed9ecf4f92680a3972631122b35c7357d1741aa69b4aa3569e96fadae5e1a673": "Flashforge/process/0.08mm Standard @Flashforge AD5M Pro 0.25 Nozzle.json",
   "edadba25f41118569ffdb8a49127fb76702a07d20f340e0adca1cb9f7d0de96a": "Sovol/filament/Sovol SV06 ACE PLA.json",
   "edb6498b0eb060d36bac9d81e99224575049aee2cc0f8eef2b210a0a8ebe86cb": "Vzbot/process/fdm_process_common_0.6_nozzle.json",
   "edb97d11a5bbc380c8617f484a53a791be058d597d9517c817d70e8bde3d7b11": "Qidi/filament/Q2/Generic ABS @Qidi Q2C 0.2 nozzle.json",
@@ -127752,6 +129375,7 @@
   "f175f5badb8e4cbddd940c8dc1576c2882dea9af197d7755cb967062ff657892": "Wanhao France/machine/D12 500 PRO M2 MONO DUAL 0.4 nozzle.json",
   "f19800a9b2c36aa0a82c230b12eda04707c62d7b36182e8cc2322e3665a7ee64": "Elegoo/machine/EN3SERIES/Elegoo Neptune 3 Plus 0.4 nozzle.json",
   "f1c4bb737633418bae337c18d051dac69baf8a306eba73944db85840a6617e21": "Kingroon/machine/Kingroon KP3S 3.0 0.4 nozzle.json",
+  "f1d06365d83f4cbea23ea4a6f6630f8e4d9d70710026b349fa41085fec1975c1": "Flashforge/process/0.42mm Draft @Flashforge AD5M 0.6 Nozzle.json",
   "f1eed182af2a42a56e28c948e1ace74c97766e134c60737ad844db70be143f43": "Creality/process/0.36mm Chunky @Creality Ender5Pro (2019) 0.8.json",
   "f1f2222d6a6493e9f8460fb4e6205987cabed02e5a0a0ae432ec6d91ca957e1b": "Elegoo/process/EN3SERIES/0.50mm Standard @Elegoo N3Pro 1.0 nozzle.json",
   "f1f5ed44ac11b6ea3de82adc3f1b95addeb87ebe6775a9054712d7de325538dc": "Elegoo/machine/EN2SERIES/Elegoo Neptune X 0.6 nozzle.json",
@@ -127764,6 +129388,7 @@
   "f242429205f8bbf0935aae842c5928a5ee4c1b42c1b169b88cfb1c9f87777dba": "Creality/process/fdm_process_common_klipper.json",
   "f24bdc7b503a40a880c8935dbb349c4840df9c36e92b83f11f2de7fd54a0b74b": "Geeetech/process/fdm_process_geeetech_0.36_nozzle_0.6.json",
   "f25747644006a21a5316036d678b69e88c3f70c1cc18abdec6ccbdaaab56c691": "Creality/process/0.08mm SuperDetail @Creality K1C_CFS-C 0.4 nozzle.json",
+  "f2608d88952574e7070b9394d155e987cf34b31075f746c41088716c4502942d": "Dremel/process/.10mm Detail @Dremel 3D45 0.4.json",
   "f267c298652461610ede4b091e21cc937168ce89ed633fb1b8f7218938dbf0eb": "Prusa/machine/Prusa CORE One L HF 0.5 nozzle.json",
   "f26dc9421b4d7e8f1af5eb6f2d5f9b267873a010485ed8925863de23b791b4e8": "Artillery/process/0.16mm Optimal @Artillery M1 Pro 0.4 nozzle.json",
   "f2747e279ab6c9b304cd4ccd3c9732ec2e6a5e869bb4515eeaede6c9c844f8d0": "Ratrig/process/0.35mm Extra Big @RatRig V-Core 4 HYBRID 0.8.json",
@@ -127890,6 +129515,7 @@
   "fa1dedc6f833c742741503a7739a4b7650e27999d2326f79f3d98e5e263f1aa7": "Anycubic/process/0.08mm Standard @Anycubic Kobra 3 Max 0.4 nozzle.json",
   "fa3f27d8535bb661b2a2c25599e5157516bf5aa682e2d05960363bd3c5d390e0": "Creality/process/fdm_process_creality_common_0_8.json",
   "fa4a02379706ddd9a471bba25c53cec600b9e715e91cc65cee73899047894c7b": "Elegoo/process/EOSGIGA/0.24mm Optimal @Elegoo Giga 0.6 nozzle.json",
+  "fa5083d2f8a11cca7b507dedf83cf8cc8c974f5d3a12e109f782344635c4732e": "Flashforge/filament/Generic TPU @Flashforge AD4.json",
   "fa5218233cc4c0eeb390428d1f063584b5a1099eb5fc2b9dbb3a91647c2cebf5": "Dremel/process/.30mm Draft @Dremel 3D20 0.4.json",
   "fa535fe7876e8c7e5deeeb72571814dc20b1c99fc87fc92d4134bfb543bc426c": "Blocks/machine/BLOCKS Pro S100 0.6 nozzle.json",
   "fa57479574d8bd05d85f6bf4feb43e2eb4690bd34e319116fc2870b44dcba0a4": "Voron/machine/Voron 2.4 250 0.5 nozzle.json",
@@ -127901,11 +129527,13 @@
   "fad635cf66c748ee52f7119fb742c80f6e6d32f840f4a4375a8c060447b4943d": "Creality/process/0.12mm Fine @Creality Ender3 Pro 0.4.json",
   "fada64c5e31ba1a771ac14d7409d02f3625dab517b871263de426c556e651dbe": "FlyingBear/process/0.24mm Draft @FlyingBear Reborn3.json",
   "fae0b36de83b603806dfd1fd0f178d97c22e99dfc7fa917792dc0c9299087ead": "Qidi/filament/Q2/Generic ABS @Qidi Q2C 0.8 nozzle.json",
+  "fae1f57dc9ba95105f25c0a44bd4d0de22b904aa1f2b7531bde6eb8c11e6a310": "Flashforge/process/0.10mm Standard @Flashforge AD5M Pro 0.25 Nozzle.json",
   "faf431b2d5664cb23b7551e6399a59920bc21dbb78ddc7940048d4eb1bebc925": "Elegoo/process/EN4SERIES/0.20mm Strength @Elegoo N4Max 0.4 nozzle.json",
   "fb0af7b81b05484e9c34c24d96fb370ca703b6b02c1948480a90760ce810e0eb": "Mellow/process/0.32mm Extra Draft @M1.json",
   "fb0e1bba2dbe8e341e29ba310a699debcb0d72fced3327e2a5cddab29e0cfe73": "Prusa/process/0.20mm SPEED @MK4S 0.5.json",
   "fb23d681c3973c6cde0b21191f174d30bff225455705dee233b67aae76d77395": "Geeetech/machine/Geeetech A10 M 0.4 nozzle.json",
   "fb61b2c078d6864ee39dcf70b36fce6229e9df825dd9df281fc2eb8f598a5fe6": "Artillery/process/0.12mm High Quality @Artillery X4Pro 0.4 nozzle.json",
+  "fb6e62eb22dde297a814b5b90b5196e80ac533622f90208a8f20ea06a7a5851f": "Flashforge/filament/Generic PETG @Flashforge AD4.json",
   "fb75c1675acc66a434c7a63dacb25f2d44122edb3d6ab3f9b43ad063e3b6fa7f": "MagicMaker/process/0.10mm Fine @MM slb.json",
   "fb766f0af98ab262a72e588a74dea7d29f3a39ad36f1c689e92088bee3ec3a5b": "Elegoo/machine/EN4SERIES/Elegoo Neptune 4 Plus 0.8 nozzle.json",
   "fba1fdfd7af0e7630fc7dcd7aa6dab4302257e5998f083f4546318825e724eae": "Elegoo/process/EN4SERIES/0.24mm Optimal @Elegoo N4Plus 0.6 nozzle.json",

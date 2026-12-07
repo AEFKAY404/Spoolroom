@@ -11,12 +11,12 @@ covers two things:
      page (`/open-source`, no sign-in needed) and under **Settings → Open source**.
 2. **The slicing engine Spoolroom serves to browsers** (OrcaWasm, AGPL-3.0, conveyed as object
    code: `slicer-mt.js` + `slicer-mt.wasm`). Since v2.6 Spoolroom builds it itself: OrcaWasm
-   `wasm-v2.4.2-patch29-multithreaded` plus **one Spoolroom patch** to its bridge
-   (build `wasm-v2.4.2-patch29-multithreaded+spoolroom.1`). Its complete corresponding source is:
+   `wasm-v2.4.2-patch29-multithreaded` plus **Spoolroom's patches** to its bridge
+   (v2.7: build `wasm-v2.4.2-patch29-multithreaded+spoolroom.2`). Its complete corresponding source is:
    - the release **`engine-orcawasm-2.4.2-patch29-source`** of the public repository — every
      input of the build (OrcaWasm, OrcaSlicer, all dependencies, Emscripten), unchanged;
    - plus, in the public repository at the tag of the deployed version: the patches
-     (`engine/orcawasm/spoolroom_model_patch.py`, `engine/emscripten/proxying_fix.py`), the build script that applies it to those
+     (`engine/orcawasm/spoolroom_model_patch.py`, `engine/orcawasm/spoolroom_model_v2_patch.py`, `engine/emscripten/proxying_fix.py`), the build script that applies them to those
      inputs (`scripts/slicer/build-engine.sh`) and the resulting binaries (`engine/dist/`);
    - it is linked from the Open source page, Settings and the slicing panel;
    - the licence texts of every component compiled into the engine are served with the app
@@ -29,12 +29,12 @@ covers two things:
 
 | | |
 |---|---|
-| Engine artifacts (v2.6) | `engine/dist/2.4.2-patch29-sr1/slicer-mt.js` and `slicer-mt.wasm`; the full SHA-256 hashes are in `src/lib/slicing/engines/orcawasm/manifest.ts`. |
+| Engine artifacts (v2.7) | `engine/dist/2.4.2-patch29-sr2/slicer-mt.js` and `slicer-mt.wasm`; the full SHA-256 hashes are in `src/lib/slicing/engines/orcawasm/manifest.ts`. |
 | Built by | Spoolroom, `scripts/slicer/build-engine.sh`: OrcaWasm tag `wasm-v2.4.2-patch29-multithreaded` (commit `60a09e04f1990be39c8f6f35dffef1a2c9e224c4`), its own build script, Emscripten 3.1.74 |
 | Engine | OrcaSlicer `v2.4.2` (commit `8500fcdccaa10b5099ac20d252af3a7c560046f1`) with OrcaWasm's patches (`patches/apply.py`) — unchanged |
-| Modified by Spoolroom | **Yes, the bridge only** (`bridge/slicer.cpp`, OrcaWasm's C API layer): `engine/orcawasm/spoolroom_model_patch.py` exposes OrcaSlicer's existing part, negative-volume and modifier volumes, per-object settings, height ranges, layer-height profiles and support/seam painting (docs/ENGINE_CONTRACT.md). No OrcaSlicer source changes. |
+| Modified by Spoolroom | **Yes, the bridge only** (`bridge/slicer.cpp`, OrcaWasm's C API layer): `engine/orcawasm/spoolroom_model_patch.py` (contract 1) exposes OrcaSlicer's existing part, negative-volume and modifier volumes, per-object settings, height ranges, layer-height profiles and support/seam painting; `engine/orcawasm/spoolroom_model_v2_patch.py` (contract 2, applied after it) adds material slots per part, material painting, filament changes by height, prime tower placement from its real footprint and printable areas that don't start at 0, 0 (docs/ENGINE_CONTRACT.md). No OrcaSlicer source changes. |
 | Toolchain fix | Emscripten 3.1.74's `system/lib/pthread/proxying.c` with the backport of upstream emscripten-core/emscripten#26582 (`engine/emscripten/proxying_fix.py`): an upstream-derived fix for a use-after-free race in synchronous proxying that can intermittently crash long slicing runs. The patched file is compiled into the engine's libc. |
-| Previous build (v2.5 and earlier) | OrcaWasm's own release binaries, unmodified: `slicer-mt.js` `2ec6dced…a2500fc`, `slicer-mt.wasm` `34614074…bed574b0` — same source archive, without the patch. |
+| Previous builds | v2.6.x: `+spoolroom.1` (contract 1 only), `engine/dist/2.4.2-patch29-sr1/` at the `v2.6.0` tag: `slicer-mt.js` `4b2ab82d…a94451`, `slicer-mt.wasm` `a610b825…aed4d02a`. v2.5 and earlier: OrcaWasm's own release binaries, unmodified: `slicer-mt.js` `2ec6dced…a2500fc`, `slicer-mt.wasm` `34614074…bed574b0` — same source archive, without the patch. |
 | Profiles served with it | OrcaSlicer v2.4.2 `resources/profiles` files, listed with SHA-256 in the manifest. Their source is the OrcaSlicer archive below. |
 
 ## What the source release contains

@@ -67,13 +67,14 @@ describe("OrcaSlicer import", () => {
 });
 
 describe("custom profile checks", () => {
-  it("blocks unsafe templates, temperatures above limits, origins the engine can't place and oversized layers", async () => {
+  it("blocks unsafe templates, temperatures above limits and oversized layers; accepts centre-origin beds (v2.7)", async () => {
     const base = await profileFromCatalog("creality-ender-3-v3-se-0.4-nozzle", deps);
     expect(checkProfile(base).errors).toEqual([]);
     const f = fieldsOf(base);
     const edit = (n: Partial<typeof f>) => checkProfile(applyFields(base, f, { ...f, ...n })).errors.join("\n");
     expect(edit({ startGcode: "G28\nM500" })).toMatch(/M500/);
-    expect(edit({ originX: -110 })).toMatch(/./);
+    // v2.7: the engine places objects on centre-origin and offset beds (model contract 2).
+    expect(edit({ originX: -110 })).toBe("");
     expect(edit({ nozzle: 0.2 })).toMatch(/80 %/);
     expect(edit({ width: 5 })).toMatch(/20–2000/);
     expect(checkProfile({ ...base, limits: { nozzleC: 190 } }).errors.join()).toMatch(/above the 190 °C limit/);

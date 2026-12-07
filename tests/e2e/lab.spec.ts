@@ -5,7 +5,7 @@
 import { existsSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
-const ENGINE = existsSync("public/engines/orcawasm/2.4.2-patch29-sr1/slicer-mt.wasm");
+const ENGINE = existsSync("public/engines/orcawasm/2.4.2-patch29-sr2/slicer-mt.wasm");
 type W = { __spoolroomPrepare?: { getSnapshot(): { meshes: unknown[] } } };
 
 test("Lab: run an infill experiment, compare, inspect a candidate, apply it", async ({ page }) => {

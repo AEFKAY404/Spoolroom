@@ -2,6 +2,27 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.7.0 — Engine expansion
+
+The slicing engine is Spoolroom's build `+spoolroom.2`: the same OrcaSlicer 2.4.2 with a second
+bridge patch (engine model contract 2, `docs/ENGINE_CONTRACT.md`). Ordinary prints slice as before.
+Multi-material and colour changes in Studio come in 2.7.1; this release ships the engine they use.
+
+- **Prime tower placement from the real tower:** after slicing, the engine measures the tower's
+  actual first layer (brim, stabilisation cone, rotation) and places it clear of the objects'
+  real first layer (supports and brims included), excluded bed areas and the skirt, inside the
+  printable area — or checks a position you chose. A tower that can't fit is refused with its
+  size and the reason; Spoolroom's G-code bounds checks still apply to every move. (Before, the
+  bridge sized the tower from another tower type's estimate and could print it off small beds.)
+- **Material slots in the engine:** per object and per part, material painting, filament changes
+  at chosen heights (the printer's own change command, no tool commands on single-extruder
+  printers), and per-material temperature, flow and retraction.
+- **Centre-origin beds:** the engine now places objects within the printable area's real
+  bounds, so printers whose coordinates start below 0 are no longer excluded for that reason.
+  None of the 23 candidates qualifies yet: each fails Spoolroom's safety checks on its own start
+  G-code (no homing, no wait for the nozzle to heat, or a vendor-specific heating command).
+- **Rollback:** the v2.6 engine (`+spoolroom.1`) stays published; redeploying v2.6.2 serves it.
+
 ## 2.6.2 — Stabilization
 
 Five end-to-end checks that also failed on v2.5 were investigated one by one; three were real
