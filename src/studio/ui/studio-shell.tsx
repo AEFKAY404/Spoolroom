@@ -35,6 +35,8 @@ import { useCatalogPrinter } from "../slicing/catalog-printer";
 import { PrinterSelector } from "../slicing/printer-selector";
 import { PlateBar } from "../prepare/edit-tools";
 import { BudgetPanel } from "./budget-panel";
+import { useProject } from "../project/use-project";
+import { ORCA_SETTINGS_SUPPORT } from "@/lib/slicing/engines/orcawasm/mapping";
 import { GcodeInspector } from "./gcode-inspector";
 import { BaselineBanner } from "../slicing/baseline-ui";
 import { adhesionMargin } from "@/lib/slicing/contract";
@@ -192,10 +194,6 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   const prep = usePrepare({ engine: eng, active: mode === "prepare" && active, printer, budget, color: spool?.colorHex ?? null, wide, dark, empty: file && caps.empty?.prepareNoModel ? caps.empty.prepareNoModel : caps.empty?.prepare, privacyNote: caps.privacyNote, onFiles, onCalibrate: calReady ? onCalibrate : undefined });
   const busy = !!file || prep.snap.meshes.length > 0;
   useEffect(() => onBusyChange?.(busy), [busy, onBusyChange]);
-  useEffect(() => {
-    if (!onStage) return;
-    onStage(active ? { mode, previewReady: !!file, plate: prep.snap.meshes.length } : null, active ? setMode : null);
-  }, [onStage, active, mode, file, prep.snap.meshes.length]);
   useEffect(() => () => onStage?.(null, null), [onStage]);
   // A hidden workspace keeps its scene, plate and G-code but draws nothing.
   useEffect(() => eng?.setRenderingEnabled(active && !renderOff), [eng, active, renderOff]);
@@ -632,6 +630,12 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
       register(status, sliceConfig);
     } : undefined,
   });
+  // Projects (v2.5): save, open, library, autosave, recipes.
+  const project = useProject({
+    store: prep.store, snap: prep.snap, slicing: slicing.project, recipes: slicing.recipes, support: ORCA_SETTINGS_SUPPORT,
+    notify: (text) => prep.store?.notify("info", text),
+    onOpened: () => { setMode("prepare"); setTimeout(() => prep.fitView(), 50); },
+  });
   const calAvailable = slicing.calibration.available, calOpen = slicing.calibration.open;
   useEffect(() => {
     calRef.current = calAvailable ? calOpen : null;
@@ -640,6 +644,11 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   }, [calAvailable, calOpen]);
   // Preview shows the active plate's own slice (v2.0: each plate keeps its result).
   const activeResult = slicing.plates.resultFor(prep.snap.state.activePlate);
+  const hasResult = !!slicing.generated;
+  useEffect(() => {
+    if (!onStage) return;
+    onStage(active ? { mode, previewReady: !!file || hasResult, plate: prep.snap.meshes.length } : null, active ? setMode : null);
+  }, [onStage, active, mode, file, hasResult, prep.snap.meshes.length]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- opening the plate's file is the purpose
     if (mode === "preview" && activeResult && file !== activeResult.file && slicing.generated === activeResult) openFile(activeResult.file);
@@ -829,6 +838,7 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
         </Link>
         <div className="mx-1 hidden h-5 w-px bg-line sm:block" />
         </>}
+        {project.control}
         {/* The public Studio's stages are in the page's navigation bar (PublicNav). */}
         {caps.modes.length > 1 && !caps.printerCatalog && <div className="flex items-center gap-0.5 rounded-lg border border-line bg-sunken p-0.5" role="tablist" aria-label="Studio mode">
           {caps.printerCatalog ? (["prepare", "preview"] as const).map((id, i) => {
@@ -945,6 +955,8 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
             <div className="pointer-events-none absolute top-14 right-3 z-10 flex max-h-[calc(100%-12.5rem)] flex-col items-end gap-2 overflow-y-auto overscroll-contain [&>*]:pointer-events-auto" data-testid="viewport-cards">{prep.preflightChip}{slicing.calibration.card}</div>
           )}
           {slicing.calibration.dialog}
+          {project.dialogs}
+          {prepare && project.recoveryBanner && <div className="pointer-events-none absolute bottom-24 left-1/2 z-20 -translate-x-1/2">{project.recoveryBanner}</div>}
           {slicing.lab.dialog}
           {slicing.overlay}
           {prepare && slicing.toast}

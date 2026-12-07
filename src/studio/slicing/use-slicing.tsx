@@ -34,6 +34,9 @@ import { itemsFromChecks } from "@/lib/preflight/preflight";
 import { gramsOf } from "@/lib/budget/budget";
 import { compareWithBaseline, freezeBaseline, geometryKey, type Baseline, type BaselineStats } from "@/lib/slicing/baseline";
 import { BaselineSection, type BaselineUI } from "./baseline-ui";
+import type { ProjectPrinter } from "@/lib/project/format";
+import { USER_PREFIX } from "@/lib/printers/user/profile";
+import { loadProfiles } from "@/lib/printers/user/store";
 import { useLab } from "./use-lab";
 import { LabDialog, type LabController } from "./lab-ui";
 import { PreflightList } from "../prepare/preflight-ui";
@@ -105,6 +108,25 @@ function savePrefs(p: Prefs) {
     // storage unavailable: settings just aren't remembered
   }
 }
+
+/** A project's slice as restored (checked against the plate before it becomes current). */
+export interface RestoredSlice {
+  plateId: string;
+  file: File;
+  fingerprint: string;
+  engine: SliceResult["engine"];
+  settingsHash: string;
+  engineReported: SliceResult["engineReported"];
+  warnings: string[];
+}
+export interface ProjectSlicing {
+  printer: ProjectPrinter;
+  settings: { quality: string; overrides: Record<string, unknown> };
+  slices: RestoredSlice[];
+  baseline: { file: File; meta: Record<string, unknown> } | null;
+}
+/** A custom printer's profile (for a project to carry it). */
+const customProfileOf = (entryId: string) => loadProfiles().find((p) => `${USER_PREFIX}${p.id}` === entryId) ?? null;
 
 export interface GeneratedSlice {
   file: File;
@@ -421,11 +443,11 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
   const activePlate = plateSnap.state.activePlate;
   const [results, setResults] = useState<Map<string, GeneratedSlice>>(new Map());
   const generated = results.get(activePlate) ?? null;
-  const setGenerated = useCallback((plateId: string, g: GeneratedSlice | null) => setResults((m) => {
+  const setGenerated = (plateId: string, g: GeneratedSlice | null) => setResults((m) => {
     const n = new Map(m);
     if (g) n.set(plateId, g); else n.delete(plateId);
     return n;
-  }), []);
+  });
   // A deleted plate's result goes with it.
   useEffect(() => {
     const ids = new Set(plateSnap.state.plates.map((p) => p.id));
@@ -1151,7 +1173,94 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
     return { name: p.name, grams: mm === null ? null : gramsOf(mm, g.settings.filamentDiameter, g.settings.density), current: g.signature === plateSig(p.id).sig, active: p.id === activePlate };
   });
 
-  return { calibration, plateTotals, baseline: baselineUI, lab: labUI, inspectProfile: match.profile, plates: { status: plateStatus, sliceAll, batch, canSliceAll: ENGINE_AVAILABLE && !busy && !batch && platesWithObjects.length > 1, canDownloadAll, requestDownloadAll, resultFor: (id: string) => results.get(id) ?? null, count: platesWithObjects.length }, sliceButton, overlay, configControl, floating, toast: toastNode, mobileSettings, plateSection, choosePrinter, openPanel, resultPanel, resultStrip, resultActions, exportDialog, generated, outdated, showingGenerated, engine, settings, summaries };
+  // ---- projects (v2.5) --------------------------------------------------------------------------
+  /** What a project saves from slicing: printer choice, settings, and each plate's current slice. */
+  const exportProject = (): ProjectSlicing => {
+    const snapP = machine?.catalog?.snapshot() ?? null;
+    const sel = snapP?.selected ?? null;
+    const printerOut: ProjectPrinter = machine?.household ? { kind: "household", name: printer.name }
+      : !sel ? { kind: "default" }
+        : sel.startsWith(USER_PREFIX) ? { kind: "custom", id: sel, name: printerName, ...(customProfileOf(sel) ? { profile: customProfileOf(sel) } : {}) }
+          : { kind: "catalog", id: sel, ...(snapP!.choices[sel]?.process ? { process: snapP!.choices[sel].process } : {}), ...(snapP!.choices[sel]?.material ? { material: snapP!.choices[sel].material } : {}) };
+    const slices = platesWithObjects.flatMap((p) => {
+      const g = results.get(p.id);
+      if (!g || g.signature !== plateSig(p.id).sig) return [];
+      return [{ plateId: p.id, file: g.file, fingerprint: g.signature, engine: g.result.engine, settingsHash: g.result.settingsHash, engineReported: g.result.engineReported, warnings: g.result.warnings }];
+    });
+    return {
+      printer: printerOut,
+      settings: { quality: cat ? cat.process ?? prefs.quality : prefs.quality, overrides: { ...changes(), ...(cat ? {} : { materialType: material }) } },
+      slices,
+      baseline: baseline ? { file: baseline.file, meta: { at: baseline.at, plateName: baseline.plateName, stats: baseline.stats, printer: baseline.printer, material: baseline.material, engine: baseline.engine } } : null,
+    };
+  };
+  const [pendingSlices, setPendingSlices] = useState<{ slices: RestoredSlice[]; until: number } | null>(null);
+  /** Applies a project's printer and settings; its slices are checked once those have settled. */
+  const importProject = (x: { printer: ProjectPrinter; settings: { quality: string; overrides: Record<string, unknown> }; slices: RestoredSlice[] }) => {
+    const overrides = cleanOverrides(x.settings.overrides);
+    const api = machine?.catalog;
+    if (api && (x.printer.kind === "catalog" || x.printer.kind === "custom" || x.printer.kind === "default")) {
+      const cur = api.snapshot();
+      const id = x.printer.kind === "default" ? null : x.printer.id;
+      const choices = { ...cur.choices };
+      if (x.printer.kind === "catalog" && id) choices[id] = { ...(x.printer.process ? { process: x.printer.process } : {}), ...(x.printer.material ? { material: x.printer.material as never } : {}) };
+      api.restore({ ...cur, selected: id, choices });
+    }
+    const q: QualityPresetId = x.settings.quality === "fine" || x.settings.quality === "draft" ? x.settings.quality : "standard";
+    const isCatalog = x.printer.kind === "catalog" || x.printer.kind === "custom";
+    setPrefs((p) => (isCatalog ? { ...p, catalog: { key: "*", overrides } } : { ...p, quality: q, overrides }));
+    setResults(new Map());
+    setBaselineState(null);
+    setPendingSlices({ slices: x.slices, until: Date.now() + 20_000 });
+  };
+  // Restoring slices: only when the plate, settings, printer and engine are exactly what made them;
+  // the checks run again on the restored G-code. Anything else must be sliced again.
+  const restoreRef = useRef<() => void>(() => {});
+  useEffect(() => { restoreRef.current = () => {
+    if (!pendingSlices || !store) return;
+    const waiting = !match.profile || (catalog && catalog.status === "loading");
+    if (waiting && Date.now() < pendingSlices.until) return;
+    let kept = 0;
+    const dropped: string[] = [];
+    void (async () => {
+      for (const s of pendingSlices.slices) {
+        const plate = plateSnap.state.plates.find((p) => p.id === s.plateId);
+        const ps = plate ? plateSig(s.plateId) : null;
+        const sameEngine = s.engine.id === CAPS.engine.id && s.engine.version === CAPS.engine.version && s.engine.build === CAPS.engine.build;
+        if (!plate || !ps || !match.profile || ps.sig !== s.fingerprint || !sameEngine) { dropped.push(plate?.name ?? "a plate"); continue; }
+        const st = ps.cal?.settings ?? settings;
+        const text = await s.file.text();
+        const validation = validateGeneratedGcode(text, match.profile, st, ps.cal?.calibration ?? undefined);
+        const visible = ps.meshes.filter((m) => m.visible);
+        const id = ++seq.current;
+        setSummaries((list) => [...list.slice(-(MAX_SUMMARIES - 1)), { id, at: new Date().toISOString(), settings: st, settingsHash: s.settingsHash, filamentMm: null, massG: null, durationS: null, layers: null, byGroup: {}, engine: { printTimeS: s.engineReported.printTimeS, filamentLengthMm: s.engineReported.filamentLengthMm, filamentMassG: s.engineReported.filamentMassG }, gcodeBytes: s.file.size }]);
+        setGenerated(s.plateId, {
+          file: s.file, signature: ps.sig, validation, summaryId: id, settings: st, quality: prefs.quality, stage: null, names: visible.map((m) => m.name), plateSizeMm: null, plateName: plate.name,
+          result: { engine: CAPS.engine, settingsHash: s.settingsHash, experimental: true, engineReported: s.engineReported, warnings: s.warnings, stages: [], timings: { sliceMs: 0, totalMs: 0 } },
+        });
+        kept++;
+      }
+      if (dropped.length) say(`${dropped.length === 1 ? `${dropped[0]}'s slice is` : `${dropped.length} plates' slices are`} out of date (the plate, settings, printer or engine differ): slice again before downloading.`);
+      else if (kept) say(`Restored ${kept} slice${kept === 1 ? "" : "s"}; the checks ran again.`);
+    })();
+    setPendingSlices(null);
+  }; });
+  useEffect(() => {
+    restoreRef.current();
+  }, [pendingSlices, match.profile, catalog?.status]);
+
+  return { calibration, plateTotals, baseline: baselineUI, lab: labUI, inspectProfile: match.profile, project: { exportProject, importProject, restoring: !!pendingSlices },
+    recipes: {
+      settings, profile: match.profile, printerName, catalogId: machine?.catalog?.snapshot().selected ?? null, quality: cat ? cat.process ?? prefs.quality : prefs.quality, changes,
+      /** Applies a confirmed recipe plan's changes (one undo-able step in the toast). */
+      apply: (next: PrintSettings, name: string) => {
+        const before = snap();
+        const ids = (Object.keys(next) as SettingId[]).filter((k) => (k as string) !== "version" && k !== "filamentDiameter" && k !== "density" && next[k] !== settings[k]);
+        for (const k of ids) setField(k, next[k] as never);
+        say(`Applied the recipe “${name}” (${ids.length} setting${ids.length === 1 ? "" : "s"}).`, before);
+      },
+    },
+    plates: { status: plateStatus, sliceAll, batch, canSliceAll: ENGINE_AVAILABLE && !busy && !batch && platesWithObjects.length > 1, canDownloadAll, requestDownloadAll, resultFor: (id: string) => results.get(id) ?? null, count: platesWithObjects.length }, sliceButton, overlay, configControl, floating, toast: toastNode, mobileSettings, plateSection, choosePrinter, openPanel, resultPanel, resultStrip, resultActions, exportDialog, generated, outdated, showingGenerated, engine, settings, summaries };
 }
 
 const noopSubscribe = () => () => {};

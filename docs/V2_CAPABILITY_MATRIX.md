@@ -82,8 +82,8 @@ needs our WASM integration (bridge) · **D** needs engine changes beyond the bri
 | Pressure advance / max flow calibration | B | Firmware-specific commands (`M900`, `SET_PRESSURE_ADVANCE`) | No | Firmware-aware allow-list | Later |
 | Extra Preview colour modes | **A** (v2.4: layer height) | G-code modal state (temperature, fan, width, layer time) | No | Label derived vs recorded | Unit on parser |
 | Slice comparison | **A** (v2.4) | Keep result + settings snapshot | No | Baseline never exportable as current | E2E |
-| Local projects, autosave | E | Versioned format, IndexedDB/OPFS | No | Untrusted import | Unit + E2E |
-| Orca 3MF project round-trip | C/F | Engine exports projects; settings/annotations beyond manifest not preserved | — | — | Not claimed |
+| Local projects, autosave, recipes | **A** (v2.5) | Versioned `.spoolroom` format, IndexedDB library and autosave | No | Untrusted import; slices current only on matching fingerprint and engine | Unit + E2E |
+| Orca 3MF project round-trip | C/F | Engine exports projects; settings/annotations beyond manifest not preserved; 3MF opens as geometry only (docs/PROJECT_FORMAT.md) | — | — | Not claimed |
 | Multi-material / multi-extruder | **C/D** | `extruderId` per object exists; tool changes, wipe tower, flush volumes, per-extruder validation | Likely | Tool-change validation | Final milestone |
 | Bambu job packaging, RRF/Repetier, centre-origin beds | C/D | Bridge placement limit (objects must be at ≥ 0); firmware dialects | Yes | Firmware-aware | Final milestone |
 
@@ -105,7 +105,8 @@ stay on hold.
    waste and cost breakdowns; slice comparison; **Spoolroom Lab** — automated slicing
    experiments that vary settings and compare the results; universal cross-slicer G-code
    inspection (Preview and checks for G-code from other slicers, labelled by confidence).
-6. **v2.5 Projects, intent and recipes** (E): local projects with autosave; deterministic
+6. **v2.5 Projects and recipes** (E) — released: local projects, library, autosave and
+   recovery, shareable recipes (`docs/PROJECT_FORMAT.md`). Still to schedule: deterministic
    Print Intent presets (a stated goal — e.g. strong, fast, visual — mapped to fixed, documented
    setting changes, never inferred); shareable print recipes (settings + intent as a versioned,
    validated file); interactive visual explanations of slicing settings in Custom.

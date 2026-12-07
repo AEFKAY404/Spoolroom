@@ -4,13 +4,14 @@
  */
 import { crc32 } from "@/lib/mesh/zip";
 
-export function zipStore(files: { name: string; data: Uint8Array }[]): Uint8Array {
+export function zipStore(files: { name: string; data: Uint8Array }[], opts: { folders?: boolean } = {}): Uint8Array {
   const enc = new TextEncoder();
   const parts: Uint8Array[] = [];
   const central: Uint8Array[] = [];
   let offset = 0;
   for (const f of files) {
-    const name = enc.encode(f.name.replace(/[^\w.\- ()]+/g, "_"));
+    // Folders only on request (project files, whose paths are validated); never "..".
+    const name = enc.encode(opts.folders ? f.name.replace(/[^\w.\- ()/]+/g, "_").replace(/\.\.+/g, "_") : f.name.replace(/[^\w.\- ()]+/g, "_"));
     const crc = crc32(f.data);
     const local = new Uint8Array(30 + name.length);
     const lv = new DataView(local.buffer);

@@ -803,6 +803,37 @@ export class PrepareStore {
     return (e && this.assets.get(e.assetId)?.analysis) ?? null;
   }
 
+  // ---- v2.5: projects ----------------------------------------------------------------------------
+  /** The workspace and the geometry it uses (for saving a project). */
+  exportWorkspace(): { plates: Plate[]; activePlate: string; objects: MeshEntity[]; assets: MeshAsset[] } {
+    const objects = this.state.entities.filter((e): e is MeshEntity => e.kind === "mesh");
+    const used = new Set(objects.map((o) => o.assetId));
+    return { plates: this.state.plates, activePlate: this.state.activePlate, objects, assets: [...this.assets.values()].filter((a) => used.has(a.id)) };
+  }
+  /**
+   * Replaces the workspace with a project's (after the person chose to open it). Each asset is
+   * handed to the renderer once; history starts fresh (an opened project can't undo into the
+   * previous one).
+   */
+  loadWorkspace(w: { plates: Plate[]; activePlate: string; objects: MeshEntity[]; assets: MeshAsset[] }) {
+    for (const id of [...this.workers.keys()]) this.finishJob(id);
+    this.jobs = [];
+    this.history.clear();
+    this.gesture = null;
+    for (const id of [...this.assets.keys()]) { this.assets.delete(id); this.events.removed(id); }
+    this.boundsCache.clear();
+    for (const a of w.assets) { this.assets.set(a.id, a); this.events.added(a); }
+    this.state = { mode: "prepare", entities: w.objects, selection: [], plates: w.plates.length ? w.plates : emptyWorkspace().plates, activePlate: w.activePlate };
+    this.dirty = false;
+    this.notice = null;
+    this.emit();
+  }
+  /** After saving: nothing unsaved. */
+  markSaved() {
+    this.dirty = false;
+    this.emit();
+  }
+
   /** Clears the whole workspace (after the user confirmed). */
   clear() {
     for (const id of [...this.workers.keys()]) this.finishJob(id);

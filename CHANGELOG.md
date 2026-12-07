@@ -2,6 +2,29 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.5.0 — Local projects and portable workspaces
+
+- **Projects:** save a whole Studio workspace as a `.spoolroom` file — plates, models (geometry
+  stored once, never base64), transforms, names, locks, support volumes, printer, material and
+  process, custom settings, variable layer height, calibration plates and budget; optionally its
+  slices and baseline. New, Open, Save (Ctrl/Cmd+S), Save as (Ctrl/Cmd+Shift+S), Rename,
+  Duplicate, Export and Close from a compact name control in Studio's header, with an unsaved
+  marker. Uses the browser's file picker where available, download and import otherwise. Packing
+  runs in a worker. Schema and limits: `docs/PROJECT_FORMAT.md`.
+- **Library and autosave:** saved projects are also kept in this browser (name, date, plates,
+  objects, size; open, rename, delete). Opt-in autosave stores only what changed, in one
+  transaction, and offers recovery after a refresh or crash; turning it off removes its data.
+  No account, nothing uploaded.
+- **Slices on reopening:** a stored slice is current again only when plate, settings, printer,
+  material and engine all match, and its checks run again before download; otherwise slice again.
+  Baselines and Lab results are never downloadable; opening a project records nothing.
+- **Recipes:** share settings only, as a `.spoolrecipe` file or a link (carried in the URL
+  fragment, never sent to a server); on import every change is checked against your printer and
+  listed before you confirm.
+- **Imports are untrusted:** schema versions, paths, sizes, decompression, geometry, settings and
+  G-code are validated. OrcaSlicer 3MF projects still open as geometry only (not claimed as
+  interop).
+
 ## 2.4.0 — Inspect, compare and optimize
 
 - **Preflight:** one list per plate of what may go wrong, from Prepare's geometry and placement
