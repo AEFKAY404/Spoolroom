@@ -7,12 +7,14 @@ export class Cancelled extends Error {
   constructor() { super("cancelled"); }
 }
 
-const make = () => new Worker(new URL("../../workers/geometry.worker.ts", import.meta.url), { type: "module", name: "spoolroom-geometry" });
+/** Named by job ("spoolroom-geometry-inspect", "-stats", …) so diagnostics can tell them apart. */
+const make = (job = "job") => new Worker(new URL("../../workers/geometry.worker.ts", import.meta.url), { type: "module", name: `spoolroom-geometry-${job}` });
 
 /**
  * Runs geometry jobs in workers (v1.8). Long jobs (inspect, orient, repair) each get their own
  * worker, terminated on completion or cancel. Orientation metrics for the selected object use
- * one persistent worker that keeps each asset's geometry, so a rotation only sends a transform.
+ * one persistent worker that keeps each asset's geometry, so a rotation only sends a transform;
+ * it is released when its last asset goes or Prepare leaves the screen (v2.6.2).
  * Callers pass copies of the geometry; assets themselves are never transferred away.
  */
 export class GeometryClient {
@@ -23,11 +25,11 @@ export class GeometryClient {
   private pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
   private disposed = false;
 
-  constructor(private readonly makeWorker: () => Worker = make) {}
+  constructor(private readonly makeWorker: (job?: string) => Worker = make) {}
 
   run<O extends Op>(msg: { op: O } & Msg<O>, onProgress?: (f: number) => void): Job<GeometryResult[O]> {
     const jobId = ++this.seq;
-    const w = this.makeWorker();
+    const w = this.makeWorker(msg.op);
     this.live.add(w);
     let settle: ((e?: Error) => void) | null = null;
     const promise = new Promise<GeometryResult[O]>((resolve, reject) => {
@@ -50,7 +52,7 @@ export class GeometryClient {
   orientationStats(assetId: string, geometry: () => { positions: Float32Array; hull: Float32Array }, rotationDeg: [number, number, number], scale: [number, number, number], thresholdDeg: number): Promise<GeometryResult["stats"]> {
     if (this.disposed) return Promise.reject(new Cancelled());
     if (!this.stats) {
-      this.stats = this.makeWorker();
+      this.stats = this.makeWorker("stats");
       this.stats.onmessage = (e: MessageEvent<GeometryOut>) => {
         const m = e.data;
         const p = this.pending.get(m.jobId);
@@ -73,7 +75,27 @@ export class GeometryClient {
 
   forget(assetId: string) {
     if (!this.loaded.delete(assetId) || !this.stats) return;
+    // Nothing left to keep: release the worker (and its copies) instead of idling with it. A
+    // request still in flight is for an asset that is gone: it is cancelled (callers skip it).
+    if (!this.loaded.size) return this.releaseStats();
     this.stats.postMessage({ op: "forget", jobId: ++this.seq, assetId });
+  }
+
+  /** Forgets every asset not in `live` (deleted, cleared, replaced): no copy outlives its asset. */
+  retainOnly(live: { has(id: string): boolean }) {
+    for (const id of [...this.loaded]) if (!live.has(id)) this.forget(id);
+  }
+
+  /**
+   * Ends the persistent metrics worker and drops its geometry copies (empty plate, or Prepare
+   * not on screen). The next orientationStats call starts a fresh one.
+   */
+  releaseStats() {
+    this.stats?.terminate();
+    this.stats = null;
+    for (const p of this.pending.values()) p.reject(new Cancelled());
+    this.pending.clear();
+    this.loaded.clear();
   }
 
   dispose() {

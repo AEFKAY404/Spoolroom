@@ -289,4 +289,6 @@ outcomes: identical for all 1,419 representative slices.
 Found and fixed on the way: settings display for some catalog printers (bridge/ironing speeds
 written as percentages, support bottom interface layers, tree brim off), and a use-after-free
 race in Emscripten 3.1.74's synchronous proxying that intermittently crashed long runs
-(backport of emscripten-core/emscripten#26582; docs/CORRESPONDING_SOURCE.md).
+(backport of emscripten-core/emscripten#26582; docs/CORRESPONDING_SOURCE.md). The fix is
+upstream's; the previous production engine uses the same Emscripten release, but the crash was
+not reproduced on it.

@@ -2,6 +2,24 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.6.2 — Stabilization
+
+Five end-to-end checks that also failed on v2.5 were investigated one by one; three were real
+defects, two were out-of-date or racy tests.
+
+- **Fixed: Insights kept a geometry worker alive** after its panel was closed, and kept each
+  removed model's geometry in it until the page closed. The worker now holds only the models on
+  the plates, and stops when Insights is closed or the last model goes. Over repeated imports,
+  clears, project reopens and plate switches, models, GPU memory and workers stay flat.
+- **Fixed: "Arrange" didn't say why an object was left off the plate.** An object larger than
+  the printable area now says so, with its size and the plate's.
+- **Unsupported files:** the notice names the formats Studio opens (STL, OBJ, 3MF, G-code).
+- **Tests:** the BOM-prefixed STL check waited for the wrong moment (the file imports correctly);
+  the unsupported-format check expected an older wording. Both now wait for the import to finish.
+- **Engine runtime note:** the Emscripten thread-proxying fix shipped in 2.6.0 is a backport of
+  an upstream fix (emscripten-core/emscripten#26582), applied because the engine's Emscripten
+  release predates it. The crash it addresses was not reproduced on Spoolroom's previous engine.
+
 ## 2.6.1 — Source references
 
 - **Open source page:** the engine's corresponding source is listed in full — the source archive

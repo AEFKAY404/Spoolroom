@@ -579,8 +579,17 @@ export class PrepareStore {
       }
     }
     const names = leftover.map((m) => m.name);
+    // Say why: an object larger than the printable area (in any orientation arrange may use)
+    // never fits, whatever else is on the plate.
+    const W = area.maxX - area.minX - 2 * this.edgeMargin, D = area.maxY - area.minY - 2 * this.edgeMargin;
+    const tooLarge = leftover.map((m) => {
+      const b = this.boundsOf(m);
+      const w = b.max[0] - b.min[0], d = b.max[1] - b.min[1];
+      const fits = (w <= W && d <= D) || (!!opts.allowRotation && d <= W && w <= D);
+      return fits ? null : `${m.name}: Larger than the printable area (${w.toFixed(1)} × ${d.toFixed(1)} mm on a ${(area.maxX - area.minX).toFixed(0)} × ${(area.maxY - area.minY).toFixed(0)} mm plate). Scale it down or cut it.`;
+    }).filter(Boolean);
     this.notice = names.length
-      ? { tone: "warn", text: `${names.length} object(s) don't fit on the plate${opts.overflow ? " even on their own" : ""} and were left where they were: ${names.join(", ")}.${opts.overflow ? "" : " Use “Arrange onto more plates”, cut them, or scale them down."}` }
+      ? { tone: "warn", text: `${names.length} object(s) don't fit on the plate${opts.overflow ? " even on their own" : ""} and were left where they were: ${names.join(", ")}.${tooLarge.length ? ` ${tooLarge.join(" ")}` : ""}${opts.overflow ? "" : " Use “Arrange onto more plates”, cut them, or scale them down."}` }
       : { tone: "info", text: `Arranged ${vis.length - names.length} object(s) by footprint, ${spacing} mm apart${opts.allowRotation ? ", rotating where it helps" : ""}${newPlates ? `, onto ${newPlates} new plate${newPlates === 1 ? "" : "s"}` : ""}.` };
     if (cmds.length) {
       const keep = this.state.activePlate;

@@ -387,7 +387,7 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
       if (gcodes.length > 1) notes.push(`One G-code file is previewed at a time: opened ${gcodes[0].name}, not ${gcodes.slice(1).map((f) => f.name).join(", ")}.`);
       if (models.length && caps.modes.includes("prepare")) notes.push(`${models.length} model${models.length === 1 ? " was" : "s were"} added to the plate in Prepare.`);
     } else if (models.length && caps.modes.includes("prepare")) setMode("prepare");
-    if (other.length) notes.push(`Not opened: ${other.map((f) => f.name).join(", ")} — Studio opens STL, OBJ, 3MF and G-code.`);
+    if (other.length) notes.push(`Unsupported file format. Not opened: ${other.map((f) => f.name).join(", ")} — Studio opens STL, OBJ and 3MF models and G-code.`);
     setImportNotice(notes.length ? notes.join(" ") : null);
   };
   useEffect(() => {

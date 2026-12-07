@@ -24,6 +24,8 @@ type Win = { __res: () => Counters; __spoolroomStudio?: unknown };
 const instrument = () => {
   const w = window as unknown as Record<string, unknown>;
   let workers = 0;
+  const workerNames = new Set<string>();
+  w.__workerNames = () => [...workerNames];
   const raf = new Set<number>();
   const listeners = new Map<EventTarget, Map<string, Set<unknown>>>();
   const observers = new Set<object>();
@@ -32,13 +34,17 @@ const instrument = () => {
   const W = window.Worker;
   window.Worker = class extends W {
     private alive = true;
+    private label: string;
     constructor(url: string | URL, opts?: WorkerOptions) {
       super(url, opts);
       workers++;
+      this.label = `${opts?.name ?? "worker"}#${workers}`;
+      workerNames.add(this.label);
     }
     terminate() {
       if (this.alive) workers--;
       this.alive = false;
+      workerNames.delete(this.label);
       super.terminate();
     }
   } as typeof Worker;
@@ -425,6 +431,9 @@ test.describe("Studio lifecycle", () => {
       page.once("dialog", (d) => d.accept());
       await page.getByTestId("clear-plate").click();
       await expect.poll(prep).toEqual({ meshes: 0, jobs: 0, assets: 0 });
+      // Geometry workers (health checks, orientation metrics) stop when Prepare's insights see
+      // their assets gone — the effect after the store change, so allow that one render.
+      await expect.poll(async () => page.evaluate(() => (window as unknown as { __workerNames: () => string[] }).__workerNames()), { timeout: 2000 }).toEqual([]);
       expect((await counters(page)).workers).toBe(0);
       heap.push(await heapMb(cdp));
     }
@@ -468,5 +477,38 @@ test.describe("Studio lifecycle", () => {
     await expectReleased(page, base);
     const objects = await heapObjects(cdp, ["File", "Worker"]);
     expect(objects).toEqual({ File: 0, Worker: 0 });
+  });
+
+  test("Projects and plates: reopening a project and switching plates replace everything — assets, GPU geometry, workers", async ({ page }) => {
+    test.setTimeout(240_000);
+    page.on("dialog", (d) => d.accept());
+    await page.addInitScript(instrument);
+    await page.goto("/slice");
+    type S = { __spoolroomPrepare: { addShape(k: string): void; addPlate(): void; setActivePlate?(id: string): void; assets: Map<string, unknown>; getSnapshot(): { state: { plates: { id: string }[] } } }; __spoolroomStudio: { engine: { models: { geometryBytes: number; instanceCount: number } } } };
+    await page.waitForFunction(() => !!(window as unknown as S).__spoolroomPrepare);
+    await page.evaluate(() => { const p = (window as unknown as S).__spoolroomPrepare; p.addShape("cube"); p.addShape("cylinder"); p.addPlate(); p.addShape("sphere"); });
+    await page.getByTestId("project-button").click();
+    await page.getByTestId("project-export").click();
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-project-confirm").click()]);
+    const file = (await dl.path())!;
+    const state = () => page.evaluate(() => {
+      const w = window as unknown as S;
+      return { assets: w.__spoolroomPrepare.assets.size, bytes: w.__spoolroomStudio.engine.models.geometryBytes, workers: (window as unknown as { __res(): { workers: number } }).__res().workers };
+    });
+    const after: { assets: number; bytes: number; workers: number }[] = [];
+    for (let i = 0; i < 5; i++) {
+      await page.getByTestId("project-file-input").setInputFiles(file);
+      await expect.poll(() => state().then((s) => s.assets), { timeout: 30_000 }).toBe(3);
+      // Switch plates back and forth: nothing is created or kept per switch.
+      for (const k of [1, 0, 1]) await page.evaluate((n) => { const p = (window as unknown as S).__spoolroomPrepare; p.setActivePlate!(p.getSnapshot().state.plates[n].id); }, k);
+      // Workers that belong to a loaded model (the Insights stats worker, the engine) may stay;
+      // reopening must not add more.
+      await page.waitForTimeout(1500);
+      after.push(await state());
+    }
+    console.info(`[lifecycle] after each reopen: ${JSON.stringify(after)}`);
+    // The same project each time: exactly its three assets, the same GPU memory, the same workers.
+    expect(after[0].workers).toBeLessThanOrEqual(2);
+    expect(new Set(after.map((a) => JSON.stringify(a))).size).toBe(1);
   });
 });

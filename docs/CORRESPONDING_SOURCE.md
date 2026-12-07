@@ -33,7 +33,7 @@ covers two things:
 | Built by | Spoolroom, `scripts/slicer/build-engine.sh`: OrcaWasm tag `wasm-v2.4.2-patch29-multithreaded` (commit `60a09e04f1990be39c8f6f35dffef1a2c9e224c4`), its own build script, Emscripten 3.1.74 |
 | Engine | OrcaSlicer `v2.4.2` (commit `8500fcdccaa10b5099ac20d252af3a7c560046f1`) with OrcaWasm's patches (`patches/apply.py`) — unchanged |
 | Modified by Spoolroom | **Yes, the bridge only** (`bridge/slicer.cpp`, OrcaWasm's C API layer): `engine/orcawasm/spoolroom_model_patch.py` exposes OrcaSlicer's existing part, negative-volume and modifier volumes, per-object settings, height ranges, layer-height profiles and support/seam painting (docs/ENGINE_CONTRACT.md). No OrcaSlicer source changes. |
-| Toolchain fix | Emscripten 3.1.74's `system/lib/pthread/proxying.c` with the backport of upstream emscripten-core/emscripten#26582 (`engine/emscripten/proxying_fix.py`): a use-after-free race in synchronous proxying that intermittently crashed long slicing runs. The patched file is compiled into the engine's libc. |
+| Toolchain fix | Emscripten 3.1.74's `system/lib/pthread/proxying.c` with the backport of upstream emscripten-core/emscripten#26582 (`engine/emscripten/proxying_fix.py`): an upstream-derived fix for a use-after-free race in synchronous proxying that can intermittently crash long slicing runs. The patched file is compiled into the engine's libc. |
 | Previous build (v2.5 and earlier) | OrcaWasm's own release binaries, unmodified: `slicer-mt.js` `2ec6dced…a2500fc`, `slicer-mt.wasm` `34614074…bed574b0` — same source archive, without the patch. |
 | Profiles served with it | OrcaSlicer v2.4.2 `resources/profiles` files, listed with SHA-256 in the manifest. Their source is the OrcaSlicer archive below. |
 

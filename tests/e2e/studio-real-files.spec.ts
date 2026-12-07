@@ -33,10 +33,12 @@ async function openPrepare(page: Page) {
 async function importFile(page: Page, file: string | { name: string; mimeType: string; buffer: Buffer }) {
   const before = await page.evaluate(() => (window as unknown as PrepWin).__spoolroomPrepare!.getSnapshot().meshes.length);
   await page.getByTestId("model-file-input").setInputFiles(file);
-  await expect.poll(() => page.evaluate(() => {
+  // Studio first identifies the file (model or G-code) and only then starts the import, so "no
+  // jobs" alone can also mean "not started yet": wait for a new object or a failed job.
+  await expect.poll(() => page.evaluate((n) => {
     const s = (window as unknown as PrepWin).__spoolroomPrepare!.getSnapshot();
-    return s.jobs.some((j) => j.error) ? "error" : s.jobs.length === 0 ? "done" : "busy";
-  }), { timeout: 60_000 }).not.toBe("busy");
+    return s.jobs.some((j) => j.error) ? "error" : s.jobs.length === 0 && s.meshes.length > n ? "done" : "busy";
+  }, before), { timeout: 60_000 }).not.toBe("busy");
   return page.evaluate((n) => {
     const p = (window as unknown as PrepWin).__spoolroomPrepare!;
     const s = p.getSnapshot();
@@ -140,8 +142,10 @@ test.describe("Studio imports real-world models", () => {
     }
     // An unsupported format is refused before reading, with the category named.
     await page.getByTestId("model-file-input").setInputFiles({ name: "zq-sample-4.dxf", mimeType: "application/dxf", buffer: Buffer.from("0\nSECTION\n2\nENTITIES\n0\nENDSEC\n0\nEOF\n") });
-    await expect(page.getByTestId("prepare-notice")).toContainText("Unsupported file format");
-    await expect(page.getByTestId("prepare-notice")).toContainText("Prepare opens STL, OBJ and 3MF");
+    // Since v1.5 Studio routes picked files itself (models to Prepare, G-code to Preview).
+    await expect(page.getByTestId("import-notice")).toContainText("Unsupported file format");
+    await expect(page.getByTestId("import-notice")).toContainText("Studio opens STL, OBJ and 3MF models and G-code");
+    await expect.poll(() => page.evaluate(() => (window as unknown as PrepWin).__spoolroomPrepare!.getSnapshot().jobs.length)).toBe(0);
   });
 });
 

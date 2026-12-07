@@ -71,6 +71,8 @@ export function usePrepareInsights({ store, snap, printer, active, appearance, s
 }) {
   const client = useMemo(() => (store ? new GeometryClient() : null), [store]);
   useEffect(() => () => client?.dispose(), [client]);
+  // Outside Prepare (Preview, slicing, another page) nothing asks for orientation metrics.
+  useEffect(() => { if (!active) client?.releaseStats(); }, [active, client]);
 
   const [threshold, setThresholdState] = useState<number | null>(null);
   const thresholdDeg = threshold ?? (hints.supportThreshold && hints.supportThreshold > 0 ? hints.supportThreshold : 45);
@@ -114,9 +116,12 @@ export function usePrepareInsights({ store, snap, printer, active, appearance, s
   // Forget results of assets that are gone (repaired, deleted and out of undo).
   useEffect(() => {
     if (!store) return;
+    // Everything held for an asset goes with it: running checks, cached results and the
+    // metrics worker's geometry copy (v2.6.2: keyed on what is held, not only on results).
+    for (const [id, job] of healthJobs.current) if (!store.assets.has(id)) job.cancel();
+    client?.retainOnly(store.assets);
     const gone = [...health.keys()].filter((id) => !store.assets.has(id));
     if (gone.length) {
-      for (const id of gone) { healthJobs.current.get(id)?.cancel(); client?.forget(id); }
       // eslint-disable-next-line react-hooks/set-state-in-effect -- prune the cache to live assets
       setHealth((m) => new Map([...m].filter(([id]) => store.assets.has(id))));
     }
