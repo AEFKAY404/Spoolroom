@@ -40,11 +40,15 @@ export default function OpenSourcePage() {
       {o.engineAvailable && (<>
       <h2 className="label mt-8 mb-1">Slicing engine</h2>
       <dl className="panel px-4" data-testid="open-source-engine">
-        {row("Engine", <>{o.engine.name} {o.engine.version} — built on {a(o.engine.orcaslicer, "OrcaSlicer")} (SoftFever and contributors; PrusaSlicer, Slic3r and Bambu Studio lineage) via {a(o.engine.upstream, "OrcaWasm")}</>)}
+        {row("Engine", <>{o.engine.name} {o.engine.version} — built on {a(o.engine.orcaslicer, "OrcaSlicer")} (SoftFever and contributors; PrusaSlicer, Slic3r and Bambu Studio lineage) via {a(o.engine.upstream, "OrcaWasm")}, with Spoolroom&apos;s patches</>)}
         {row("Build", <span className="font-mono text-[12px]">{o.engine.build}</span>)}
         {row("Licence", <>AGPL-3.0, with LGPL, GPL, MPL, Apache, BSL, BSD, MIT, zlib, libpng and IJG components — <a className="underline underline-offset-4" href={o.engineLicenses}>licence texts</a></>)}
-        {row("Corresponding source", <>{a(o.engine.correspondingSource, "Complete source of this exact engine build")} — engine, patches, build scripts and every dependency</>)}
-        {row("Integrity", <span className="font-mono text-[11px] break-all">slicer-mt.wasm SHA-256 {o.engine.sha256.wasm}</span>)}
+        {row("Corresponding source", <span className="flex flex-col gap-1" data-testid="engine-source">
+          <span>{a(o.engine.correspondingSource, "Source archive")} — OrcaWasm, OrcaSlicer, every dependency and Emscripten, unchanged</span>
+          <span>{a(o.engine.patches, "Spoolroom's patches and the built engine")} and {a(o.engine.buildScript, "build script")} at this version</span>
+          <span>{a(o.engine.sourceDoc, "How they fit together and how to rebuild")}</span>
+        </span>)}
+        {row("Integrity", <span className="font-mono text-[11px] break-all">slicer-mt.wasm SHA-256 {o.engine.sha256.wasm}<br />slicer-mt.js SHA-256 {o.engine.sha256.js}</span>)}
       </dl>
       <p className="mt-3 text-[12.5px] text-muted">
         The engine is downloaded only when you slice, and runs on your device. Your models and G-code are never uploaded.

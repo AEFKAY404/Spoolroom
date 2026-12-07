@@ -40,7 +40,12 @@ export function openSourceInfo() {
       license: "AGPL-3.0",
       upstream: ORCAWASM.source,
       orcaslicer: ORCAWASM.upstreamSource,
+      /** Every unchanged input of the build (OrcaWasm, OrcaSlicer, dependencies, Emscripten): the archive release. */
       correspondingSource: process.env.NEXT_PUBLIC_ENGINE_SOURCE_RELEASE || release.engineSourceRelease,
+      /** Spoolroom's patches, build script and the binaries: `engine/` and `scripts/slicer/` at this version's tag. */
+      patches: ref ? `${repo}/tree/${ref}/engine` : `${repo}/tree/main/engine`,
+      buildScript: ref ? `${repo}/blob/${ref}/scripts/slicer/build-engine.sh` : `${repo}/blob/main/scripts/slicer/build-engine.sh`,
+      sourceDoc: ref ? `${repo}/blob/${ref}/docs/CORRESPONDING_SOURCE.md` : `${repo}/blob/main/docs/CORRESPONDING_SOURCE.md`,
       sha256: { js: ORCAWASM.artifacts.js.sha256, wasm: ORCAWASM.artifacts.wasm.sha256 },
     },
   };

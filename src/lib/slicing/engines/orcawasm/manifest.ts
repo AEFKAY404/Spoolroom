@@ -22,23 +22,24 @@ export const ORCAWASM = {
   /** v2.6: the engine implements Spoolroom's model contract 1 (docs/ENGINE_CONTRACT.md). */
   modelContract: true as boolean,
   license: "AGPL-3.0",
-  source: "https://github.com/AEFKAY404/Spoolroom/tree/main/engine",
+  /** Upstream OrcaWasm at the pinned tag (immutable). Spoolroom's patches: `engine/` at the app's version tag. */
+  source: "https://github.com/Hiosdra/OrcaWasm/tree/wasm-v2.4.2-patch29-multithreaded",
   upstreamSource: "https://github.com/SoftFever/OrcaSlicer/tree/v2.4.2",
   /** Same-origin directory the fetch script writes to (under public/); versioned, so caches never mix builds. */
   basePath: "/engines/orcawasm/2.4.2-patch29-sr1",
   artifacts: {
     js: {
       file: "slicer-mt.js",
-      /** Kept in the repository (engine/dist/); the URL is the public copy at the release tag. */
+      /** Kept in the repository (engine/dist/); the URL is the public copy at the tag that first shipped it (immutable). */
       path: "engine/dist/2.4.2-patch29-sr1/slicer-mt.js",
-      url: "https://raw.githubusercontent.com/AEFKAY404/Spoolroom/main/engine/dist/2.4.2-patch29-sr1/slicer-mt.js",
+      url: "https://raw.githubusercontent.com/AEFKAY404/Spoolroom/v2.6.0/engine/dist/2.4.2-patch29-sr1/slicer-mt.js",
       sha256: "4b2ab82d639719c952c467dae5441b13a0edf0a3379d80e94d0c16eb59a94451",
       bytes: 150_156,
     },
     wasm: {
       file: "slicer-mt.wasm",
       path: "engine/dist/2.4.2-patch29-sr1/slicer-mt.wasm",
-      url: "https://raw.githubusercontent.com/AEFKAY404/Spoolroom/main/engine/dist/2.4.2-patch29-sr1/slicer-mt.wasm",
+      url: "https://raw.githubusercontent.com/AEFKAY404/Spoolroom/v2.6.0/engine/dist/2.4.2-patch29-sr1/slicer-mt.wasm",
       sha256: "a610b8254f6dc645c0b23c40c79594296d778f4a4012843963c1e573aed4d02a",
       bytes: 29_042_836,
     },

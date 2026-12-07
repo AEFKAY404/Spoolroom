@@ -3,6 +3,7 @@
  * texts without signing in. Source links appear only once the source repository is public, and
  * the engine section only when the deployment serves the engine (no dead or misleading links).
  */
+import { ORCAWASM } from "../../src/lib/slicing/engines/orcawasm/manifest";
 import { existsSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import release from "../../release/engine-release.json";
@@ -42,8 +43,13 @@ test("licences and notices are reachable by anyone; source and engine links only
   const engine = page.getByTestId("open-source-engine");
   if (ENGINE) {
     await expect(engine).toContainText("wasm-v2.4.2-patch29-multithreaded");
-    await expect(engine.getByRole("link", { name: /Complete source of this exact engine build/ })).toHaveAttribute("href", /\/releases\/tag\/engine-orcawasm-2\.4\.2-patch29-source$/);
-    await expect(engine).toContainText("34614074e543bf51ca923606279673efaf8b628f80b513b96cb51c923ed574b0");
+    await expect(engine.getByRole("link", { name: "Source archive" })).toHaveAttribute("href", /\/releases\/tag\/engine-orcawasm-2\.4\.2-patch29-source$/);
+    // Spoolroom's patches and build script: at this version's tag, never a moving branch.
+    await expect(engine.getByRole("link", { name: /Spoolroom's patches/ })).toHaveAttribute("href", /\/tree\/v\d+\.\d+\.\d+\/engine$/);
+    await expect(engine.getByRole("link", { name: "build script" })).toHaveAttribute("href", /\/blob\/v\d+\.\d+\.\d+\/scripts\/slicer\/build-engine\.sh$/);
+    await expect(engine.getByRole("link", { name: "OrcaWasm" })).toHaveAttribute("href", /Hiosdra\/OrcaWasm\/tree\/wasm-v2\.4\.2-patch29-multithreaded$/);
+    await expect(engine).toContainText(ORCAWASM.artifacts.wasm.sha256);
+    await expect(engine).toContainText(ORCAWASM.artifacts.js.sha256);
     const idx = await request.get("/licenses/engine/README.txt");
     expect(idx.status()).toBe(200);
     expect(await idx.text()).toContain("This software is based in part on the work of the Independent JPEG Group.");

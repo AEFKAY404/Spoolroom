@@ -2,6 +2,13 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.6.1 — Source references
+
+- **Open source page:** the engine's corresponding source is listed in full — the source archive
+  (OrcaWasm, OrcaSlicer, dependencies, Emscripten, unchanged), Spoolroom's patches with the built
+  engine, and the build script, all at this version's tag — with both artifact checksums. The
+  OrcaWasm link points at its pinned release tag. No change to the engine or to slicing.
+
 ## 2.6.0 — Advanced engine integration
 
 The slicing engine is now Spoolroom's own build of OrcaWasm 2.4.2-patch29: the same OrcaSlicer
