@@ -39,7 +39,7 @@ describe("project format", () => {
   });
 
   it("refuses newer schemas, other files and broken references", () => {
-    expect(() => migrate({ format: "spoolroom-project", schema: 4 })).toThrow(/newer Spoolroom/);
+    expect(() => migrate({ format: "spoolroom-project", schema: 5 })).toThrow(/newer Spoolroom/);
     expect(() => migrate({ format: "something-else", schema: 1 })).toThrow(ProjectError);
     const p = JSON.parse(JSON.stringify({ format: "spoolroom-project", schema: 1, ...input().project }));
     p.workspace.objects[0].assetId = "missing";
@@ -83,7 +83,7 @@ describe("project schema 2 (v2.6)", () => {
     objs.push({ id: "m1", name: "Modifier", assetId: "a1", format: "generated", plateId: "p1", transform: T, visible: true, locked: false, role: "modifier", parentId: "o1", overrides: { infillDensity: 80 } });
     objs.push({ id: "n1", name: "Hole", assetId: "a1", format: "generated", plateId: "p1", transform: T, visible: true, locked: false, role: "negative-volume", parentId: "o1" });
     const { project, paint: pt } = unpackProject(packProject({ ...i, paint: new Map([["paint/o1-support.u8", paint]]) }));
-    expect(project.schema).toBe(3);
+    expect(project.schema).toBe(4);
     const o1 = project.workspace.objects.find((o) => o.id === "o1")!;
     // Machine-wide settings never pass at object scope.
     expect(o1).toMatchObject({ overrides: { wallLoops: 4 }, ranges: [{ min: 5, max: 10, overrides: { infillDensity: 60 } }], layerProfile: [0, 0.2, 20, 0.2] });
@@ -117,5 +117,28 @@ describe("project schema 3 (v2.7.1)", () => {
     expect(bad({ start: "#E5484D", changes: [] })).toThrow(/colour changes/);
     const v2 = JSON.parse(JSON.stringify({ format: "spoolroom-project", schema: 2, ...input().project }));
     expect(validateProject(v2).workspace.plates[0].colors).toBeUndefined();
+  });
+});
+
+describe("project schema 4 (v2.7.2)", () => {
+  it("keeps a plate's materials, object / part slots and material painting; refuses invalid ones; schema 3 opens unchanged", () => {
+    const i = input();
+    const tris = cube.length / 9;
+    const materials = { slots: [{ color: "#E5484D", material: "PLA", nozzleTemp: 210, nozzleTempFirstLayer: 215, label: "Red" }, { color: "#2F80ED", material: "PETG", nozzleTemp: 240, nozzleTempFirstLayer: 245 }],
+      purge: { primeTower: true, towerWidth: 30, flushMultiplier: 0.75, flushIntoInfill: true, flushIntoSupport: false, tower: { placement: "fixed" as const, x: 150, y: 150 } } };
+    i.project.workspace.plates[0] = { ...i.project.workspace.plates[0], materials };
+    const mat = new Uint8Array(tris).map((_, k) => k % 3);
+    i.project.workspace.objects[0] = { ...i.project.workspace.objects[0], slot: 2, paint: { material: "paint/o1-material.u8" } };
+    const { project, paint } = unpackProject(packProject({ ...i, paint: new Map([["paint/o1-material.u8", mat]]) }));
+    expect(project.workspace.plates[0].materials).toEqual(materials);
+    expect(project.workspace.objects[0]).toMatchObject({ slot: 2, paint: { material: "paint/o1-material.u8" } });
+    expect([...paint.get("paint/o1-material.u8")!]).toEqual([...mat]);
+    const bad = (m: unknown) => { const p = JSON.parse(JSON.stringify({ format: "spoolroom-project", schema: 4, ...input().project })); p.workspace.plates[0].materials = m; return () => validateProject(p); };
+    expect(bad({ slots: [], purge: {} })).toThrow(/materials/);
+    expect(bad({ slots: [{ color: "red", material: "PLA", nozzleTemp: 210, nozzleTempFirstLayer: 210 }], purge: {} })).toThrow(/materials/);
+    expect(bad({ slots: [{ color: "#E5484D", material: "PLA", nozzleTemp: 900, nozzleTempFirstLayer: 210 }], purge: {} })).toThrow(/materials/);
+    expect(bad({ slots: [{ color: "#E5484D", material: "PLA", nozzleTemp: 210, nozzleTempFirstLayer: 210 }], purge: { flushMultiplier: 9 } })).toThrow(/materials/);
+    const v3 = JSON.parse(JSON.stringify({ format: "spoolroom-project", schema: 3, ...input().project }));
+    expect(validateProject(v3).workspace.plates[0].materials).toBeUndefined();
   });
 });

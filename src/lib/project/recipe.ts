@@ -11,6 +11,8 @@ import { deflateSync, inflateSync } from "three/examples/jsm/libs/fflate.module.
 import { FIELDS, FIELD_BY_ID, type PrintSettings, type SettingId } from "@/lib/slicing/settings/schema";
 import { validateSettings, type SettingIssue, type SettingsSupport } from "@/lib/slicing/settings/validate";
 import type { SlicingPrinterProfile } from "@/lib/slicing/settings/presets";
+import type { MaterialSlot, PurgeSettings } from "@/lib/slicing/multi-material";
+import { cleanMaterials } from "./format";
 
 export const RECIPE_FORMAT = "spoolroom-recipe";
 export const RECIPE_SCHEMA = 1;
@@ -29,6 +31,8 @@ export interface Recipe {
   /** Settings that differ from the presets (only known, well-typed values survive). */
   settings: Partial<PrintSettings>;
   provenance: { app: string; engine: { id: string; version: string } };
+  /** v2.7.2 (optional): the plate's automatic materials and purge settings. */
+  materials?: { slots: MaterialSlot[]; purge: PurgeSettings };
 }
 
 export class RecipeError extends Error {}
@@ -49,12 +53,18 @@ export function cleanSettings(o: unknown): Partial<PrintSettings> {
   return out as Partial<PrintSettings>;
 }
 
-export function makeRecipe(r: { name: string; notes?: string; printer: Recipe["printer"]; material: string; quality: string; settings: Partial<PrintSettings>; app: string; engine: { id: string; version: string } }): Recipe {
+export function makeRecipe(r: { name: string; notes?: string; printer: Recipe["printer"]; material: string; quality: string; settings: Partial<PrintSettings>; app: string; engine: { id: string; version: string }; materials?: Recipe["materials"] }): Recipe {
   return {
     format: RECIPE_FORMAT, schema: RECIPE_SCHEMA, name: r.name.slice(0, 80) || "Recipe", ...(r.notes ? { notes: r.notes.slice(0, 2000) } : {}),
     created: new Date().toISOString(), printer: r.printer, material: r.material, quality: r.quality,
-    settings: cleanSettings(r.settings), provenance: { app: r.app, engine: r.engine },
+    settings: cleanSettings(r.settings), provenance: { app: r.app, engine: r.engine }, ...(r.materials ? { materials: cleanMaterials(r.materials) } : {}),
   };
+}
+
+/** Materials from an untrusted recipe: all valid, or left out. */
+function recipeMaterials(raw: unknown): Recipe["materials"] | undefined {
+  if (raw === undefined) return undefined;
+  try { return cleanMaterials(raw); } catch { return undefined; }
 }
 
 export function parseRecipe(raw: unknown): Recipe {
@@ -72,6 +82,7 @@ export function parseRecipe(raw: unknown): Recipe {
     created: str(r.created, 40), printer: { name: str(p.name, 120) || "Unknown printer", nozzleMm: nozzle, ...(typeof p.catalogId === "string" && p.catalogId.length < 200 ? { catalogId: p.catalogId } : {}) },
     material: str(r.material, 20), quality: str(r.quality, 120), settings: cleanSettings(r.settings),
     provenance: { app: str(prov.app, 40), engine: { id: str(eng.id, 40), version: str(eng.version, 40) } },
+    ...(recipeMaterials(r.materials) ? { materials: recipeMaterials(r.materials) } : {}),
   };
 }
 
@@ -83,6 +94,8 @@ export interface RecipePlan {
   issues: SettingIssue[];
   /** Mismatches worth knowing (different printer or nozzle, material, engine). */
   notes: string[];
+  /** v2.7.2: the plate materials it would set (only on a printer qualified for several materials). */
+  materials?: Recipe["materials"];
 }
 
 const show = (id: SettingId, v: unknown) => {
@@ -102,7 +115,15 @@ export function planRecipe(r: Recipe, current: PrintSettings, printer: SlicingPr
   if (r.printer.name && r.printer.name !== printer.name) notes.push(`Made for ${r.printer.name}; you're applying it to ${printer.name}.`);
   if (r.material && r.material !== next.materialType) notes.push(`Made for ${r.material}, which ${printer.name} has no profile for; the material stays ${next.materialType}.`);
   if (r.provenance.engine.version && r.provenance.engine.version !== engineVersion) notes.push(`Made with engine ${r.provenance.engine.version}; this is ${engineVersion}.`);
-  return { changes, next, issues: validateSettings(next, printer, support), notes };
+  let materials: Recipe["materials"];
+  if (r.materials) {
+    const t = printer.tools;
+    const max = t && t.kind !== "single" ? (t.kind === "multi-extruder" ? t.count : 15) : 0;
+    if (!printer.multiMaterial?.qualified || !max) notes.push(`The recipe's ${r.materials.slots.length} materials are left out: ${printer.name} isn't qualified for several materials.`);
+    else if (r.materials.slots.length > max) notes.push(`The recipe's ${r.materials.slots.length} materials are left out: ${printer.name} takes ${max}.`);
+    else materials = r.materials;
+  }
+  return { changes, next, issues: validateSettings(next, printer, support), notes, ...(materials ? { materials } : {}) };
 }
 
 // ---- share links (fragment only) ----------------------------------------------------------------

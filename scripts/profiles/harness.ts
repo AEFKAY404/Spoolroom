@@ -1,7 +1,7 @@
 /**
  * Printer compatibility harness (docs/PRINTER_REGISTRY.md), step 2 of 3:
  *
- *   npm run profiles:harness [-- --shard 1/3] [--only <regex>] [--out <tag>]
+ *   npm run profiles:harness [-- --shard 1/3] [--only <regex>] [--variants <file>] [--out <tag>]
  *
  * Slices with the real engine (the same OrcaHost the browser worker runs) for every candidate
  * from profiles/catalog/import.json, then checks the output with Spoolroom's G-code validator
@@ -35,6 +35,7 @@ import { adhesionMargin, sliceObjectFrom, SLICING_CONTRACT_VERSION, validateSlic
 import { OrcaHost, verifyProfiles, type OsArtifact, type ProfileBundle } from "../../src/lib/slicing/engines/orcawasm/host";
 import { ORCAWASM } from "../../src/lib/slicing/engines/orcawasm/manifest";
 import { validateGeneratedGcode } from "../../src/lib/slicing/gcode-validate";
+import { DEFAULT_PURGE, type MaterialSlot } from "../../src/lib/slicing/multi-material";
 import { defaultSettings, SV06_SLICING, type SlicingPrinterProfile } from "../../src/lib/slicing/settings/presets";
 import type { MaterialType, PrintSettings } from "../../src/lib/slicing/settings/schema";
 import type { ImportResult, ImportedVariant } from "./import";
@@ -43,7 +44,7 @@ import { displayNames } from "./lib/naming";
 
 /** The upstream variant that the reviewed SV06 profile (SV06_SLICING) stands for. */
 export const REVIEWED_SV06 = "sovol-sv06-0.4-nozzle";
-export const CATALOG_VERSION = "1.7.1-1";
+export const CATALOG_VERSION = "1.8.0-1";
 
 const sha = (b: Uint8Array | string) => createHash("sha256").update(b).digest("hex");
 export const file = (s: string) => {
@@ -153,7 +154,10 @@ export function printerFor(imp: ImportResult, v: ImportedVariant, material: Cata
 async function run(h: OrcaHost, imp: ImportResult, c: Combo, names: Map<string, string>): Promise<Outcome & { ms: number }> {
   const t0 = performance.now();
   const out: Outcome = { variant: c.variant.id, material: c.material, scenario: c.scenario, process: c.process ?? c.variant.defaultProcess ?? "", ok: false, failures: [], warnings: [], commands: [] };
-  const { printer, base, cfg, foreign } = printerFor(imp, c.variant, c.material, names, c.process);
+  const found = printerFor(imp, c.variant, c.material, names, c.process);
+  const { base, cfg, foreign } = found;
+  // The multi-material scenarios are the qualification itself: the printer is under test.
+  const printer = c.scenario.startsWith("mm-") ? { ...found.printer, multiMaterial: { qualified: true } } : found.printer;
   // Positions in the printer's G-code coordinates (any origin): printableArea is the one source.
   const area = printableArea(printer);
   const cx = (area.minX + area.maxX) / 2, cy = (area.minY + area.maxY) / 2;
@@ -169,9 +173,26 @@ async function run(h: OrcaHost, imp: ImportResult, c: Combo, names: Map<string, 
     case "near-boundary": { const d = 10 + Math.max(6, adhesionMargin(base) + 0.5); objects = [onPlate(cube, area.minX + d, area.minY + d, "corner")]; break; }
     case "setting-change": over = { infillDensity: base.infillDensity === 30 ? 35 : 30, wallLoops: base.wallLoops === 3 ? 4 : 3 }; break;
     case "oversize": objects = [onPlate(cube, cx, cy, "big", { scale: [(printer.bedX + 20) / 20, 1, 1] })]; break;
+    case "mm-two": objects = [onPlate(cube, cx - 20, cy, "a"), { ...onPlate(cube, cx + 20, cy, "b"), slot: 2 }]; break;
+    case "mm-painted": {
+      // The cube's top face painted with material 2.
+      const o = onPlate(cube, cx, cy, "painted");
+      const p = o.positions;
+      const top = Math.max(...Array.from({ length: p.length / 3 }, (_, i) => p[i * 3 + 2]));
+      const mat = new Uint8Array(o.triangleCount).map((_, t) => ([2, 5, 8].every((k) => Math.abs(p[t * 9 + k] - top) < 1e-4) ? 2 : 0));
+      objects = [{ ...o, paint: { material: mat } }];
+      break;
+    }
   }
   const settings: PrintSettings = { ...base, ...over };
-  const req: SliceRequest = { contractVersion: SLICING_CONTRACT_VERSION, printer, settings, objects };
+  const mm = c.scenario.startsWith("mm-");
+  // Two materials of the same type, the second 10 °C hotter (within the filament's range when it has one).
+  const hot = Math.min(settings.nozzleTemp + 10, printer.maxNozzleTempC);
+  const slots: MaterialSlot[] = [
+    { color: "#E5484D", material: c.material, nozzleTemp: settings.nozzleTemp, nozzleTempFirstLayer: settings.nozzleTempFirstLayer },
+    { color: "#2F80ED", material: c.material, nozzleTemp: hot, nozzleTempFirstLayer: Math.min(settings.nozzleTempFirstLayer + 10, printer.maxNozzleTempC) },
+  ];
+  const req: SliceRequest = { contractVersion: SLICING_CONTRACT_VERSION, printer, settings, objects, ...(mm ? { materials: { slots, purge: DEFAULT_PURGE } } : {}) };
   const issues = validateSliceRequest(req, h.capabilities(), { crossOriginIsolated: true }).filter((i) => i.severity === "error");
   if (c.scenario === "oversize") {
     out.ok = issues.some((i) => i.code === "outside_plate");
@@ -196,7 +217,12 @@ async function run(h: OrcaHost, imp: ImportResult, c: Combo, names: Map<string, 
       const st = analyzeText(text);
       appendFileSync(process.env.HARNESS_DIGEST, `${JSON.stringify({ key: `${c.variant.id}|${c.material}|${c.scenario}|${c.process ?? ""}`, sha: sha(norm), bytes: text.length, layers: st.layerCount, timeS: r.engineReported.printTimeS, filamentMm: r.engineReported.filamentLengthMm })}\n`);
     }
-    const v = validateGeneratedGcode(text, printer, settings);
+    const v = validateGeneratedGcode(text, printer, settings, undefined, undefined, mm ? { temps: slots.map((s) => ({ first: s.nozzleTempFirstLayer, print: s.nozzleTemp })) } : undefined);
+    if (mm) {
+      // Both materials really printed, by tool changes the engine reports.
+      const tc = v.checks.find((k) => k.id === "tool-changes");
+      if (!tc || !/T0/.test(tc.detail) || !/T1/.test(tc.detail)) out.failures.push(`materials: both materials should print (${tc?.detail ?? "no tool check"})`);
+    }
     out.failures.push(...v.checks.filter((k) => k.status === "fail").map((k) => `${k.id}: ${k.detail}`));
     out.warnings.push(...v.checks.filter((k) => k.status === "warn").map((k) => k.id));
     out.commands = Object.keys(v.stats.commands).filter((k) => !/^G[0-3]$/.test(k)).sort();
@@ -206,7 +232,7 @@ async function run(h: OrcaHost, imp: ImportResult, c: Combo, names: Map<string, 
     const a = analyzeText(text);
     if (!(a.durationS && a.durationS > 0) || !(a.filamentLengthMm && a.filamentLengthMm > 0)) out.failures.push("estimates: the file has no time or filament estimate");
     if (!(r.engineReported.printTimeS && r.engineReported.printTimeS > 0)) out.failures.push("estimates: the engine reported no print time");
-    if (cfg) {
+    if (cfg && !mm) {
       const block = configBlock(text);
       const effective: Config = { ...cfg };
       if (c.scenario === "setting-change") Object.assign(effective, { sparse_infill_density: `${settings.infillDensity}%`, wall_loops: String(settings.wallLoops) });
@@ -255,6 +281,14 @@ async function run(h: OrcaHost, imp: ImportResult, c: Combo, names: Map<string, 
 }
 
 export const SCENARIOS = ["first-layer", "multi-object", "thin-wall", "overhang-supports", "near-boundary", "setting-change", "oversize"] as const;
+/**
+ * v2.7.2: multi-material on printers with several tools or a changer — two objects on materials
+ * 1 and 2 at different temperatures, and one object painted with material 2 — with the prime
+ * tower placed by the engine. They qualify the printer for multi-material only; its
+ * single-material status comes from the scenarios above.
+ */
+export const MM_SCENARIOS = ["mm-two", "mm-painted"] as const;
+export const isMultiTool = (v: ImportedVariant) => !!v.safety.tools && v.safety.tools.kind !== "single";
 
 /** One variant per model gets the material matrix and the full suite: the nozzle closest to 0.4 mm. */
 export function representatives(variants: ImportedVariant[]): Set<string> {
@@ -281,6 +315,7 @@ export function plan(imp: ImportResult, only: RegExp | null = null): Combo[] {
     for (const m of mats) combos.push({ variant: v, material: m, scenario: "cube" });
     const lead = leadMaterial(mats);
     if (reps.has(v.id) && lead) for (const s of SCENARIOS) combos.push({ variant: v, material: lead, scenario: s });
+    if (isMultiTool(v) && lead) for (const s of MM_SCENARIOS) combos.push({ variant: v, material: lead, scenario: s });
     if (lead && v.id !== REVIEWED_SV06) for (const p of v.processes) if (p !== v.defaultProcess) combos.push({ variant: v, material: lead, scenario: "cube", process: p });
   }
   return combos;
@@ -295,7 +330,9 @@ async function main() {
   const only = val("--only") ? new RegExp(val("--only")!, "i") : null;
   const imp = JSON.parse(readFileSync(join(OUT_DIR, "import.json"), "utf8")) as ImportResult;
   const names = displayNames(imp.variants);
-  const combos = plan(imp, only);
+  // --variants <file>: only these variant ids (one per line), for a targeted rerun.
+  const ids = val("--variants") ? new Set(readFileSync(val("--variants")!, "utf8").split(/\s+/).filter(Boolean)) : null;
+  const combos = plan(imp, only).filter((c) => !ids || ids.has(c.variant.id));
   const mine = combos.filter((_, i) => i % sn === si - 1);
   // Progress is appended as each slice finishes, so an interrupted run continues with --resume
   // (results are then assembled in plan order: the output is the same as an uninterrupted run).

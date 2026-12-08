@@ -6,7 +6,7 @@
  * person cancel, retry failures, inspect one (sliced again on demand) and apply one. It never
  * changes the plate, never replaces the current slice and never downloads anything.
  */
-import { colorPlan } from "./color-changes";
+import { colorPlan, materialPlan } from "./color-changes";
 import { useCallback, useRef, useState } from "react";
 import { gramsOf } from "@/lib/budget/budget";
 import { analyzeText } from "@/lib/gcode";
@@ -46,19 +46,24 @@ export function useLab({ getClient, profile, caps, isolated, buildRequest }: {
     const req = buildRequest(plateId, c.settings as PrintSettings);
     if (!req) throw new Error("The plate is empty or gone.");
     if (frozen.current?.plateId === plateId) req.objects = frozen.current.objects;
+    // v2.7.2: a purge candidate changes only the plate's purge settings.
+    if (c.purge) {
+      if (!req.materials) throw new Error("This plate prints one material: there is no purge to compare.");
+      req.materials = { ...req.materials, purge: { ...req.materials.purge, ...c.purge } };
+    }
     const bad = validateSliceRequest(req, caps, { crossOriginIsolated: isolated }).find((x) => x.severity === "error" && x.code !== "cross_origin_isolation");
     if (bad) throw new Error(bad.message);
     const r = await getClient().slice(req);
     const text = new TextDecoder().decode(r.gcode);
     const a = analyzeText(text);
-    const v = validateGeneratedGcode(text, profile, c.settings as PrintSettings, undefined, colorPlan(req.colors));
+    const v = validateGeneratedGcode(text, profile, c.settings as PrintSettings, undefined, colorPlan(req.colors), materialPlan(req.materials));
     const f = featureFilament(text);
     const s = c.settings;
     const g = (mm: number | null | undefined) => (mm === null || mm === undefined ? null : gramsOf(mm, s.filamentDiameter, s.density));
     return {
       text, bytes: r.gcode,
       measure: {
-        timeS: a.durationS ?? null, grams: g(a.filamentLengthMm), supportG: g(f[FEATURE.support] + f[FEATURE.support_interface]) ?? 0, layers: a.layerCount ?? null,
+        timeS: a.durationS ?? null, grams: g(a.filamentLengthMm), supportG: g(f[FEATURE.support] + f[FEATURE.support_interface]) ?? 0, purgeG: g(f[FEATURE.wipe_tower]) ?? 0, layers: a.layerCount ?? null,
         failed: v.checks.filter((x) => x.status === "fail").length, warned: v.checks.filter((x) => x.status === "warn").length,
       },
     };

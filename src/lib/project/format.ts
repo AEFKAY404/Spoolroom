@@ -14,14 +14,17 @@
  * Schema 2 (v2.6) adds the model hierarchy and engine features: parts, negative volumes and
  * modifiers (roles), per-object / per-volume settings, height ranges, manual layer-height
  * profiles and support / seam painting. Schema-1 files open unchanged (they have none of these).
- * `extensions` stays reserved (e.g. materials per object) and is written empty.
+ * Schema 3 (v2.7.1) adds colour changes by height; schema 4 (v2.7.2) a plate's automatic materials
+ * and purge settings, each object's / part's material slot and material painting.
+ * `extensions` stays reserved and is written empty.
  */
 import { ZipReader, type ZipLimits } from "@/lib/mesh/zip";
 import { zipStore } from "@/lib/files/zip-write";
 import { pickScoped } from "@/lib/slicing/scopes";
+import { DEFAULT_PURGE, type MaterialSlot, type PurgeSettings } from "@/lib/slicing/multi-material";
 
 export const PROJECT_FORMAT = "spoolroom-project";
-export const PROJECT_SCHEMA = 3;
+export const PROJECT_SCHEMA = 4;
 export const PROJECT_EXT = ".spoolroom";
 
 type V3 = [number, number, number];
@@ -45,7 +48,9 @@ export interface ProjectObject {
   /** Schema 2, objects: manual layer heights (z, height pairs). */
   layerProfile?: number[];
   /** Schema 2, objects and parts: painting files (one byte per triangle). */
-  paint?: { support?: string; seam?: string };
+  paint?: { support?: string; seam?: string; material?: string };
+  /** Schema 4, objects and printable parts: material slot (1-based; absent = 1). */
+  slot?: number;
 }
 
 export interface ProjectPlateCalibration {
@@ -61,6 +66,8 @@ export interface ProjectPlate {
   calibration?: ProjectPlateCalibration;
   /** Schema 3 (v2.7.1): filament (colour) changes by height. */
   colors?: { start: string; startLabel?: string; changes: { z: number; color: string; label?: string }[] };
+  /** Schema 4 (v2.7.2): automatic materials (one per tool / changer lane) and purge settings. */
+  materials?: { slots: MaterialSlot[]; purge: PurgeSettings };
 }
 
 export interface ProjectAsset {
@@ -136,9 +143,9 @@ const cleanOverrides = (v: unknown, scope: "object" | "region" | "range"): Recor
 };
 
 /**
- * Brings an older project up to the current schema. 1 → 2 → 3: nothing to convert (each only
- * adds optional fields: schema 2 the v2.6 model features, schema 3 colour changes by height), so
- * older files open as they were.
+ * Brings an older project up to the current schema. 1 → 2 → 3 → 4: nothing to convert (each only
+ * adds optional fields: schema 2 the v2.6 model features, schema 3 colour changes by height,
+ * schema 4 automatic materials), so older files open as they were.
  */
 export function migrate(raw: unknown): unknown {
   const r = raw as { format?: unknown; schema?: unknown };
@@ -181,6 +188,7 @@ export function validateProject(raw: unknown): ProjectV1 {
       }
       plate.colors = { start: col!.start as string, ...(isStr(col!.startLabel, 60) ? { startLabel: col!.startLabel as string } : {}), changes };
     }
+    if (q.materials !== undefined) plate.materials = cleanMaterials(q.materials);
     plates.push(plate);
   }
   const activePlate = isStr(ws!.activePlate, 100) && plateIds.has(ws!.activePlate) ? ws!.activePlate : plates[0].id;
@@ -239,8 +247,12 @@ export function validateProject(raw: unknown): ProjectV1 {
     const pt = q.paint as Record<string, unknown> | undefined;
     if (pt && typeof pt === "object" && (!obj.role || obj.role === "part")) {
       const paint: NonNullable<ProjectObject["paint"]> = {};
-      for (const k of ["support", "seam"] as const) if (isStr(pt[k], 120) && PATH.test(pt[k] as string) && (pt[k] as string).startsWith("paint/")) paint[k] = pt[k] as string;
-      if (paint.support || paint.seam) obj.paint = paint;
+      for (const k of ["support", "seam", "material"] as const) if (isStr(pt[k], 120) && PATH.test(pt[k] as string) && (pt[k] as string).startsWith("paint/")) paint[k] = pt[k] as string;
+      if (paint.support || paint.seam || paint.material) obj.paint = paint;
+    }
+    if (q.slot !== undefined && (!obj.role || obj.role === "part")) {
+      if (!Number.isInteger(q.slot) || (q.slot as number) < 1 || (q.slot as number) > 15) fail("An object has an invalid material.");
+      if ((q.slot as number) > 1) obj.slot = q.slot as number;
     }
     objects.push(obj);
   }
@@ -355,11 +367,12 @@ export function unpackProject(bytes: Uint8Array): UnpackedProject {
   const paint = new Map<string, Uint8Array>();
   for (const o of project.workspace.objects) {
     const tris = project.assets.find((a) => a.id === o.assetId)!.triangles;
-    for (const path of [o.paint?.support, o.paint?.seam]) {
+    for (const path of [o.paint?.support, o.paint?.seam, o.paint?.material]) {
       if (!path) continue;
       if (!zip.has(path)) throw new ProjectError(`The painting of ${o.name} is missing from the project.`);
       const v = zip.read(path);
-      if (v.byteLength !== tris || v.some((x) => x > 2)) throw new ProjectError(`The painting of ${o.name} doesn't match its model.`);
+      // Support / seam: 0–2; material painting: 0 (the object's own) or a slot 1–15.
+      if (v.byteLength !== tris || v.some((x) => x > (path === o.paint?.material ? 15 : 2))) throw new ProjectError(`The painting of ${o.name} doesn't match its model.`);
       paint.set(path, v.slice());
     }
   }
@@ -367,4 +380,31 @@ export function unpackProject(bytes: Uint8Array): UnpackedProject {
   if (project.slices) project.slices = project.slices.filter((s) => gcode.has(s.path));
   if (project.baseline && !gcode.has(project.baseline.path)) delete project.baseline;
   return { project, geometry, gcode, paint };
+}
+
+/** Schema 4: a plate's automatic materials, checked field by field (anything invalid refuses the file). */
+export function cleanMaterials(raw: unknown): { slots: MaterialSlot[]; purge: PurgeSettings } {
+  const m = raw as Record<string, unknown> | null;
+  const bad = (): never => fail("A plate's materials are invalid.");
+  if (!m || typeof m !== "object" || !Array.isArray(m.slots) || m.slots.length < 1 || m.slots.length > 15) bad();
+  const temp = (x: unknown) => isNum(x) && (x as number) >= 150 && (x as number) <= 500;
+  const slots = (m!.slots as Record<string, unknown>[]).map((x): MaterialSlot => {
+    if (!x || typeof x.color !== "string" || !/^#[0-9a-f]{6}$/i.test(x.color) || !isStr(x.material, 20) || !temp(x.nozzleTemp) || !temp(x.nozzleTempFirstLayer)) bad();
+    const opt = (k: "flowRatio" | "maxVolumetricSpeed" | "retractionLength", lo: number, hi: number) => (x[k] === undefined ? {} : isNum(x[k]) && (x[k] as number) >= lo && (x[k] as number) <= hi ? { [k]: x[k] as number } : bad());
+    return { color: x.color as string, material: x.material as string, nozzleTemp: x.nozzleTemp as number, nozzleTempFirstLayer: x.nozzleTempFirstLayer as number,
+      ...(isStr(x.label, 40) && x.label ? { label: x.label as string } : {}), ...opt("flowRatio", 0.5, 1.5), ...opt("maxVolumetricSpeed", 0.5, 100), ...opt("retractionLength", 0, 20) };
+  });
+  const p = (m!.purge ?? {}) as Record<string, unknown>;
+  const n = (k: string, lo: number, hi: number, d: number) => (p[k] === undefined ? d : isNum(p[k]) && (p[k] as number) >= lo && (p[k] as number) <= hi ? (p[k] as number) : bad());
+  const t = p.tower as Record<string, unknown> | undefined;
+  const tower: PurgeSettings["tower"] = t?.placement === "fixed" ? (isNum(t.x) && isNum(t.y) ? { placement: "fixed", x: t.x as number, y: t.y as number } : bad()) : { placement: "auto" };
+  const flush = Array.isArray(p.flush) ? (p.flush as unknown[]).map((row) => (Array.isArray(row) && row.length === slots.length && row.every((v) => isNum(v) && (v as number) >= 0 && (v as number) <= 2000) ? (row as number[]) : bad())) : undefined;
+  if (flush && flush.length !== slots.length) bad();
+  return {
+    slots,
+    purge: {
+      primeTower: p.primeTower === undefined ? DEFAULT_PURGE.primeTower : p.primeTower === true, towerWidth: n("towerWidth", 5, 200, DEFAULT_PURGE.towerWidth), flushMultiplier: n("flushMultiplier", 0.1, 3, DEFAULT_PURGE.flushMultiplier),
+      flushIntoInfill: p.flushIntoInfill === true, flushIntoSupport: p.flushIntoSupport === true, tower, ...(flush ? { flush } : {}), ...(p.primeVolume !== undefined ? { primeVolume: n("primeVolume", 5, 300, 45) } : {}),
+    },
+  };
 }

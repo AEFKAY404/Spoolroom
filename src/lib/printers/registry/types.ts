@@ -1,4 +1,4 @@
-import type { FilamentChangeSupport } from "./classify";
+import type { FilamentChangeSupport, ToolArchitecture } from "./classify";
 /**
  * The public printer registry (docs/PRINTER_REGISTRY.md): types shared by the build-time
  * profile importer (scripts/profiles/), the compatibility harness and the app.
@@ -75,6 +75,8 @@ export interface VariantSafety {
   templateBedC?: number;
   /** v2.7.1: what the machine's change_filament_gcode does (classify.ts filamentChangeOf). */
   filamentChange?: FilamentChangeSupport;
+  /** v2.7.2: several physical extruders or a filament changer (classify.ts toolArchitecture); absent = one. */
+  tools?: ToolArchitecture;
 }
 
 /**
@@ -127,6 +129,11 @@ export interface CatalogVariantDetail {
   defaultProcess: string;
   /** Processes the harness sliced successfully, default first. */
   processes: CatalogProcess[];
+  /**
+   * v2.7.2: several tools or a changer — whether the multi-material test slices passed
+   * (harness MM_SCENARIOS); without it the printer slices with one material.
+   */
+  multiMaterial?: { qualified: boolean; reason?: string };
   /** Material → the filament preset the harness sliced successfully. */
   materials: Partial<Record<CatalogMaterial, CatalogFilament>>;
   /** Materials not offered, with the reason. */

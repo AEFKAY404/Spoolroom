@@ -7,6 +7,7 @@
  * own preset asks for more) and the bed to 10 °C above the preset's own bed temperatures
  * (at most 120 °C). Settings outside those limits are refused; G-code that exceeds them is blocked.
  */
+import { perToolValues } from "./classify";
 import type { CatalogSlicing, SlicingPrinterProfile } from "@/lib/slicing/settings/presets";
 import type { MaterialType, SettingId } from "@/lib/slicing/settings/schema";
 import { deriveSettings, type Config, type Derived } from "./derive";
@@ -14,7 +15,7 @@ import type { CatalogMaterial, VariantSafety } from "./types";
 
 export interface PrinterInputs {
   catalogVersion: string;
-  variant: { id: string; name: string; displayName: string; model: string; nozzle: number; bed: { x0: number; y0: number; x1: number; y1: number }; maxZ: number; firmware: "marlin" | "marlin2" | "klipper"; excluded: [number, number][][]; filamentDiameter: number; safety: VariantSafety; materials: CatalogMaterial[] };
+  variant: { id: string; name: string; displayName: string; model: string; nozzle: number; bed: { x0: number; y0: number; x1: number; y1: number }; maxZ: number; firmware: "marlin" | "marlin2" | "klipper"; excluded: [number, number][][]; filamentDiameter: number; safety: VariantSafety; materials: CatalogMaterial[]; multiMaterial?: { qualified: boolean; reason?: string } };
   process: { id: string; name: string; chain: string[] };
   filament: { id: string; name: string; material: CatalogMaterial; chain: string[]; nozzleRange: [number, number]; templateCommands: string[] };
   machineChain: string[];
@@ -57,6 +58,8 @@ export function catalogPrinter(p: PrinterInputs): { printer: SlicingPrinterProfi
   ].filter(Boolean).join(" ");
   const catalog: CatalogSlicing = {
     ...(p.inline ? { inline: p.configs } : {}),
+    // v2.7.2: several tools — the per-extruder options normalised to the tool count, as desktop does.
+    ...(s.tools && s.tools.kind !== "single" ? { perTool: perToolValues(p.configs.machine, s.tools.count) } : {}),
     catalogVersion: p.catalogVersion,
     variantId: v.id,
     processId: p.process.id,
@@ -100,6 +103,7 @@ export function catalogPrinter(p: PrinterInputs): { printer: SlicingPrinterProfi
     materials: v.materials as MaterialType[],
     engineProfile: { orcawasm: "catalog" },
     ...(s.filamentChange && s.filamentChange.kind !== "none" ? { filamentChange: s.filamentChange } : {}),
+    ...(s.tools && s.tools.kind !== "single" ? { tools: s.tools, multiMaterial: v.multiMaterial ?? { qualified: false, reason: "Not tested with several materials yet." } } : {}),
     provenance: `OrcaSlicer v2.4.2 profiles “${v.name}”, “${p.process.name}” and “${p.filament.name}” (resources/profiles, commit 8500fcd).`,
     catalog,
   };

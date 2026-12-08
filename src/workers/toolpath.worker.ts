@@ -13,7 +13,7 @@ import type { SegmentChunk, ToolpathWorkerIn } from "@/lib/toolpath/types";
  */
 let current = 0;
 const post = (m: unknown, transfer: Transferable[] = []) => (self as unknown as Worker).postMessage(m, transfer);
-const buffers = (c: SegmentChunk) => [c.pos.buffer, c.feature.buffer, c.speed.buffer, c.flow.buffer, c.layer.buffer, c.seq.buffer, c.t0.buffer, c.t1.buffer];
+const buffers = (c: SegmentChunk) => [c.pos.buffer, c.feature.buffer, c.tool.buffer, c.speed.buffer, c.flow.buffer, c.layer.buffer, c.seq.buffer, c.t0.buffer, c.t1.buffer];
 
 self.onmessage = async (e: MessageEvent<ToolpathWorkerIn>) => {
   const msg = e.data;

@@ -82,7 +82,7 @@ export function PrintInfo({ analysis, summary, spool, printer }: { analysis: Gco
 }
 
 /** Geometry-derived split of extruded filament by feature group, reconciled with the net total. */
-export function Legend({ mode, summary, mask, onToggle, analysis, onSetMask, heights, filament }: {
+export function Legend({ mode, summary, mask, onToggle, analysis, onSetMask, heights, filament, tools }: {
   mode: ColorMode; summary: ToolpathSummary | null; mask: number; onToggle: (id: number) => void; analysis: GcodeAnalysis | null;
   /** v2.1: replace the whole visibility mask (supports only / everything). */
   onSetMask?: (mask: number) => void;
@@ -90,8 +90,25 @@ export function Legend({ mode, summary, mask, onToggle, analysis, onSetMask, hei
   filament?: { start: string; changes: { z: number; color: string; label?: string }[]; command: string } | null;
   /** v2.4: the thinnest and thickest layer, for the layer-height view. */
   heights?: { min: number; max: number } | null;
+  /** v2.7.2: the slice's materials and what each printed (parsed from the G-code). */
+  tools?: { slots: { color: string; label?: string; material: string }[]; use: { slots: { modelMm: number; supportMm: number; towerMm: number }[]; toolChanges: number } } | null;
 }) {
   if (!summary) return null;
+  if (mode === "tool") {
+    if (!tools) return <p className="text-[12px] text-muted">This slice prints one material.</p>;
+    const m = (mm: number) => `${(mm / 1000).toFixed(2)} m`;
+    return (
+      <div data-testid="legend-tools">
+        <ul className="space-y-1 text-[12.5px]">
+          {tools.slots.map((s, i) => {
+            const u = tools.use.slots[i];
+            return <li key={i} className="flex items-center gap-2"><span className="size-3 rounded-[3px] ring-1 ring-black/10" style={{ background: s.color }} />{s.label || `${i + 1} · ${s.material}`}<span className="num ml-auto text-muted">{u ? m(u.modelMm + u.supportMm + u.towerMm) : "—"}</span></li>;
+          })}
+        </ul>
+        <p className="mt-2 text-[11.5px] leading-snug text-muted" data-testid="legend-tool-changes">{tools.use.toolChanges} tool change{tools.use.toolChanges === 1 ? "" : "s"}. Colours show which material prints each move, from the G-code&apos;s tool commands.</p>
+      </div>
+    );
+  }
   if (mode === "feature" || mode === "material") {
     const present = FEATURES.filter((f) => summary.featureMm[f.id] > 0);
     const supportMask = present.filter((f) => f.group === "support").reduce((m, f) => m | (1 << f.id), 0);

@@ -20,7 +20,7 @@ import { join } from "node:path";
 import { REGISTRY_UPSTREAM } from "../../src/lib/printers/registry/upstream";
 import { CATALOG_MATERIALS, type CatalogMaterial } from "../../src/lib/printers/registry/types";
 import { compatible } from "./lib/compat";
-import { bedTypeOf, filamentChangeOf, type FilamentChangeSupport, machineFacts, BED_TEMP_KEY, num, slug, TEMPLATE_KEYS, templateFacts, text } from "./lib/classify";
+import { bedTypeOf, filamentChangeOf, type FilamentChangeSupport, type ToolArchitecture, machineFacts, BED_TEMP_KEY, num, slug, TEMPLATE_KEYS, templateFacts, text } from "./lib/classify";
 import { get, LIBRARY, loadUpstream, resolve, sha256, type Json, type Upstream, type UpstreamFile } from "./lib/upstream";
 
 export const OUT_DIR = "profiles/catalog";
@@ -80,6 +80,7 @@ export interface ImportedVariant {
     templateNozzleC?: number;
     templateBedC?: number;
     filamentChange: FilamentChangeSupport;
+    tools?: ToolArchitecture;
   };
   popular: boolean;
   candidate: boolean;
@@ -171,7 +172,7 @@ export function importTree(up: Upstream): ImportResult {
       const extruders = nozzles.length;
       const flavor = text(m.gcode_flavor).trim() || "unknown";
       // The machine rules (shared with custom and imported profiles in the app).
-      const facts = machineFacts(m, vendor);
+      const facts = machineFacts(m, vendor, text(m.name) || mf.path);
       reasons.push(...facts.reasons);
       const { bed, maxZ, excluded } = facts;
       const t = templateFacts(m, TEMPLATE_KEYS);
@@ -272,6 +273,7 @@ export function importTree(up: Upstream): ImportResult {
           relativeE: m.use_relative_e_distances === undefined ? true : ["1", "true"].includes(text(m.use_relative_e_distances).trim().toLowerCase()),
           startMacro: t.startMacro,
           filamentChange: filamentChangeOf(text(m.change_filament_gcode)),
+          ...(facts.tools.kind !== "single" ? { tools: facts.tools } : {}),
           ...(t.nozzleC ? { templateNozzleC: t.nozzleC } : {}),
           ...(t.bedC ? { templateBedC: t.bedC } : {}),
         },

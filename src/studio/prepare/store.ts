@@ -7,7 +7,7 @@ import { type PlateIssue, validatePlate } from "@/lib/mesh/validate";
 import { printableArea, type PrinterProfile } from "@/lib/printers/profile";
 import {
   type Command, History, type MeshEntity, type Plate, type PlateCalibration, type WorkspaceState, addEntities, addPlate, compound, emptyWorkspace, moveToPlate, patchEntity, plateOf, removeEntities,
-  removePlate, renamePlate, setPlateColors, type PlateColors, replaceGeometry, select, selectAll, setTransforms, type VolumeRole, patchModel, VOLUME_LABELS, type ModelPatch,
+  removePlate, renamePlate, setPlateColors, type PlateColors, setPlateMaterials, type PlateMaterials, replaceGeometry, select, selectAll, setTransforms, type VolumeRole, patchModel, VOLUME_LABELS, type ModelPatch,
 } from "../scene/workspace";
 import { Euler, Quaternion, Vector3 } from "three";
 import { analyzeMesh } from "@/lib/mesh/analysis";
@@ -621,6 +621,18 @@ export class PrepareStore {
     const sorted = colors ? { ...colors, changes: [...colors.changes].sort((a, b) => a.z - b.z) } : undefined;
     if (JSON.stringify(this.state.plates.find((p) => p.id === id)?.colors ?? null) === JSON.stringify(sorted?.changes.length ? sorted : null)) return;
     this.run(setPlateColors(this.state, id, sorted, label));
+  };
+  /** v2.7.2: a plate's automatic materials and purge settings (undefined clears them). Undoable. */
+  setPlateMaterials = (id: string, materials: PlateMaterials | undefined, label = "Materials") => {
+    if (JSON.stringify(this.state.plates.find((p) => p.id === id)?.materials ?? null) === JSON.stringify(materials ?? null)) return;
+    this.run(setPlateMaterials(this.state, id, materials, label));
+  };
+  /** v2.7.2: assigns a material slot to objects and parts (slot 1 = the default) as one step. */
+  assignSlot = (ids: string[], slot: number) => {
+    const targets = this.state.entities.filter((e): e is MeshEntity => e.kind === "mesh" && ids.includes(e.id) && (!e.role || e.role === "part") && (e.slot ?? 1) !== slot);
+    if (!targets.length) return;
+    const cmds = targets.map((e) => patchModel(this.state, e.id, { slot: slot > 1 ? slot : undefined }, "Assign material"));
+    this.run(compound(targets.length === 1 ? `Material ${slot}: ${targets[0].name}` : `Material ${slot}: ${targets.length} objects`, cmds));
   };
   deletePlate = (id: string) => {
     if (this.state.plates.length > 1) this.run(removePlate(this.state, id));

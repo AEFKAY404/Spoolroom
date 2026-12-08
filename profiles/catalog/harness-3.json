@@ -1,7 +1,7 @@
 {
  "kind": "spoolroom-profile-harness",
  "engine": "wasm-v2.4.2-patch29-multithreaded+spoolroom.2",
- "catalogVersion": "1.7.1-1",
+ "catalogVersion": "1.8.0-1",
  "results": [
   {
    "variant": "afinia-h+1-hs-0.4-nozzle",

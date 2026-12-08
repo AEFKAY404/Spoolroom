@@ -11,6 +11,9 @@ import { useEffect, useState } from "react";
 import { cn } from "@/components/ui/cn";
 import { budgetParts, budgetResult, cleanInputs, CURRENCIES, DEFAULT_INPUTS, gramsOf, money, PART_COLOR, PART_LABEL, type BudgetInputs } from "@/lib/budget/budget";
 import type { ToolpathSummary } from "@/lib/toolpath/types";
+import type { MaterialUse } from "@/lib/slicing/multi-material";
+import { MATERIAL_PRESETS } from "@/lib/slicing/settings/presets";
+import type { MaterialType } from "@/lib/slicing/settings/schema";
 import type { StudioSpool } from "./inspector";
 
 const KEY = "spoolroom.budget.v1";
@@ -26,7 +29,7 @@ export interface PlateTotal { name: string; grams: number | null; current: boole
 
 const g1 = (g: number) => (Math.abs(g) >= 100 ? `${Math.round(g)} g` : `${g.toFixed(1)} g`);
 
-export function BudgetPanel({ summary, totalMm, diameterMm, density, spool, plates, colorUse }: {
+export function BudgetPanel({ summary, totalMm, diameterMm, density, spool, plates, colorUse, materials }: {
   summary: ToolpathSummary;
   /** Spoolroom's filament estimate for the file (mm); the parts are scaled to it. */
   totalMm: number | null;
@@ -37,6 +40,8 @@ export function BudgetPanel({ summary, totalMm, diameterMm, density, spool, plat
   plates: PlateTotal[];
   /** v2.7.1: filament per colour, parsed from this slice's G-code. */
   colorUse?: { segments: { color: string; label?: string; fromZ: number; lengthMm: number }[]; swaps: number; command: string };
+  /** v2.7.2: the slice's materials and what each printed (parsed from its G-code). */
+  materials?: { slots: { color: string; label?: string; material: string }[]; use: MaterialUse };
 }) {
   const [inputs, setInputs] = useState<BudgetInputs>(DEFAULT_INPUTS);
   const [open, setOpen] = useState(false);
@@ -115,6 +120,39 @@ export function BudgetPanel({ summary, totalMm, diameterMm, density, spool, plat
           </p>
         </div>
       )}
+      {materials && materials.slots.length > 0 && (() => {
+        // Each material at its own type's typical density (the plate's for its first material).
+        const dens = (i: number) => (i === 0 ? density : MATERIAL_PRESETS[materials.slots[i].material as MaterialType]?.density ?? density);
+        const rows = materials.slots.map((sl, i) => {
+          const u = materials.use.slots[i] ?? { modelMm: 0, supportMm: 0, towerMm: 0 };
+          const g = (mm: number) => gramsOf(mm, diameterMm, dens(i));
+          return { sl, model: g(u.modelMm), support: g(u.supportMm), tower: g(u.towerMm) };
+        });
+        const all = rows.reduce((a, r) => a + r.model + r.support + r.tower, 0);
+        const waste = rows.reduce((a, r) => a + r.tower, 0);
+        return (
+          <div className="text-[12.5px]" data-testid="budget-materials">
+            <p className="mb-1 font-medium text-ink-2">By material</p>
+            {rows.map((r, i) => {
+              const t = r.model + r.support + r.tower;
+              return (
+                <div key={i} className="py-[2px]" data-testid="budget-material">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="flex min-w-0 items-center gap-1.5"><span className="size-3 shrink-0 rounded-[3px] ring-1 ring-black/10" style={{ background: r.sl.color }} /><span className="truncate">{r.sl.label || `${i + 1} · ${r.sl.material}`}</span></span>
+                    <span className="num">{g1(t)}{eff.pricePerKg !== null ? ` · ${money((t / 1000) * eff.pricePerKg, eff.currency)}` : ""}</span>
+                  </div>
+                  <p className="num pl-[18px] text-[11.5px] text-muted">model {g1(r.model)}{r.support > 0 ? ` · support ${g1(r.support)}` : ""} · purge {g1(r.tower)}</p>
+                </div>
+              );
+            })}
+            <p className="mt-1 flex justify-between border-t border-line pt-1"><span className="text-muted">Prime tower and purge</span>
+              <span className={cn("num", all > 0 && waste / all > 0.3 && "text-warn")} data-testid="budget-purge">{g1(waste)} · {all > 0 ? Math.round((waste / all) * 100) : 0}%</span></p>
+            <p className="mt-1 text-[11.5px] leading-snug text-muted" data-testid="budget-tool-changes">
+              {materials.use.toolChanges} tool change{materials.use.toolChanges === 1 ? "" : "s"}. Each material needs its own spool with at least its share. Measured from the G-code; purge into infill or support counts as that part. Lab can compare purge settings on the real engine. Nothing is deducted from your spools.
+            </p>
+          </div>
+        );
+      })()}
       {plates.length > 1 && project && (
         <div className="text-[12.5px]" data-testid="budget-project">
           <p className="mb-1 font-medium text-ink-2">All plates</p>

@@ -18,19 +18,27 @@ import { cn } from "@/components/ui/cn";
 import type { StudioEngine } from "../engine/engine";
 import type { PrepareStore } from "./store";
 
-export type PaintKind = "support" | "seam";
-const COLORS: Record<PaintKind, [string, string]> = { support: ["#22a55e", "#e5484d"], seam: ["#2f80ed", "#f5a524"] };
-const LABELS: Record<PaintKind, [string, string]> = { support: ["Enforce", "Block"], seam: ["Prefer seam", "Avoid seam"] };
+export type PaintKind = "support" | "seam" | "material";
+const COLORS: Record<Exclude<PaintKind, "material">, [string, string]> = { support: ["#22a55e", "#e5484d"], seam: ["#2f80ed", "#f5a524"] };
+const LABELS: Record<Exclude<PaintKind, "material">, [string, string]> = { support: ["Enforce", "Block"], seam: ["Prefer seam", "Avoid seam"] };
+const TITLES: Record<PaintKind, [string, string]> = { support: ["Paint supports", "Clear support painting"], seam: ["Paint seams", "Clear seam painting"], material: ["Paint materials", "Clear material painting"] };
 const noop = () => () => {};
 
 export function usePaintTool({ engine, store }: { engine: StudioEngine | null; store: PrepareStore | null }) {
   const [state, setState] = useState<{ id: string; kind: PaintKind } | null>(null);
-  const [value, setValue] = useState<0 | 1 | 2>(1);
+  const [value, setValue] = useState(1);
   const [radius, setRadius] = useState(3);
   const live = useRef({ value, radius });
   useEffect(() => { live.current = { value, radius }; }, [value, radius]);
   const snap = useSyncExternalStore(store?.subscribe ?? noop, () => store?.getSnapshot() ?? null, () => null);
   const entity = state && snap ? snap.state.entities.find((e) => e.id === state.id && e.kind === "mesh") : null;
+  // v2.7.2: material painting uses the plate's materials (brush 1…N = material N, 0 = the object's own).
+  const plateOf = entity && entity.kind === "mesh" && snap ? (entity.parentId ? snap.state.entities.find((e) => e.id === entity.parentId) : entity) : null;
+  const slots = snap && plateOf && plateOf.kind === "mesh" ? snap.state.plates.find((p) => p.id === (plateOf.plateId ?? snap.state.plates[0].id))?.materials?.slots ?? [] : [];
+  const brush: { v: number; color: string | null; label: string }[] = !state ? []
+    : state.kind === "material" ? [...slots.map((sl, i) => ({ v: i + 1, color: sl.color, label: sl.label || `Material ${i + 1}` })), { v: 0, color: null, label: "Erase" }]
+      : [1, 2, 0].map((v) => ({ v, color: v ? COLORS[state.kind as "support"][v - 1] : null, label: v ? LABELS[state.kind as "support"][v - 1] : "Erase" }));
+  const slotColors = slots.map((x) => x.color).join(",");
 
   // Session: surface + overlay for one object and kind; rebuilt when its geometry or placement changes.
   useEffect(() => {
@@ -49,10 +57,10 @@ export function usePaintTool({ engine, store }: { engine: StudioEngine | null; s
     const mesh = new THREE.Mesh(g, mat);
     mesh.renderOrder = 6;
     engine.models.group.add(mesh);
-    const cols = COLORS[state.kind].map((c) => new THREE.Color(c));
+    const cols = (state.kind === "material" ? slotColors.split(",") : COLORS[state.kind]).map((c) => new THREE.Color(c || "#888888"));
     const paintTri = (t: number) => {
       const v = values[t];
-      const c = v ? cols[v - 1] : null;
+      const c = v ? cols[v - 1] ?? null : null;
       for (let k = 0; k < 3; k++) colors.set(c ? [c.r, c.g, c.b, 0.85] : [0, 0, 0, 0], t * 12 + k * 4);
     };
     for (let t = 0; t < tris; t++) paintTri(t);
@@ -88,7 +96,7 @@ export function usePaintTool({ engine, store }: { engine: StudioEngine | null; s
         const e = store.getSnapshot().state.entities.find((x) => x.id === state.id);
         if (!e || e.kind !== "mesh") return;
         const next = values.slice();
-        store.setModel(state.id, { paint: { ...e.paint, [state.kind]: next.some((x) => x) ? next : undefined } }, state.kind === "support" ? "Paint supports" : "Paint seams");
+        store.setModel(state.id, { paint: { ...e.paint, [state.kind]: next.some((x) => x) ? next : undefined } }, TITLES[state.kind][0]);
       },
     });
     // Undo / redo (or Clear) change the stored painting: show it.
@@ -114,7 +122,7 @@ export function usePaintTool({ engine, store }: { engine: StudioEngine | null; s
     };
     // Rebuild only when the object, its geometry or placement changes (not on every paint).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state?.id, state?.kind, engine, store, entity && entity.kind === "mesh" ? entity.assetId : null, entity && entity.kind === "mesh" ? JSON.stringify(entity.transform) : null]);
+  }, [state?.id, state?.kind, engine, store, entity && entity.kind === "mesh" ? entity.assetId : null, entity && entity.kind === "mesh" ? JSON.stringify(entity.transform) : null, slotColors]);
 
   // The object went away (deleted, undone): leave painting.
   useEffect(() => {
@@ -134,19 +142,19 @@ export function usePaintTool({ engine, store }: { engine: StudioEngine | null; s
   }, []);
   const clear = () => {
     if (!state || !store || !entity || entity.kind !== "mesh") return;
-    store.setModel(state.id, { paint: { ...entity.paint, [state.kind]: undefined } }, state.kind === "support" ? "Clear support painting" : "Clear seam painting");
+    store.setModel(state.id, { paint: { ...entity.paint, [state.kind]: undefined } }, TITLES[state.kind][1]);
   };
 
   const panel = state && entity ? (
     <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface/95 px-3 py-2 text-[12.5px] shadow-[var(--shadow)] backdrop-blur" role="toolbar" aria-label="Painting" data-testid="paint-panel">
-      <span className="font-medium">{state.kind === "support" ? "Paint supports" : "Paint seams"}</span>
+      <span className="font-medium">{TITLES[state.kind][0]}</span>
       <span className="text-muted">· {entity.name}</span>
       <div className="flex rounded-lg border border-line bg-sunken p-0.5" role="radiogroup" aria-label="Brush">
-        {([1, 2, 0] as const).map((v) => (
-          <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => setValue(v)} data-testid={`paint-mode-${v}`}
-            className={cn("flex items-center gap-1 rounded-md px-2 py-1 text-[12px] font-medium", value === v ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink")}>
-            {v ? <span className="size-2 rounded-sm" style={{ background: COLORS[state.kind][v - 1] }} aria-hidden /> : <Eraser size={12} />}
-            {v ? LABELS[state.kind][v - 1] : "Erase"}
+        {brush.map((b) => (
+          <button key={b.v} type="button" role="radio" aria-checked={value === b.v} onClick={() => setValue(b.v)} data-testid={`paint-mode-${b.v}`}
+            className={cn("flex items-center gap-1 rounded-md px-2 py-1 text-[12px] font-medium", value === b.v ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink")}>
+            {b.color ? <span className="size-2 rounded-sm" style={{ background: b.color }} aria-hidden /> : <Eraser size={12} />}
+            {b.label}
           </button>
         ))}
       </div>
@@ -156,7 +164,7 @@ export function usePaintTool({ engine, store }: { engine: StudioEngine | null; s
       </label>
       <button type="button" className="rounded-md px-2 py-1 text-[12px] text-muted hover:bg-surface-2 hover:text-ink" onClick={clear} data-testid="paint-clear">Clear all</button>
       <button type="button" className="inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-[12px] font-medium text-white" onClick={() => setState(null)} data-testid="paint-done"><X size={13} /> Done</button>
-      <span className="basis-full text-[11px] text-muted">Drag on the model to paint; drag elsewhere to turn the view. {state.kind === "seam" ? "The engine prefers painted areas for seams but other constraints can still move them." : "Enforcing needs supports on; with “Only in enforcer volumes”, supports go only where you paint."} Undo: Ctrl/⌘ Z.</span>
+      <span className="basis-full text-[11px] text-muted">Drag on the model to paint; drag elsewhere to turn the view. {state.kind === "seam" ? "The engine prefers painted areas for seams but other constraints can still move them." : state.kind === "material" ? "Painted faces print in that material; Erase returns them to the object's own. Every material change costs purge." : "Enforcing needs supports on; with “Only in enforcer volumes”, supports go only where you paint."} Undo: Ctrl/⌘ Z.</span>
     </div>
   ) : null;
   return { start, panel, active: !!state };

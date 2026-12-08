@@ -8,7 +8,8 @@ import { SLICING_CONTRACT_VERSION, settingsHash, type SlicerCapabilities, type S
 import { mergeChain } from "@/lib/printers/registry/derive";
 import { calibrationTemplate } from "@/lib/calibration/calibration";
 import { ORCAWASM } from "./manifest";
-import { colorChangeEngineInput } from "../../multi-material";
+import { colorChangeEngineInput, multiToolEngineInput } from "../../multi-material";
+import { EXTRUDER_OPTION_KEYS } from "@/lib/printers/registry/classify";
 import { ORCA_SETTINGS_SUPPORT, orcaProfileChain, orcaProject, profileFragment, toOrcaSettings } from "./mapping";
 
 /** The parts of the one-slicer-api binding used here (OrcaWasm's OneSlicerEngine). */
@@ -161,7 +162,14 @@ export class OrcaHost {
         }
         out.push({ format: "orca.profile-json", data: mergeChain(files), source: `OrcaSlicer ${ORCAWASM.profiles.commit.slice(0, 7)} ${kind} preset (${list.map((x) => x.slice(0, 12)).join(" → ")})` });
       }
-      out.push({ format: "orca.native-json", data: toOrcaSettings(req.settings, req.printer), source: "Spoolroom corrections and changed settings" });
+      const mine: Record<string, unknown> = toOrcaSettings(req.settings, req.printer);
+      if (c.perTool && req.printer.tools && req.printer.tools.kind !== "single") {
+        // v2.7.2: per-extruder options with one value per tool (desktop's normalisation); Spoolroom's
+        // own changes to them apply to every tool.
+        out.push({ format: "orca.native-json", data: c.perTool, source: `Per-tool options for ${req.printer.tools.count} tools (normalised as desktop OrcaSlicer does)` });
+        for (const k of EXTRUDER_OPTION_KEYS) if (typeof mine[k] === "string") mine[k] = Array.from({ length: req.printer.tools.count }, () => mine[k]);
+      }
+      out.push({ format: "orca.native-json", data: mine, source: "Spoolroom corrections and changed settings" });
       return out;
     }
     const chain = orcaProfileChain(req.settings, req.printer).map((path) => ({
@@ -179,7 +187,8 @@ export class OrcaHost {
     const session = await this.engine.createSession();
     try {
       opts.onProgress?.({ phase: "prepare", message: "Applying printer, material and print settings", fraction: null });
-      for (const f of await this.fragments(req)) {
+      const frags = await this.fragments(req);
+      for (const f of frags) {
         try {
           await session.applyProfile(f.format, json(f.data));
         } catch (e) {
@@ -189,7 +198,17 @@ export class OrcaHost {
       if (opts.signal?.aborted) throw abortError();
       opts.onProgress?.({ phase: "prepare", message: "Sending the plate to the engine", fraction: null });
       const { blob, manifest } = orcaProject(req.objects, { settings: req.settings, printer: req.printer });
-      if (req.colors?.changes.length) {
+      if (req.materials) {
+        // v2.7.2: automatic multi-material (multi-material.ts multiToolEngineInput).
+        // Every per-filament value as the engine resolved it (presets, then Spoolroom's changes): on a
+        // multi-extruder printer OrcaSlicer remaps them per filament, and one left with a single entry
+        // would give the second material zero flow (v2.7.2 finding: corrupted extrusion values).
+        const resolved: Record<string, unknown> = {};
+        for (const f of frags) for (const [k, v] of Object.entries(f.data as Record<string, unknown>)) resolved[k] = Array.isArray(v) ? v[0] : v;
+        const mm = multiToolEngineInput(req.materials.slots, req.printer, resolved as Record<string, string>, req.settings.filamentDiameter, req.materials.purge);
+        await session.applyProfile("orca.native-json", json(mm.native));
+        (manifest as { plates: Record<string, unknown>[] }).plates[0].spoolroom = mm.plate;
+      } else if (req.colors?.changes.length) {
         // v2.7.1: one filament per colour, manual changes, no tower (multi-material.ts).
         const mm = colorChangeEngineInput(req.colors.changes, req.colors.start, toOrcaSettings(req.settings, req.printer), req.settings.filamentDiameter);
         await session.applyProfile("orca.native-json", json(mm.native));

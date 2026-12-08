@@ -73,10 +73,17 @@ export interface MeshEntity extends EntityBase {
    * mirroring (triangles keep their index); cleared when the geometry changes (cut, split,
    * repair), never moved onto other triangles.
    */
-  paint?: { support?: Uint8Array; seam?: Uint8Array };
+  paint?: { support?: Uint8Array; seam?: Uint8Array; material?: Uint8Array };
+  /**
+   * v2.7.2: objects and parts on a multi-material plate: the material slot (1-based) they print
+   * with; absent = slot 1 (a part: its object's). Material painting (paint.material) holds 0 =
+   * this slot, 1…N = a slot, per triangle.
+   */
+  slot?: number;
 }
 
 import type { HeightRange } from "@/lib/slicing/scopes";
+import type { MaterialSlot, PurgeSettings } from "@/lib/slicing/multi-material";
 import type { CalibrationKind, CalibrationParams, CalibrationPrinter } from "@/lib/calibration/calibration";
 
 export type VolumeRole = "support-enforcer" | "support-blocker" | "part" | "negative-volume" | "modifier";
@@ -98,6 +105,16 @@ export interface Plate {
    * (src/lib/slicing/multi-material.ts). Absent = one filament.
    */
   colors?: PlateColors;
+  /**
+   * v2.7.2: automatic multi-material on a qualified printer: the loaded materials (one per tool
+   * or changer lane) and purge / prime tower settings. Absent = one material.
+   */
+  materials?: PlateMaterials;
+}
+
+export interface PlateMaterials {
+  slots: MaterialSlot[];
+  purge: PurgeSettings;
 }
 
 export interface PlateColors {
@@ -289,7 +306,7 @@ export const compound = (label: string, cmds: Command[]): Command => ({
 });
 
 /** v2.6 model fields of an object or volume, changed together as one undo step. */
-export type ModelPatch = Partial<Pick<MeshEntity, "overrides" | "ranges" | "layerProfile" | "paint" | "role" | "name" | "parentId" | "plateId">>;
+export type ModelPatch = Partial<Pick<MeshEntity, "overrides" | "ranges" | "layerProfile" | "paint" | "role" | "name" | "parentId" | "plateId" | "slot">>;
 export const patchModel = (s0: WorkspaceState, id: string, patch: ModelPatch, label: string): Command => {
   const e = s0.entities.find((x) => x.id === id) as MeshEntity | undefined;
   const before: ModelPatch = {};
@@ -366,6 +383,21 @@ export const setPlateColors = (s0: WorkspaceState, plateId: string, colors: Plat
     }),
   });
   return { label, apply: put(colors), revert: put(before) };
+};
+
+/** v2.7.2: sets (or clears, with undefined) a plate's automatic materials. */
+export const setPlateMaterials = (s0: WorkspaceState, plateId: string, materials: PlateMaterials | undefined, label: string): Command => {
+  const before = s0.plates.find((p) => p.id === plateId)?.materials;
+  const put = (m: PlateMaterials | undefined) => (s: WorkspaceState): WorkspaceState => ({
+    ...s,
+    plates: s.plates.map((p) => {
+      if (p.id !== plateId) return p;
+      const { materials: _drop, ...rest } = p;
+      void _drop;
+      return m ? { ...rest, materials: m } : rest;
+    }),
+  });
+  return { label, apply: put(materials), revert: put(before) };
 };
 
 /** Moves objects to another plate (keeping their transforms). */

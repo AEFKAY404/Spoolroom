@@ -35,3 +35,14 @@ describe("multi-material (v2.7.1)", () => {
     expect(filamentSegments(abs, "PAUSE").segments.map((s) => s.lengthMm)).toEqual([2, 5]);
   });
 });
+
+describe("materialUse (v2.7.2)", () => {
+  it("splits extrusion by tool and feature and counts changes after the start", async () => {
+    const { materialUse } = await import("./multi-material");
+    const g = ["T0", "M83", "G1 E5 ; start purge", ";LAYER_CHANGE", ";Z:0.2", ";TYPE:Outer wall", "G1 X1 E2", "T1", ";TYPE:Prime tower", "G1 X2 E3", ";TYPE:Support", "G1 X3 E1", "T0", ";TYPE:Inner wall", "G1 X4 E1.5", "G1 E-0.5", "G1 E0.5"].join("\n");
+    const u = materialUse(g, 2);
+    expect(u.toolChanges).toBe(2);
+    expect(u.slots[0]).toEqual({ modelMm: 3.5, supportMm: 0, towerMm: 0 });
+    expect(u.slots[1]).toEqual({ modelMm: 0, supportMm: 1, towerMm: 3 });
+  });
+});

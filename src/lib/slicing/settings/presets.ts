@@ -1,4 +1,4 @@
-import type { FilamentChangeSupport } from "@/lib/printers/registry/classify";
+import type { FilamentChangeSupport, ToolArchitecture } from "@/lib/printers/registry/classify";
 /**
  * Built-in slicing printer, material and quality presets (docs/PRINT_CONFIGURATION.md).
  *
@@ -52,6 +52,10 @@ export interface SlicingPrinterProfile {
    * Absent = none: no colour changes are offered.
    */
   filamentChange?: FilamentChangeSupport;
+  /** v2.7.2: several physical tool heads or a filament changer (classify.ts toolArchitecture). Absent = one. */
+  tools?: ToolArchitecture;
+  /** v2.7.2: whether the catalog's multi-material test slices passed for this printer (with `tools`). */
+  multiMaterial?: { qualified: boolean; reason?: string };
 }
 
 /**
@@ -83,6 +87,8 @@ export interface CatalogSlicing {
   startMacro: string | null;
   relativeE: boolean;
   nozzleRange: [number, number];
+  /** v2.7.2: the machine's per-extruder options normalised to the tool count (classify.ts perToolValues). */
+  perTool?: Record<string, string[]>;
 }
 
 export const SV06_SLICING: SlicingPrinterProfile = {

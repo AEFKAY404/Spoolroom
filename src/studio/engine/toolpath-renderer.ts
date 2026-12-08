@@ -3,9 +3,9 @@ import { ALL_FEATURES_MASK, FEATURES } from "@/lib/toolpath/features";
 import type { SegmentChunk } from "@/lib/toolpath/types";
 import { FEATURE_SLOTS, LINE_FRAGMENT, LINE_VERTEX, PRISM_FRAGMENT, PRISM_VERTEX } from "./shaders";
 
-export type ColorMode = "material" | "feature" | "speed" | "layer" | "flow" | "height" | "filament";
+export type ColorMode = "material" | "feature" | "speed" | "layer" | "flow" | "height" | "filament" | "tool";
 export type Quality = "fast" | "detailed";
-const MODE: Record<ColorMode, number> = { material: 0, feature: 1, speed: 2, layer: 3, flow: 4, height: 5, filament: 6 };
+const MODE: Record<ColorMode, number> = { material: 0, feature: 1, speed: 2, layer: 3, flow: 4, height: 5, filament: 6, tool: 7 };
 
 const srgb = (hex: string) => {
   const c = new THREE.Color(hex);
@@ -74,6 +74,8 @@ export class ToolpathRenderer {
     /** v2.7.1 filament view: each layer's filament colour. */
     uFilamentTex: { value: null as THREE.DataTexture | null },
     uFilamentTexSize: { value: new THREE.Vector2(1, 1) },
+    /** v2.7.2 material view: each tool's material colour. */
+    uToolColors: { value: Array.from({ length: 16 }, () => srgb("#9c9a93")) },
     uSpeedRange: { value: new THREE.Vector2(0, 100) },
     uFlowRange: { value: new THREE.Vector2(0, 0.1) },
     uPlayMode: { value: 0 },
@@ -116,6 +118,11 @@ export class ToolpathRenderer {
     this.uniforms.uMaterial.value.copy(srgb(hex));
   }
 
+  /** v2.7.2: the colour of each tool's material, for the "tool" colour mode. */
+  setToolColors(colors: string[]) {
+    this.uniforms.uToolColors.value.forEach((v, i) => v.copy(srgb(colors[i] ?? "#9c9a93")));
+  }
+
   setMode(mode: ColorMode) {
     this.uniforms.uMode.value = MODE[mode];
   }
@@ -134,6 +141,7 @@ export class ToolpathRenderer {
     g.setAttribute("iStart", new THREE.InterleavedBufferAttribute(inter, 3, 0));
     g.setAttribute("iEnd", new THREE.InterleavedBufferAttribute(inter, 3, 3));
     g.setAttribute("iFeature", new THREE.InstancedBufferAttribute(chunk.feature, 1));
+    g.setAttribute("iTool", new THREE.InstancedBufferAttribute(chunk.tool ?? new Uint8Array(chunk.count), 1));
     g.setAttribute("iSpeed", new THREE.InstancedBufferAttribute(chunk.speed, 1));
     g.setAttribute("iFlow", new THREE.InstancedBufferAttribute(chunk.flow, 1));
     g.setAttribute("iLayer", new THREE.InstancedBufferAttribute(chunk.layer, 1));
@@ -287,5 +295,5 @@ export function filamentTexture(r: ToolpathRenderer, colors: string[]) {
 }
 
 export function chunkBytes(c: SegmentChunk) {
-  return c.pos.byteLength + c.feature.byteLength + c.speed.byteLength + c.flow.byteLength + c.layer.byteLength + c.seq.byteLength + c.t0.byteLength + c.t1.byteLength;
+  return c.pos.byteLength + c.feature.byteLength + (c.tool?.byteLength ?? 0) + c.speed.byteLength + c.flow.byteLength + c.layer.byteLength + c.seq.byteLength + c.t0.byteLength + c.t1.byteLength;
 }

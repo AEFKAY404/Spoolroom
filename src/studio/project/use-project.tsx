@@ -43,6 +43,9 @@ export interface RecipeApi {
   quality: string;
   changes: () => Partial<PrintSettings>;
   apply: (next: PrintSettings, name: string) => void;
+  /** v2.7.2: the active plate's automatic materials, and setting them from a recipe. */
+  materials?: Recipe["materials"];
+  setMaterials: (m: NonNullable<Recipe["materials"]>, name: string) => void;
 }
 
 interface Meta { id: string; name: string; created: string; handle: FileSystemFileHandle | null; inLibrary: boolean }
@@ -72,7 +75,7 @@ function describe(store: PrepareStore, slicing: ProjectSlicingApi, meta: Meta, o
   // Painting (schema 2): one file per painted object and kind, named by content so autosave
   // stores it once until it changes.
   const paint = new Map<string, Uint8Array>();
-  const paintPath = (o: MeshEntity, kind: "support" | "seam") => {
+  const paintPath = (o: MeshEntity, kind: "support" | "seam" | "material") => {
     const v = o.paint?.[kind];
     const tris = (w.assets.find((a) => a.id === o.assetId)?.positions.length ?? 0) / 9;
     if (!v || v.length !== tris || !v.some((x) => x)) return undefined;
@@ -91,16 +94,17 @@ function describe(store: PrepareStore, slicing: ProjectSlicingApi, meta: Meta, o
       project: {
         app: APP_VERSION, name: meta.name, created: meta.created, modified: new Date().toISOString(),
         workspace: {
-          plates: w.plates.map((p) => ({ id: p.id, name: p.name, ...(p.calibration ? { calibration: p.calibration } : {}), ...(p.colors ? { colors: p.colors } : {}) })),
+          plates: w.plates.map((p) => ({ id: p.id, name: p.name, ...(p.calibration ? { calibration: p.calibration } : {}), ...(p.colors ? { colors: p.colors } : {}), ...(p.materials ? { materials: p.materials } : {}) })),
           activePlate: w.activePlate,
           objects: w.objects.map((o) => {
-            const sp = paintPath(o, "support"), sm = paintPath(o, "seam");
+            const sp = paintPath(o, "support"), sm = paintPath(o, "seam"), smat = paintPath(o, "material");
             return {
               id: o.id, name: o.name, assetId: o.assetId, format: o.format, plateId: o.plateId ?? w.plates[0].id, transform: o.transform, visible: o.visible, locked: !!o.locked, ...(o.role ? { role: o.role, parentId: o.parentId } : {}),
               ...(o.overrides && Object.keys(o.overrides).length ? { overrides: o.overrides as Record<string, string | number | boolean> } : {}),
               ...(o.ranges?.length ? { ranges: o.ranges as { min: number; max: number; overrides: Record<string, string | number | boolean> }[] } : {}),
               ...(o.layerProfile?.length ? { layerProfile: o.layerProfile } : {}),
-              ...(sp || sm ? { paint: { ...(sp ? { support: sp } : {}), ...(sm ? { seam: sm } : {}) } } : {}),
+              ...(sp || sm || smat ? { paint: { ...(sp ? { support: sp } : {}), ...(sm ? { seam: sm } : {}), ...(smat ? { material: smat } : {}) } } : {}),
+              ...(o.slot && o.slot > 1 ? { slot: o.slot } : {}),
             };
           }),
         },
@@ -154,7 +158,7 @@ export function useProject({ store, snap, slicing, recipes, support, notify, onO
 
   // What a save captures: if it differs from the last save, there are unsaved changes.
   const settingsKey = JSON.stringify(recipes.changes()) + recipes.quality + (recipes.catalogId ?? "");
-  const key = useMemo(() => JSON.stringify([snap.state.plates, snap.state.entities.map((e) => e.kind === "mesh" ? [e.id, e.name, e.assetId, e.transform, e.plateId, e.visible, e.locked, e.role, e.parentId, e.overrides, e.ranges, e.layerProfile, e.paint?.support && fnv(e.paint.support), e.paint?.seam && fnv(e.paint.seam)] : e.id), settingsKey]), [snap.state.plates, snap.state.entities, settingsKey]);
+  const key = useMemo(() => JSON.stringify([snap.state.plates, snap.state.entities.map((e) => e.kind === "mesh" ? [e.id, e.name, e.assetId, e.transform, e.plateId, e.visible, e.locked, e.role, e.parentId, e.overrides, e.ranges, e.layerProfile, e.paint?.support && fnv(e.paint.support), e.paint?.seam && fnv(e.paint.seam), e.paint?.material && fnv(e.paint.material), e.slot] : e.id), settingsKey]), [snap.state.plates, snap.state.entities, settingsKey]);
   const hasContent = snap.allMeshes.length > 0 || snap.state.plates.length > 1;
   const dirty = hasContent && key !== savedKey;
   const markSaved = useCallback(() => { setSavedKey(key); store?.markSaved(); }, [key, store]);
@@ -185,7 +189,8 @@ export function useProject({ store, snap, slicing, recipes, support, notify, onO
       id: o.id, kind: "mesh", name: o.name, format: o.format, assetId: o.assetId, visible: o.visible, locked: o.locked, transform: o.transform,
       sizeMm: assets.find((a) => a.id === o.assetId)!.analysis.size, plateId: o.plateId, ...(o.role ? { role: o.role, parentId: o.parentId } : {}),
       ...(o.overrides ? { overrides: o.overrides } : {}), ...(o.ranges ? { ranges: o.ranges } : {}), ...(o.layerProfile ? { layerProfile: o.layerProfile } : {}),
-      ...(o.paint ? { paint: { ...(o.paint.support && u.paint.get(o.paint.support) ? { support: u.paint.get(o.paint.support) } : {}), ...(o.paint.seam && u.paint.get(o.paint.seam) ? { seam: u.paint.get(o.paint.seam) } : {}) } } : {}),
+      ...(o.paint ? { paint: { ...(o.paint.support && u.paint.get(o.paint.support) ? { support: u.paint.get(o.paint.support) } : {}), ...(o.paint.seam && u.paint.get(o.paint.seam) ? { seam: u.paint.get(o.paint.seam) } : {}), ...(o.paint.material && u.paint.get(o.paint.material) ? { material: u.paint.get(o.paint.material) } : {}) } } : {}),
+      ...(o.slot ? { slot: o.slot } : {}),
     }));
     store.loadWorkspace({ plates: p.workspace.plates as Plate[], activePlate: p.workspace.activePlate, objects, assets });
     if (p.budget) try { localStorage.setItem(BUDGET_KEY, JSON.stringify(cleanInputs(p.budget))); } catch { /* not remembered */ }
@@ -385,6 +390,7 @@ export function useProject({ store, snap, slicing, recipes, support, notify, onO
   const buildRecipe = () => makeRecipe({
     name: meta.name === "Untitled project" ? `${recipes.printerName} recipe` : meta.name, printer: { name: recipes.printerName, nozzleMm: recipes.profile?.nozzleMm ?? 0.4, ...(recipes.catalogId && !recipes.catalogId.startsWith(USER_PREFIX) ? { catalogId: recipes.catalogId } : {}) },
     material: recipes.settings.materialType, quality: recipes.quality, settings: recipes.changes(), app: APP_VERSION, engine: { id: "orcawasm", version: ORCAWASM.engineVersion },
+    ...(recipes.materials ? { materials: recipes.materials } : {}),
   });
   const exportRecipe = () => { setMenu(false); const r = buildRecipe(); download(JSON.stringify(r, null, 2), `${safeName(r.name)}${RECIPE_EXT}`, "application/json"); };
   const copyRecipeLink = async () => {
@@ -493,7 +499,7 @@ export function useProject({ store, snap, slicing, recipes, support, notify, onO
         if (bytes) await openBytes(bytes, { inLibrary: true, id });
       }} />}
       {exportOpen && <ExportDialog onClose={() => setExportOpen(false)} onExport={(o) => void exportProject(o)} />}
-      {plan && <RecipeDialog plan={plan} onClose={() => setPlan(null)} onApply={() => { recipes.apply(plan.plan.next, plan.recipe.name); setPlan(null); }} />}
+      {plan && <RecipeDialog plan={plan} onClose={() => setPlan(null)} onApply={() => { if (plan.plan.changes.length) recipes.apply(plan.plan.next, plan.recipe.name); if (plan.plan.materials) recipes.setMaterials(plan.plan.materials, plan.recipe.name); setPlan(null); }} />}
     </>
   );
   const recoveryBanner: ReactNode = recovery && !hasContent ? (
@@ -556,7 +562,7 @@ function RecipeDialog({ plan, onClose, onApply }: { plan: { recipe: Recipe; plan
   const errors = plan.plan.issues.filter((i) => i.severity === "error");
   return (
     <Modal title={`Apply the recipe “${plan.recipe.name}”`} onClose={onClose} testid="recipe-dialog"
-      footer={<><button type="button" className="h-8 rounded-lg border border-line px-3 text-[12.5px]" onClick={onClose}>Keep my settings</button><button type="button" className="h-8 rounded-lg bg-ink px-3 text-[12.5px] font-medium text-bg disabled:opacity-40" disabled={errors.length > 0 || plan.plan.changes.length === 0} onClick={onApply} data-testid="recipe-apply">Apply {plan.plan.changes.length} change{plan.plan.changes.length === 1 ? "" : "s"}</button></>}>
+      footer={<><button type="button" className="h-8 rounded-lg border border-line px-3 text-[12.5px]" onClick={onClose}>Keep my settings</button><button type="button" className="h-8 rounded-lg bg-ink px-3 text-[12.5px] font-medium text-bg disabled:opacity-40" disabled={errors.length > 0 || (plan.plan.changes.length === 0 && !plan.plan.materials)} onClick={onApply} data-testid="recipe-apply">Apply {plan.plan.changes.length} change{plan.plan.changes.length === 1 ? "" : "s"}{plan.plan.materials ? ` and ${plan.plan.materials.slots.length} materials` : ""}</button></>}>
       <p className="text-[12px] text-muted">For {plan.recipe.printer.name} · {plan.recipe.printer.nozzleMm} mm nozzle · {plan.recipe.material}{plan.recipe.provenance.engine.version ? ` · engine ${plan.recipe.provenance.engine.version}` : ""}</p>
       {plan.recipe.notes && <p className="mt-2 rounded-lg bg-surface-2 px-2.5 py-1.5 text-[12.5px] whitespace-pre-wrap">{plan.recipe.notes}</p>}
       {plan.plan.notes.length > 0 && <ul className="mt-2 flex flex-col gap-1 text-[12px] text-warn" data-testid="recipe-notes">{plan.plan.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
@@ -564,7 +570,8 @@ function RecipeDialog({ plan, onClose, onApply }: { plan: { recipe: Recipe; plan
       <table className="mt-3 w-full text-[12.5px]" data-testid="recipe-changes">
         <tbody>{plan.plan.changes.map((c) => <tr key={c.id} className="border-t border-line/60"><td className="py-1 text-muted">{c.label}</td><td className="num py-1 text-right text-muted">{c.from}</td><td className="px-1 text-faint">→</td><td className="num py-1 text-right">{c.to}</td></tr>)}</tbody>
       </table>
-      {plan.plan.changes.length === 0 && <p className="mt-2 text-[12.5px] text-muted">Your settings already match this recipe.</p>}
+      {plan.plan.materials && <p className="mt-2 text-[12.5px]" data-testid="recipe-materials">Plate materials: {plan.plan.materials.slots.map((m, i) => `${i + 1} ${m.label || m.material} ${m.nozzleTemp} °C`).join(" · ")} · flush ×{plan.plan.materials.purge.flushMultiplier}</p>}
+      {plan.plan.changes.length === 0 && !plan.plan.materials && <p className="mt-2 text-[12.5px] text-muted">Your settings already match this recipe.</p>}
       <p className="mt-3 text-[11px] text-faint">Recipes hold settings only — no models or G-code — and are checked against your printer before anything changes.</p>
     </Modal>
   );

@@ -14,6 +14,7 @@ const common = /* glsl */ `
   attribute vec3 iStart;
   attribute vec3 iEnd;
   attribute float iFeature;
+  attribute float iTool;
   attribute float iSpeed;
   attribute float iFlow;
   attribute float iLayer;
@@ -25,6 +26,7 @@ const common = /* glsl */ `
   uniform sampler2D uHeightTex;
   uniform vec2 uHeightTexSize;
   uniform sampler2D uFilamentTex;   // v2.7.1: each layer's filament colour (index → texel)
+  uniform vec3 uToolColors[16];     // v2.7.2: each tool's material colour
   uniform vec2 uFilamentTexSize;
   uniform vec3 uMaterial;
   uniform vec3 uFeatureColors[${FEATURE_SLOTS}];
@@ -70,6 +72,11 @@ const common = /* glsl */ `
       float i = floor(iLayer + 0.5);
       vec2 uv = vec2((mod(i, uHeightTexSize.x) + 0.5) / uHeightTexSize.x, (floor(i / uHeightTexSize.x) + 0.5) / uHeightTexSize.y);
       return ramp(texture2D(uHeightTex, uv).r);
+    }
+    if (uMode == 7) {
+      int t = int(iTool + 0.5);
+      for (int k = 0; k < 16; k++) if (k == t) return uToolColors[k];
+      return uToolColors[0];
     }
     if (uMode == 6) {
       float i = floor(iLayer + 0.5);

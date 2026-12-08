@@ -30,8 +30,9 @@ import type { Choice, MachineInfo, QualityOption, SectionFocus, SettingsCtl, Set
 import { SlicingClient, type EngineState } from "./client";
 import { buildSliceRequest, plateSignature } from "./plate";
 import { resolveCalibration } from "./calibration-plate";
-import { colorPlan, colorUseOf, plateColors } from "./color-changes";
-import { materialCapability } from "@/lib/slicing/multi-material";
+import { colorPlan, colorUseOf, materialPlan, plateColors, plateMaterials } from "./color-changes";
+import { materialCapability, materialUse, type MaterialSlot, type MaterialUse } from "@/lib/slicing/multi-material";
+import { MaterialsPanel } from "./materials-panel";
 import type { PlateColors } from "../scene/workspace";
 import { itemsFromChecks } from "@/lib/preflight/preflight";
 import { gramsOf } from "@/lib/budget/budget";
@@ -137,6 +138,8 @@ export interface GeneratedSlice {
    * colour's starting height and the filament length extruded with it, and the manual swaps.
    */
   colorUse?: { segments: { color: string; label?: string; fromZ: number; lengthMm: number }[]; swaps: number; command: string };
+  /** v2.7.2: the plate's materials when it was sliced, and what each printed (parsed from the G-code). */
+  materials?: { slots: MaterialSlot[]; use: MaterialUse };
   file: File;
   signature: string;
   result: Omit<SliceResult, "gcode">;
@@ -417,16 +420,19 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
   const activeCal = useMemo(() => resolveCalibration(plateSnap.state.plates.find((p) => p.id === plateSnap.state.activePlate), plateSnap.meshes, settings), [plateSnap.state.plates, plateSnap.state.activePlate, plateSnap.meshes, settings]);
   // v2.7.1: the active plate's colour changes (a calibration plate has none).
   const activeColors = useMemo(() => plateColors(plateSnap.state.plates.find((p) => p.id === plateSnap.state.activePlate)), [plateSnap.state.plates, plateSnap.state.activePlate]);
+  // v2.7.2: the active plate's automatic materials (qualified multi-material printers only).
+  const activeMaterials = useMemo(() => (activeCal?.calibration ? undefined : plateMaterials(plateSnap.state.plates.find((p) => p.id === plateSnap.state.activePlate), match.profile)), [plateSnap.state.plates, plateSnap.state.activePlate, match.profile, activeCal]);
   const request = useMemo(() => {
     if (!store || !match.profile) return null;
     const r = buildSliceRequest(plateSnap.meshes, store.assets, activeCal?.settings ?? settings, match.profile, plateSnap.volumes);
     if (activeCal?.calibration) r.request.calibration = activeCal.calibration;
     else if (activeColors) r.request.colors = activeColors;
+    if (activeMaterials) r.request.materials = activeMaterials;
     return r;
-  }, [store, plateSnap.meshes, plateSnap.volumes, settings, match.profile, activeCal, activeColors]);
+  }, [store, plateSnap.meshes, plateSnap.volumes, settings, match.profile, activeCal, activeColors, activeMaterials]);
   const requestIssues = useMemo(() => (request ? validateSliceRequest(request.request, CAPS, { crossOriginIsolated: isolated }) : []), [request, isolated]);
   // The slicing printer's id names printer, process and material: changing any invalidates the G-code.
-  const signature = useMemo(() => (store ? plateSignature(plateSnap.meshes, store.assets, activeCal?.settings ?? settings, `${match.profile?.id ?? printer.id ?? printer.name}#${touched.join(",")}#${JSON.stringify(activeCal?.calibration ?? null)}${activeColors && !activeCal?.calibration ? `#${JSON.stringify(activeColors)}` : ""}`, plateSnap.volumes) : ""), [store, plateSnap.meshes, plateSnap.volumes, settings, printer, match.profile, touched, activeCal, activeColors]);
+  const signature = useMemo(() => (store ? plateSignature(plateSnap.meshes, store.assets, activeCal?.settings ?? settings, `${match.profile?.id ?? printer.id ?? printer.name}#${touched.join(",")}#${JSON.stringify(activeCal?.calibration ?? null)}${activeColors && !activeCal?.calibration ? `#${JSON.stringify(activeColors)}` : ""}${activeMaterials ? `#m${JSON.stringify(activeMaterials)}` : ""}`, plateSnap.volumes) : ""), [store, plateSnap.meshes, plateSnap.volumes, settings, printer, match.profile, touched, activeCal, activeColors, activeMaterials]);
 
   const blockers: string[] = [];
   if (!support.ok) blockers.push(support.message);
@@ -497,7 +503,7 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
     {
       const r = await c.slice(req);
       const text = new TextDecoder().decode(r.gcode);
-      const validation = validateGeneratedGcode(text, match.profile, settings, req.calibration, colorPlan(req.colors));
+      const validation = validateGeneratedGcode(text, match.profile, settings, req.calibration, colorPlan(req.colors), materialPlan(req.materials));
       const name = sliceFileName(visible.map((m) => m.name), settings);
       // A Blob can't hold a view of shared memory: copy if the engine ever hands one over.
       const bytes = r.gcode.buffer instanceof ArrayBuffer ? (r.gcode as Uint8Array<ArrayBuffer>) : new Uint8Array(r.gcode);
@@ -522,7 +528,8 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
         plateSizeMm = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]];
       }
       const colorUse = colorUseOf(text, req.colors, match.profile);
-      const g: GeneratedSlice = { ...(colorUse ? { colorUse } : {}), file, signature: sig, result: meta, validation, summaryId: id, settings, quality: prefs.quality, stage, names: visible.map((m) => m.name), plateSizeMm, plateName: plateSnap.state.plates.find((p) => p.id === plateId)?.name ?? "" };
+      const mats = req.materials ? { slots: req.materials.slots, use: materialUse(text, req.materials.slots.length) } : undefined;
+      const g: GeneratedSlice = { ...(colorUse ? { colorUse } : {}), ...(mats ? { materials: mats } : {}), file, signature: sig, result: meta, validation, summaryId: id, settings, quality: prefs.quality, stage, names: visible.map((m) => m.name), plateSizeMm, plateName: plateSnap.state.plates.find((p) => p.id === plateId)?.name ?? "" };
       setGenerated(plateId, g);
       if (open) onGenerated(file);
       return g;
@@ -549,7 +556,8 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
     const plate = plateSnap.state.plates.find((p) => p.id === plateId);
     const cal = resolveCalibration(plate, meshes, settings);
     const colors = cal?.calibration ? undefined : plateColors(plate);
-    return { meshes, volumes, cal, colors, sig: store ? plateSignature(meshes, store.assets, cal?.settings ?? settings, `${match.profile?.id ?? printer.id ?? printer.name}#${touched.join(",")}#${JSON.stringify(cal?.calibration ?? null)}${colors ? `#${JSON.stringify(colors)}` : ""}`, volumes) : "" };
+    const materials = cal?.calibration ? undefined : plateMaterials(plate, match.profile);
+    return { meshes, volumes, cal, colors, materials, sig: store ? plateSignature(meshes, store.assets, cal?.settings ?? settings, `${match.profile?.id ?? printer.id ?? printer.name}#${touched.join(",")}#${JSON.stringify(cal?.calibration ?? null)}${colors ? `#${JSON.stringify(colors)}` : ""}${materials ? `#m${JSON.stringify(materials)}` : ""}`, volumes) : "" };
   };
   /** Plates whose slice is current (sliced, unchanged since). */
   const currentPlates = platesWithObjects.filter((p) => results.get(p.id)?.signature === plateSig(p.id).sig);
@@ -562,7 +570,7 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
     try {
       for (let i = 0; i < todo.length; i++) {
         const p = todo[i];
-        const { meshes, volumes, sig, cal, colors } = plateSig(p.id);
+        const { meshes, volumes, sig, cal, colors, materials } = plateSig(p.id);
         if (cal?.error) throw new Error(`${p.name}: ${cal.error}`);
         // Each plate is checked as Prepare checks it: nothing outside the printable area.
         const issues = validatePlate(meshes.filter((m) => m.visible).map((m) => ({ id: m.id, name: m.name, bounds: store.boundsOf(m), visible: m.visible })), printer);
@@ -570,6 +578,7 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
         const req = buildSliceRequest(meshes, store.assets, cal?.settings ?? settings, match.profile, volumes);
         if (cal?.calibration) req.request.calibration = cal.calibration;
         else if (colors) req.request.colors = colors;
+        if (materials) req.request.materials = materials;
         // The same pre-slice checks as a single plate (skirt/brim room, engine limits).
         const bad = validateSliceRequest(req.request, CAPS, { crossOriginIsolated: isolated }).find((x) => x.severity === "error" && x.code !== "cross_origin_isolation");
         if (bad) throw new Error(`${p.name}: ${bad.message}`);
@@ -910,6 +919,12 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
   );
 
   // The inspector's printer and slicing sections (plate information, not settings).
+  // v2.7.2: the plate's materials (qualified multi-material printers, or a plate that still has some).
+  const mmPlate = plateSnap.state.plates.find((p) => p.id === plateSnap.state.activePlate);
+  const mmUI = store && match.profile && mmPlate && !mmPlate.calibration && (mmPlate.materials || (match.profile.multiMaterial?.qualified && match.profile.tools?.kind !== "single")) ? (
+    <MaterialsPanel profile={match.profile} capability={materialCapability(match.profile)} value={mmPlate.materials ?? null} settings={settings}
+      issues={requestIssues.filter((x) => x.code.startsWith("materials")).map((x) => x.message)} set={(m, label) => store.setPlateMaterials(mmPlate.id, m, label)} />
+  ) : null;
   const plateSection: ReactNode = (
     <>
       {!wide && <>
@@ -938,6 +953,7 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
         </InspectorSection>
       )}
       </>}
+      {mmUI && <InspectorSection title="Materials">{mmUI}</InspectorSection>}
       <InspectorSection title="Slicing">
         {wide && (
           <button type="button" onClick={openMachine} className="mb-2 block w-full truncate text-left text-[12.5px] hover:text-ink" data-testid="slicing-printer" title="Printer, plate and validation">
@@ -1056,7 +1072,7 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
   const [baseline, setBaselineState] = useState<Baseline | null>(null);
   const geoKey = (meshes: typeof plateSnap.meshes) => {
     const volumes = plateSnap.volumes.filter((v) => meshes.some((m) => m.id === v.parentId));
-    const model = (m: (typeof meshes)[number]) => (m.role || m.overrides || m.ranges || m.layerProfile || m.paint ? plateSignature([m], store?.assets ?? new Map(), {} as PrintSettings, "") : undefined);
+    const model = (m: (typeof meshes)[number]) => (m.role || m.overrides || m.ranges || m.layerProfile || m.paint || m.slot ? plateSignature([m], store?.assets ?? new Map(), {} as PrintSettings, "") : undefined);
     return geometryKey([...meshes, ...volumes].map((m) => ({ assetSha: store?.assets.get(m.assetId)?.sha256 ?? "", assetId: m.assetId, transform: m.transform, visible: m.visible, model: model(m) })));
   };
   const statsOf = (g: GeneratedSlice, sum: SliceSummary | null): BaselineStats => {
@@ -1064,6 +1080,11 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
     return {
       durationS: sum?.durationS ?? null, filamentMm: sum?.filamentMm ?? null, grams: sum?.massG ?? dg(sum?.filamentMm), layers: sum?.layers ?? null,
       supportG: sum && Object.keys(sum.byGroup).length ? dg(sum.byGroup.support ?? 0) : null,
+      ...(g.materials ? {
+        purgeG: g.materials.use.slots.reduce((a, x) => a + (dg(x.towerMm) ?? 0), 0),
+        toolChanges: g.materials.use.toolChanges,
+        materialsG: g.materials.use.slots.map((x) => dg(x.modelMm + x.supportMm + x.towerMm) ?? 0),
+      } : {}),
     };
   };
   const curStats = generated ? statsOf(generated, current) : null;
@@ -1099,11 +1120,12 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
   useEffect(() => {
     labBuildRef.current = (plateId, st) => {
       if (!store || !match.profile) return null;
-      const { meshes, volumes, colors } = plateSig(plateId);
+      const { meshes, volumes, colors, materials } = plateSig(plateId);
       if (!meshes.some((m) => m.visible)) return null;
       const req = buildSliceRequest(meshes, store.assets, st, match.profile, volumes).request;
       // v2.7.1: Lab varies settings; the plate's colour changes stay part of every run.
       if (colors) req.colors = colors;
+      if (materials) req.materials = materials;
       return req;
     };
   });
@@ -1113,6 +1135,7 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
   const labController: LabController | null = match.profile ? {
     exp: lab.exp, running: lab.running, activePlate, settings, profile: match.profile, support: CAPS.settings,
     plates: platesWithObjects.map((p) => ({ id: p.id, name: p.name, disabled: p.calibration ? "Calibration plates use their own settings: Lab can't vary them." : null })),
+    purgeFor: (id) => plateSig(id).materials?.purge ?? null,
     start: lab.start, cancel: lab.cancel, retry: lab.retry, clear: lab.clear,
     inspect: (i) => {
       const row = lab.exp?.rows[i];
@@ -1127,6 +1150,13 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
     apply: (i) => {
       const c = lab.exp?.rows[i]?.candidate;
       if (!c) return;
+      if (c.purge) {
+        // v2.7.2: a purge candidate changes the plate's purge settings (one undo step).
+        const pl = plateSnap.state.plates.find((p) => p.id === lab.exp!.plateId);
+        if (store && pl?.materials) store.setPlateMaterials(pl.id, { ...pl.materials, purge: { ...pl.materials.purge, ...c.purge } }, `Lab: ${c.label}`);
+        say(`Applied ${c.label} from Lab to ${pl?.name ?? "the plate"}. Slice again to use it.`);
+        return;
+      }
       const before = snap();
       const changed = (Object.keys(c.settings) as SettingId[]).filter((k) => (c.settings as PrintSettings)[k] !== settings[k]);
       for (const k of changed) setField(k, (c.settings as PrintSettings)[k] as never);
@@ -1252,13 +1282,14 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
         if (!plate || !ps || !match.profile || ps.sig !== s.fingerprint || !sameEngine) { dropped.push(plate?.name ?? "a plate"); continue; }
         const st = ps.cal?.settings ?? settings;
         const text = await s.file.text();
-        const validation = validateGeneratedGcode(text, match.profile, st, ps.cal?.calibration ?? undefined, colorPlan(ps.colors));
+        const validation = validateGeneratedGcode(text, match.profile, st, ps.cal?.calibration ?? undefined, colorPlan(ps.colors), materialPlan(ps.materials));
         const visible = ps.meshes.filter((m) => m.visible);
         const id = ++seq.current;
         setSummaries((list) => [...list.slice(-(MAX_SUMMARIES - 1)), { id, at: new Date().toISOString(), settings: st, settingsHash: s.settingsHash, filamentMm: null, massG: null, durationS: null, layers: null, byGroup: {}, engine: { printTimeS: s.engineReported.printTimeS, filamentLengthMm: s.engineReported.filamentLengthMm, filamentMassG: s.engineReported.filamentMassG }, gcodeBytes: s.file.size }]);
         const colorUse = colorUseOf(text, ps.colors, match.profile);
         setGenerated(s.plateId, {
           ...(colorUse ? { colorUse } : {}),
+          ...(ps.materials ? { materials: { slots: ps.materials.slots, use: materialUse(text, ps.materials.slots.length) } } : {}),
           file: s.file, signature: ps.sig, validation, summaryId: id, settings: st, quality: prefs.quality, stage: null, names: visible.map((m) => m.name), plateSizeMm: null, plateName: plate.name,
           result: { engine: CAPS.engine, settingsHash: s.settingsHash, experimental: true, engineReported: s.engineReported, warnings: s.warnings, stages: [], timings: { sliceMs: 0, totalMs: 0 } },
         });
@@ -1288,6 +1319,9 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
   return { colorChanges, calibration, plateTotals, baseline: baselineUI, lab: labUI, inspectProfile: match.profile, project: { exportProject, importProject, restoring: !!pendingSlices },
     recipes: {
       settings, profile: match.profile, printerName, catalogId: machine?.catalog?.snapshot().selected ?? null, quality: cat ? cat.process ?? prefs.quality : prefs.quality, changes,
+      /** v2.7.2: the active plate's materials (shared with a recipe) and setting them from one. */
+      materials: activeMaterials,
+      setMaterials: (m: NonNullable<typeof activeMaterials>, name: string) => { if (store && colorPlate) store.setPlateMaterials(colorPlate.id, m, `Recipe: ${name}`); },
       /** Applies a confirmed recipe plan's changes (one undo-able step in the toast). */
       apply: (next: PrintSettings, name: string) => {
         const before = snap();

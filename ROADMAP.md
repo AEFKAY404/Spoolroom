@@ -77,7 +77,25 @@ Releases are listed in [CHANGELOG.md](CHANGELOG.md).
 - [x] One editor for models and G-code with automatic file recognition, a Prepare / Preview
       workflow, and a public landing page.
 
-## Next (in order, one release each)
+## Current sequence (v2.x)
+
+The detailed v2.x roadmap, with the capability matrix behind it, is in
+[docs/V2_CAPABILITY_MATRIX.md](docs/V2_CAPABILITY_MATRIX.md#roadmap-reordered-from-the-audit-with-market-research-additions).
+
+- **v2.7.2 — Automatic multi-material printing** (in progress).
+- **v2.8 — Printer compatibility expansion:** Bambu job packaging, RepRapFirmware, Repetier,
+  circular beds, four- and five-tool printers.
+- **v2.9 — Platform expansion:** offline use, browser compatibility, tablets.
+- **v2.10 — Interoperability:** STEP import, exchange with other slicers.
+- **v2.11 — Experience refinement:** interactive visual settings and Print Intent.
+- **v2.12 — Spoolroom Learn:** mascot-guided onboarding and curated interactive lessons
+  (the mascot's design is a separate, prerequisite piece of work).
+- **v2.13 — Advanced geometry tools.**
+- **v2.14 — Performance, benchmarks and physical qualification.**
+
+Spoolroom Connect and all AI features remain on hold.
+
+## Earlier plan (v1.x, delivered)
 
 - **v1.6 — Extended printer compatibility** (in progress): offset printable areas, excluded
   areas written as several rings, machine-template temperatures within the absolute ceilings,

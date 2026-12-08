@@ -24,7 +24,7 @@ import { join } from "node:path";
 import { REGISTRY_UPSTREAM } from "../../src/lib/printers/registry/upstream";
 import type { CatalogEntry, CatalogFilament, CatalogIndex, CatalogMaterial, CatalogProcess, CatalogVariantDetail, FirmwareFamily, PresetNames } from "../../src/lib/printers/registry/types";
 import { ORCAWASM } from "../../src/lib/slicing/engines/orcawasm/manifest";
-import { CATALOG_VERSION, leadMaterial, plan, REVIEWED_SV06, representatives, SCENARIOS, type Outcome } from "./harness";
+import { CATALOG_VERSION, isMultiTool, leadMaterial, MM_SCENARIOS, plan, REVIEWED_SV06, representatives, SCENARIOS, type Outcome } from "./harness";
 import { OUT_DIR, POPULAR_MODELS, PUBLIC_DIR, type ImportResult, type ImportedVariant } from "./import";
 import { displayNames } from "./lib/naming";
 
@@ -177,6 +177,10 @@ function main() {
       safety: v.safety,
       defaultProcess: v.defaultProcess!,
       processes,
+      ...(isMultiTool(v) ? { multiMaterial: (() => {
+        const bad = MM_SCENARIOS.map((s) => get(v, lead!, s)).find((o) => !o?.ok);
+        return bad ? { qualified: false, reason: `The multi-material test slice (${bad.scenario}) failed: ${why(bad)}` } : { qualified: true };
+      })() } : {}),
       materials,
       materialReasons,
     };

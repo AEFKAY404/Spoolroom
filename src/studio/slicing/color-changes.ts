@@ -23,3 +23,17 @@ export function colorUseOf(gcode: string, colors: { start: string; changes: Colo
     command,
   };
 }
+
+/**
+ * v2.7.2: a plate's automatic materials as the slicing request takes them; only on a printer
+ * qualified for several materials (otherwise the plate prints one material and any slot
+ * assignments are reported by the request check).
+ */
+export function plateMaterials(plate: Plate | undefined, printer: SlicingPrinterProfile | null | undefined) {
+  if (!plate?.materials || plate.calibration || !printer?.multiMaterial?.qualified || !printer.tools || printer.tools.kind === "single") return undefined;
+  return { slots: plate.materials.slots.map((s) => ({ ...s })), purge: plate.materials.purge };
+}
+
+/** The validator's per-slot temperatures. */
+export const materialPlan = (m: { slots: { nozzleTemp: number; nozzleTempFirstLayer: number }[] } | undefined) =>
+  m ? { temps: m.slots.map((s) => ({ first: s.nozzleTempFirstLayer, print: s.nozzleTemp })) } : undefined;

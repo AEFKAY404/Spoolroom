@@ -211,7 +211,7 @@ export function ObjectModelPanel({ store, one, volumes, base, limits, world, onP
   base: PrintSettings | null;
   limits: Limits | null;
   world: () => Float32Array | null;
-  onPaint: (kind: "support" | "seam") => void;
+  onPaint: (kind: "support" | "seam" | "material") => void;
 }) {
   const others = store.getSnapshot().meshes.filter((m) => m.id !== one.id && !store.getSnapshot().volumes.some((v) => v.parentId === m.id));
   const painted = (k: "support" | "seam") => !!one.paint?.[k]?.some((x) => x);
@@ -265,14 +265,16 @@ export function ObjectModelPanel({ store, one, volumes, base, limits, world, onP
         <div className="flex flex-wrap items-center gap-1.5">
           <button type="button" className={btn} onClick={() => onPaint("support")} data-testid="paint-support"><Brush size={13} /> Paint supports{painted("support") && <span className="size-1.5 rounded-full bg-accent" aria-label="Painted" />}</button>
           <button type="button" className={btn} onClick={() => onPaint("seam")} data-testid="paint-seam"><Brush size={13} /> Paint seams{painted("seam") && <span className="size-1.5 rounded-full bg-accent" aria-label="Painted" />}</button>
+          {materialsOf(store, one) && <button type="button" className={btn} onClick={() => onPaint("material")} data-testid="paint-material"><Brush size={13} /> Paint materials{one.paint?.material?.some((x) => x) && <span className="size-1.5 rounded-full bg-accent" aria-label="Painted" />}</button>}
         </div>
       </section>
+      <SlotPicker store={store} one={one} />
     </Fragment>
   );
 }
 
 /** A selected volume: what it does, its settings (parts, modifiers), detach or delete. */
-export function VolumePanel({ store, one, base, onPaint }: { store: PrepareStore; one: MeshEntity; base: PrintSettings | null; onPaint: (kind: "support" | "seam") => void }) {
+export function VolumePanel({ store, one, base, onPaint }: { store: PrepareStore; one: MeshEntity; base: PrintSettings | null; onPaint: (kind: "support" | "seam" | "material") => void }) {
   const role = one.role!;
   return (
     <section className="border-b border-line px-4 py-3" data-testid="volume-panel">
@@ -289,10 +291,42 @@ export function VolumePanel({ store, one, base, onPaint }: { store: PrepareStore
       <div className="mt-2 flex flex-wrap gap-1.5">
         <button type="button" className={btn} onClick={() => one.parentId && store.select(one.parentId)}>Select its object</button>
         {role === "part" && <button type="button" className={btn} onClick={() => onPaint("support")}><Brush size={13} /> Paint</button>}
+        {role === "part" && materialsOf(store, one) && <button type="button" className={btn} onClick={() => onPaint("material")}><Brush size={13} /> Paint materials</button>}
         {role === "part" && <button type="button" className={btn} onClick={() => store.detach(one.id)} data-testid="detach-part">Make separate object</button>}
         <button type="button" className={btn} onClick={() => store.deleteSelected()}><Trash2 size={13} /> Delete</button>
       </div>
+      {role === "part" && <div className="-mx-4 mt-2"><SlotPicker store={store} one={one} /></div>}
       <p className="mt-2 text-[11.5px] text-muted">Move, turn and scale it with the gizmo or the fields above. It moves with its object.{role === "modifier" ? " Where modifiers overlap, the one added later wins." : ""}</p>
+    </section>
+  );
+}
+
+/** v2.7.2: the materials of the plate an object (or a part's object) is on, if it has several. */
+function materialsOf(store: PrepareStore, one: MeshEntity) {
+  const snap = store.getSnapshot();
+  const owner = one.parentId ? snap.state.entities.find((e) => e.id === one.parentId) : one;
+  const plateId = (owner?.kind === "mesh" ? owner.plateId : undefined) ?? snap.state.plates[0].id;
+  return snap.state.plates.find((p) => p.id === plateId)?.materials ?? null;
+}
+
+/** v2.7.2: which material an object or printable part prints with (one undo step per change). */
+function SlotPicker({ store, one }: { store: PrepareStore; one: MeshEntity }) {
+  const m = materialsOf(store, one);
+  if (!m) return null;
+  const cur = one.slot ?? 1;
+  return (
+    <section className="border-b border-line px-4 py-3" data-testid="slot-picker">
+      <p className="mb-1.5 text-[11.5px] text-muted">{one.role ? "This part prints in" : "This object prints in"}</p>
+      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Material">
+        {m.slots.map((sl, i) => (
+          <button key={i} type="button" role="radio" aria-checked={cur === i + 1} onClick={() => store.assignSlot([one.id], i + 1)} data-testid={`slot-${i + 1}`}
+            className={cn("inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[12px]", cur === i + 1 ? "border-accent bg-accent/10 text-ink" : "border-line text-muted hover:text-ink")}>
+            <span className="size-3 rounded-sm border border-line" style={{ background: sl.color }} aria-hidden />
+            <span className="num">{i + 1}</span> {sl.label || sl.material}
+          </button>
+        ))}
+      </div>
+      {cur > m.slots.length && <p className="mt-1 text-[11.5px] text-danger" role="alert">Material {cur} isn&apos;t loaded on this plate: choose one of these.</p>}
     </section>
   );
 }

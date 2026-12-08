@@ -346,7 +346,7 @@ export function nativeOverrides(base: PrintSettings, overrides: Record<string, u
  * volumes of their object; settings, height ranges and layer profiles go with the object.
  */
 export function orcaProject(objects: SliceObject[], ctx?: { settings: PrintSettings; printer: SlicingPrinterProfile }) {
-  type FaceAttr = { semantic: "support" | "seam"; domain: "triangle"; format: "u8"; dataRange: { offset: number; length: number } };
+  type FaceAttr = { semantic: "support" | "seam" | "material-slot"; domain: "triangle"; format: "u8"; dataRange: { offset: number; length: number } };
   const meshes: { id: string; format: "stl"; dataRange: { offset: number; length: number }; faceAttributes?: FaceAttr[] }[] = [];
   const chunks: Uint8Array[] = [];
   const meshOf = new Map<string, string>();
@@ -358,7 +358,7 @@ export function orcaProject(objects: SliceObject[], ctx?: { settings: PrintSetti
     return range;
   };
   const meshFor = (o: SliceObject) => {
-    const painted = !!(o.paint?.support || o.paint?.seam);
+    const painted = !!(o.paint?.support || o.paint?.seam || o.paint?.material?.some((x) => x));
     const key = painted ? `paint:${o.id}` : o.assetId;
     const known = meshOf.get(key);
     if (known) return known;
@@ -370,6 +370,9 @@ export function orcaProject(objects: SliceObject[], ctx?: { settings: PrintSetti
         const v = o.paint?.[semantic];
         if (v && v.some((x) => x)) mesh.faceAttributes.push({ semantic, domain: "triangle", format: "u8", dataRange: push(v) });
       }
+      // v2.7.2: material painting (0 = the object's or part's own slot, n = slot n).
+      const mat = o.paint?.material;
+      if (mat && mat.some((x) => x)) mesh.faceAttributes.push({ semantic: "material-slot", domain: "triangle", format: "u8", dataRange: push(mat) });
       if (!mesh.faceAttributes.length) delete mesh.faceAttributes;
     }
     meshes.push(mesh);
@@ -386,6 +389,7 @@ export function orcaProject(objects: SliceObject[], ctx?: { settings: PrintSetti
   };
   const objectsOut = printed.map((o, i) => {
     const entry: Record<string, unknown> = { id: `object-${i}`, meshId: meshFor(o) };
+    if (o.slot) entry.extruderId = o.slot;
     const config = over(o, "object");
     if (config) entry.config = config;
     if (o.ranges?.length) entry.layerRanges = o.ranges.map((r) => ({ min: r.min, max: r.max, config: over(o, "range", r.overrides) ?? {} }));
@@ -401,6 +405,7 @@ export function orcaProject(objects: SliceObject[], ctx?: { settings: PrintSetti
     const v: Record<string, unknown> = { id: `volume-${k}`, meshId: meshFor(o), role: o.role!, objectId: `object-${index.get(o.parentId!)}`, plateId: "plate-0", transform: { matrix: rowMajor(rel.toArray()) } };
     const config = o.role === "part" || o.role === "modifier" ? over(o, "region") : null;
     if (config) v.config = config;
+    if (o.role === "part" && o.slot) v.extruderId = o.slot;
     return v;
   });
   const blob = new Uint8Array(offset);

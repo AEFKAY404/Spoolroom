@@ -13,6 +13,10 @@ export interface BaselineStats {
   grams: number | null;
   layers: number | null;
   supportG: number | null;
+  /** v2.7.2 (multi-material slices): prime tower / purge filament, tool changes, filament per material. */
+  purgeG?: number | null;
+  toolChanges?: number | null;
+  materialsG?: number[] | null;
 }
 
 export interface Baseline {
@@ -45,7 +49,7 @@ export function freezeBaseline(b: Baseline): Baseline {
   return deep({ ...b, settings: { ...b.settings }, stats: { ...b.stats }, printer: { ...b.printer }, engine: { ...b.engine }, checks: { ...b.checks } });
 }
 
-export interface CompareRow { key: keyof BaselineStats; label: string; base: number | null; cur: number | null; diff: number | null; pct: number | null }
+export interface CompareRow { key: string; label: string; base: number | null; cur: number | null; diff: number | null; pct: number | null }
 
 export interface Comparison {
   rows: CompareRow[];
@@ -55,8 +59,8 @@ export interface Comparison {
 }
 
 export function compareWithBaseline(b: Baseline, cur: { plateId: string; geometryKey: string; printerId: string; material: string; engineVersion: string; settings: PrintSettings; stats: BaselineStats; calibration: string | null }): Comparison {
-  const row = (key: keyof BaselineStats, label: string): CompareRow => {
-    const base = b.stats[key], c = cur.stats[key];
+  const row = (key: "durationS" | "grams" | "layers" | "supportG" | "purgeG" | "toolChanges", label: string): CompareRow => {
+    const base = b.stats[key] ?? null, c = cur.stats[key] ?? null;
     const diff = base !== null && c !== null ? c - base : null;
     return { key, label, base, cur: c, diff, pct: diff !== null && base ? diff / base : null };
   };
@@ -68,7 +72,14 @@ export function compareWithBaseline(b: Baseline, cur: { plateId: string; geometr
   if (cur.engineVersion !== b.engine.version) caveats.push(`The baseline was sliced by another engine version (${b.engine.version}).`);
   if ((cur.calibration ?? null) !== (b.calibration ?? null)) caveats.push("One of the two is a calibration test.");
   return {
-    rows: [row("durationS", "Print time"), row("grams", "Filament"), row("layers", "Layers"), row("supportG", "Supports")],
+    rows: [row("durationS", "Print time"), row("grams", "Filament"), row("layers", "Layers"), row("supportG", "Supports"),
+      // Multi-material: purge, tool changes and each material, when either slice has them.
+      ...(b.stats.purgeG != null || cur.stats.purgeG != null ? [row("purgeG", "Purge (tower)"), row("toolChanges", "Tool changes")] : []),
+      ...Array.from({ length: Math.max(b.stats.materialsG?.length ?? 0, cur.stats.materialsG?.length ?? 0) }, (_, i): CompareRow => {
+        const base = b.stats.materialsG?.[i] ?? null, c = cur.stats.materialsG?.[i] ?? null;
+        const diff = base !== null && c !== null ? c - base : null;
+        return { key: `material${i + 1}`, label: `Material ${i + 1}`, base, cur: c, diff, pct: diff !== null && base ? diff / base : null };
+      })],
     changes: settingChanges(b.settings as PrintSettings, cur.settings),
     caveats,
   };

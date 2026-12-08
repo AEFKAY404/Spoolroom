@@ -45,7 +45,8 @@ export function plateSignature(meshes: MeshEntity[], assets: ReadonlyMap<string,
     .filter((m) => m.visible)
     .map((m) => ({ id: m.id, sha: assets.get(m.assetId)?.sha256 ?? m.assetId, asset: m.assetId, t: m.transform, ...(m.role ? { role: m.role, parent: m.parentId } : {}),
       ...(m.overrides && Object.keys(m.overrides).length ? { o: m.overrides } : {}), ...(m.ranges?.length ? { r: m.ranges } : {}), ...(m.layerProfile?.length ? { lp: m.layerProfile } : {}),
-      ...(m.paint?.support ? { ps: digest(m.paint.support) } : {}), ...(m.paint?.seam ? { pm: digest(m.paint.seam) } : {}) }));
+      ...(m.paint?.support ? { ps: digest(m.paint.support) } : {}), ...(m.paint?.seam ? { pm: digest(m.paint.seam) } : {}),
+      ...(m.slot ? { sl: m.slot } : {}), ...(m.paint?.material ? { pmt: digest(m.paint.material) } : {}) }));
   return new Sha256().update(new TextEncoder().encode(canonical({ objects, settings, printerId }))).digestHex();
 }
 
@@ -59,7 +60,9 @@ function modelFields(m: MeshEntity, asset: MeshAsset): Partial<SliceRequest["obj
   const paint: NonNullable<SliceRequest["objects"][number]["paint"]> = {};
   if (m.paint?.support?.length === tris && m.paint.support.some((x) => x)) paint.support = m.paint.support;
   if (m.paint?.seam?.length === tris && m.paint.seam.some((x) => x)) paint.seam = m.paint.seam;
-  if ((!m.role || m.role === "part") && (paint.support || paint.seam)) out.paint = paint;
+  if (m.paint?.material?.length === tris && m.paint.material.some((x) => x)) paint.material = m.paint.material;
+  if ((!m.role || m.role === "part") && (paint.support || paint.seam || paint.material)) out.paint = paint;
+  if ((!m.role || m.role === "part") && m.slot && m.slot > 1) out.slot = m.slot;
   return out;
 }
 

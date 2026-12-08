@@ -2,6 +2,36 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.7.2 — Automatic multi-material printing
+
+- **Several materials on qualified printers with separate tool heads:** 16 catalog variants
+  (Volumic EXO42 / EXO65 / SH65 IDRE, MyToolChanger ×3, Snapmaker U1 ×4, WonderMaker ZR Ultra /
+  Ultra S ×6), qualified by real-engine slices of two objects on two materials and a painted
+  part. Prepare → **Materials** sets each tool's material (colour, type, temperature, name);
+  objects and parts choose theirs in their own panel, and **Paint materials** puts faces on
+  another material. Every change is one undo step.
+- **Prime tower and purge:** tower on/off, width, automatic or fixed placement (refused if it would
+  leave the bed); prime volume per tool change on tool-head printers; flush multiplier and purging
+  into infill / support on single-nozzle changers (measured: they don't act on tool heads, so they
+  are offered only where they do).
+- **Purge-waste optimisation, measured:** Preview → **By material**; Budget → **By material**
+  (model, support, purge, cost per material, purge share, tool changes, from the G-code);
+  Comparison adds purge, tool changes and each material; **Lab** compares purge settings on the
+  real engine and applies one to the plate.
+- **Safety:** every tool command must name a tool the printer has, each tool must heat before it
+  extrudes and to its own material's temperature, and the validator now also rejects values no
+  real move has (e.g. overflowed extrusion). Physical tool heads and single-nozzle changers stay
+  separate classes; no automatic changer qualifies (all use vendor macros, which aren't
+  whitelisted). Multi-tool printers that aren't qualified print with their first tool.
+- **Fixed before release:** the second material's preset-only values (flow ratio, volumetric
+  speed, retraction) reached the engine as 0, giving overflowed extrusion values; per-material
+  values now come from the resolved presets, and the multi-tool qualification was rerun.
+- **Projects (schema 4)** keep plate materials, purge settings, object / part materials and
+  material painting; recipes may carry materials. Older projects open unchanged.
+- **Catalog 1.8.0-1:** 612 experimental variants (611 catalog documents + the reviewed SV06, which
+  uses its built-in profile; this reconciles the earlier 596 / 595), 16 new multi-tool variants,
+  and the corrected v2.7.1 counts: 195 `M600` and 16 `PAUSE` manual-change printers.
+
 ## 2.7.1 — Colour changes by height
 
 - **Filament changes at chosen heights** on printers whose own profile pauses for a manual swap

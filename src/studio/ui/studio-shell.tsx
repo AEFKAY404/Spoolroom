@@ -71,6 +71,8 @@ const COLOR_MODES: { v: ColorMode; label: string }[] = [
 ];
 /** v2.7.1: offered only for a plate's own slice with colour changes. */
 const FILAMENT_MODE: { v: ColorMode; label: string } = { v: "filament", label: "Filament" };
+/** v2.7.2: offered for a multi-material slice. */
+const TOOL_MODE: { v: ColorMode; label: string } = { v: "tool", label: "By material" };
 const SEQ_SPEEDS = [30, 150, 600, 3000, 15000];
 const TIME_SPEEDS = [10, 60, 300, 1800];
 
@@ -687,10 +689,15 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
     // eslint-disable-next-line react-hooks/exhaustive-deps -- filamentKey stands for filamentLegend
   }, [filamentKey, colorMode, layers]);
   const hasFilamentView = !!filamentLegend;
+  // v2.7.2: the shown slice's materials (only its own G-code: tool numbers mean its slots).
+  const toolLegend = slicing.showingGenerated ? slicing.generated?.materials ?? null : null;
+  const toolKey = toolLegend ? toolLegend.slots.map((x) => x.color).join(",") : "";
+  useEffect(() => { if (toolKey) engineRef.current?.setToolColors(toolKey.split(",")); }, [toolKey]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- leaving a mode that no longer exists
-    if (colorMode === "filament" && !hasFilamentView) setColorMode("material");
-  }, [colorMode, hasFilamentView]);
+    if ((colorMode === "filament" && !hasFilamentView) || (colorMode === "tool" && !toolKey)) setColorMode("material");
+  }, [colorMode, hasFilamentView, toolKey]);
+  const colorModes = [...COLOR_MODES, ...(colorRail?.changes.length ? [FILAMENT_MODE] : []), ...(toolKey ? [TOOL_MODE] : [])];
   const setModelCtx = prep.setModelCtx;
   const modelCtxKey = slicing.settings && layerLimits ? JSON.stringify([slicing.settings, layerLimits.min, layerLimits.max]) : "";
   useEffect(() => {
@@ -801,12 +808,13 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
             diameterMm={slicing.showingGenerated && slicing.generated ? slicing.generated.settings.filamentDiameter : spool?.diameterMm ?? 1.75}
             density={slicing.showingGenerated && slicing.generated ? slicing.generated.settings.density : spool?.density ?? 1.24}
             spool={spool} plates={slicing.showingGenerated ? slicing.plateTotals : []}
-            colorUse={slicing.showingGenerated ? slicing.generated?.colorUse : undefined} />
+            colorUse={slicing.showingGenerated ? slicing.generated?.colorUse : undefined}
+            materials={slicing.showingGenerated ? slicing.generated?.materials : undefined} />
         </Section>
       )}
       {summary && !wide && (
         <Section title={colorMode === "feature" ? "Features" : colorMode === "material" ? "Visible features" : "Legend"}>
-          <Legend mode={colorMode} summary={summary} mask={mask} analysis={analysis} heights={layerHeights} filament={filamentLegend} onToggle={(id) => setMask((m) => maskWith(m, id, ((m >> id) & 1) === 0))} onSetMask={setMask} />
+          <Legend mode={colorMode} summary={summary} mask={mask} analysis={analysis} heights={layerHeights} filament={filamentLegend} tools={toolLegend} onToggle={(id) => setMask((m) => maskWith(m, id, ((m >> id) & 1) === 0))} onSetMask={setMask} />
           {colorMode === "material" && spool && ensureContrast(spool.colorHex, THEMES[dark ? "dark" : "light"].background).adjusted && (
             <p className="mt-2 text-[11.5px] text-muted">{spool.name} is drawn slightly {dark ? "lighter" : "darker"} than its real colour so it stands out against the canvas.</p>
           )}
@@ -1027,12 +1035,12 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
           {!prepare && wide && summary && (
             <div className="absolute top-3 left-3 z-10 flex max-h-[calc(100%-6rem)] w-60 flex-col gap-2 overflow-y-auto rounded-xl border border-line bg-surface/95 p-2.5 backdrop-blur" data-testid="legend-card">
               <div className="flex flex-wrap rounded-lg border border-line bg-sunken p-0.5" role="radiogroup" aria-label="Colour by">
-                {(colorRail?.changes.length ? [...COLOR_MODES, FILAMENT_MODE] : COLOR_MODES).map((m) => (
+                {colorModes.map((m) => (
                   <button key={m.v} type="button" role="radio" aria-checked={colorMode === m.v} onClick={() => setColorMode(m.v)}
                     className={cn("rounded-md px-2 py-1 text-[11.5px] font-medium", colorMode === m.v ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink")}>{m.label}</button>
                 ))}
               </div>
-              <Legend mode={colorMode} summary={summary} mask={mask} analysis={analysis} heights={layerHeights} filament={filamentLegend} onToggle={(id) => setMask((m) => maskWith(m, id, ((m >> id) & 1) === 0))} onSetMask={setMask} />
+              <Legend mode={colorMode} summary={summary} mask={mask} analysis={analysis} heights={layerHeights} filament={filamentLegend} tools={toolLegend} onToggle={(id) => setMask((m) => maskWith(m, id, ((m >> id) & 1) === 0))} onSetMask={setMask} />
             </div>
           )}
           {prepare && !glError && wide && prep.toolbar}
@@ -1178,7 +1186,7 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
         ) : <>
         <div className="px-4 pb-3">
           <div className="mb-2 flex gap-1 overflow-x-auto" role="radiogroup" aria-label="Colour by (mobile)">
-            {COLOR_MODES.map((m) => (
+            {colorModes.map((m) => (
               <button key={m.v} type="button" role="radio" aria-checked={colorMode === m.v} onClick={() => setColorMode(m.v)}
                 className={cn("shrink-0 rounded-full border px-3 py-1 text-[12px] font-medium", colorMode === m.v ? "border-ink bg-ink text-bg" : "border-line text-muted")}>{m.label}</button>
             ))}

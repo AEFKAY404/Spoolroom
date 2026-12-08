@@ -263,7 +263,7 @@ export function useCatalogPrinter(enabled: boolean) {
       if (!live) return;
       const { printer, derived } = catalogPrinter({
         catalogVersion: CATALOG_PIN.version,
-        variant: { id: d.id, name: d.name, displayName: d.displayName, model: d.model, nozzle: d.nozzle, bed: d.bed, maxZ: d.maxZ, firmware: d.firmware, excluded: d.excluded, filamentDiameter: d.filamentDiameter, safety: d.safety, materials },
+        variant: { id: d.id, name: d.name, displayName: d.displayName, model: d.model, nozzle: d.nozzle, bed: d.bed, maxZ: d.maxZ, firmware: d.firmware, excluded: d.excluded, filamentDiameter: d.filamentDiameter, safety: d.safety, materials, ...(d.multiMaterial ? { multiMaterial: d.multiMaterial } : {}) },
         process: { id: proc.id, name: proc.name, chain: proc.chain },
         filament: { id: fil.id, name: fil.name, material, chain: fil.chain, nozzleRange: fil.nozzleRange, templateCommands: fil.templateCommands },
         machineChain: d.chain,

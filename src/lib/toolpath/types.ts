@@ -13,6 +13,8 @@ export interface SegmentChunk {
   pos: Float32Array;
   /** Feature id (see features.ts); 255 for travel. */
   feature: Uint8Array;
+  /** v2.7.2: the tool / filament index extruding (0 for travel and single-tool files). */
+  tool: Uint8Array;
   /** Commanded feed rate, 0.1 mm/s units (Uint16, so ≤ 6553.5 mm/s). */
   speed: Uint16Array;
   /** Filament per path length × 100 000 (mm/mm), clamped to Uint16. 0 for travel. */

@@ -25,7 +25,7 @@ const time = (s: number) => {
   const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
   return h ? `${h} h ${m} min` : `${m} min`;
 };
-const value = (r: CompareRow, v: number | null) => (v === null ? "—" : r.key === "durationS" ? time(v) : r.key === "layers" ? String(Math.round(v)) : `${v.toFixed(v >= 100 ? 0 : 1)} g`);
+const value = (r: CompareRow, v: number | null) => (v === null ? "—" : r.key === "durationS" ? time(v) : r.key === "layers" || r.key === "toolChanges" ? String(Math.round(v)) : `${v.toFixed(v >= 100 ? 0 : 1)} g`);
 const delta = (r: CompareRow) => {
   if (r.diff === null) return "—";
   if (Math.abs(r.diff) < (r.key === "durationS" ? 30 : r.key === "layers" ? 0.5 : 0.05)) return "same";

@@ -9,8 +9,9 @@ import { classifyFeature, FEATURES } from "@/lib/toolpath/features";
 import type { SlicingPrinterProfile } from "@/lib/slicing/settings/presets";
 import { FIELD_BY_ID, type PrintSettings } from "@/lib/slicing/settings/schema";
 import { validateSettings, type SettingsSupport } from "@/lib/slicing/settings/validate";
+import type { PurgeSettings } from "@/lib/slicing/multi-material";
 
-export type LabParamId = "infillDensity" | "infillPattern" | "wallLoops" | "layerHeight" | "supports" | "supportSpacing" | "speed";
+export type LabParamId = "infillDensity" | "infillPattern" | "wallLoops" | "layerHeight" | "supports" | "supportSpacing" | "speed" | "flushMultiplier" | "towerWidth" | "flushInto" | "primeVolume";
 
 export interface LabParam {
   id: LabParamId;
@@ -25,6 +26,13 @@ export interface LabParam {
   /** The base settings' value, to mark it among the candidates. */
   current: (s: PrintSettings) => number | string;
   format: (v: number | string) => string;
+  /**
+   * v2.7.2: a purge parameter of a multi-material plate: varies the plate's purge settings, not
+   * the print settings (offered only for plates with several materials).
+   */
+  purge?: { apply: (v: number | string) => Partial<PurgeSettings>; current: (p: PurgeSettings) => number | string | null;
+    /** Which printers it changes anything on (measured: flush settings act on single-nozzle changers only). */
+    tools: "changer" | "multi-extruder" | "any" };
 }
 
 const SPEED_KEYS = ["outerWallSpeed", "innerWallSpeed", "infillSpeed", "topSurfaceSpeed"] as const;
@@ -52,6 +60,28 @@ export const LAB_PARAMS: LabParam[] = [
     apply: (s, v) => Object.fromEntries(SPEED_KEYS.map((k) => [k, Math.round((s[k] * Number(v)) / 100)])) as Partial<PrintSettings>,
     current: () => 100, format: (v) => `${v}% speed`,
   },
+  // v2.7.2: purge-waste comparison on multi-material plates (same geometry, materials and settings).
+  {
+    id: "flushMultiplier", label: "Purge: flush multiplier", kind: "number", unit: "×", range: () => ({ start: 0.5, end: 1, step: 0.25, min: 0.1, max: 3 }),
+    apply: () => ({}), current: () => 1, format: (v) => `${v}× flush`,
+    purge: { apply: (v) => ({ flushMultiplier: Number(v) }), current: (p) => p.flushMultiplier, tools: "changer" },
+  },
+  {
+    id: "towerWidth", label: "Purge: prime tower width", kind: "number", unit: "mm", range: () => ({ start: 20, end: 50, step: 10, min: 5, max: 200 }),
+    apply: () => ({}), current: () => 35, format: (v) => `${v} mm tower`,
+    purge: { apply: (v) => ({ towerWidth: Number(v) }), current: (p) => p.towerWidth, tools: "any" },
+  },
+  {
+    id: "flushInto", label: "Purge: where the purge goes", kind: "choice", unit: "",
+    choices: () => [{ value: "tower", label: "Tower only" }, { value: "infill", label: "Into infill" }, { value: "both", label: "Into infill and support" }],
+    apply: () => ({}), current: () => "tower", format: (v) => ({ tower: "Purge in tower", infill: "Purge into infill", both: "Purge into infill + support" } as Record<string, string>)[String(v)] ?? String(v),
+    purge: { apply: (v) => ({ flushIntoInfill: v !== "tower", flushIntoSupport: v === "both" }), current: (p) => (p.flushIntoSupport ? "both" : p.flushIntoInfill ? "infill" : "tower"), tools: "changer" },
+  },
+  {
+    id: "primeVolume", label: "Purge: prime per tool change", kind: "number", unit: "mm³", range: () => ({ start: 15, end: 45, step: 10, min: 5, max: 300 }),
+    apply: () => ({}), current: () => 45, format: (v) => `${v} mm³ prime`,
+    purge: { apply: (v) => ({ primeVolume: Number(v) }), current: (p) => p.primeVolume ?? null, tools: "multi-extruder" },
+  },
 ];
 
 export const MAX_CANDIDATES = 12;
@@ -75,16 +105,20 @@ export interface LabCandidate {
   /** The full settings this candidate slices with (frozen). */
   readonly settings: Readonly<PrintSettings>;
   readonly isCurrent: boolean;
+  /** v2.7.2: purge settings this candidate changes (purge parameters only). */
+  readonly purge?: Readonly<Partial<PurgeSettings>>;
   /** Why it can't be sliced (settings validation), if so. */
   readonly invalid: string | null;
 }
 
-export function buildCandidates(param: LabParam, values: (number | string)[], base: PrintSettings, printer: SlicingPrinterProfile, support: SettingsSupport): LabCandidate[] {
-  const cur = param.current(base);
+export function buildCandidates(param: LabParam, values: (number | string)[], base: PrintSettings, printer: SlicingPrinterProfile, support: SettingsSupport, purgeBase?: PurgeSettings | null): LabCandidate[] {
+  if (param.purge && !purgeBase) return [];
+  const cur = param.purge ? param.purge.current(purgeBase!) : param.current(base);
   return values.slice(0, MAX_CANDIDATES).map((v, i) => {
     const settings = Object.freeze({ ...base, ...param.apply(base, v) }) as PrintSettings;
     const errors = validateSettings(settings, printer, support).filter((x) => x.severity === "error");
-    return Object.freeze({ id: `c${i}`, value: v, label: param.format(v), settings, isCurrent: v === cur, invalid: errors.length ? errors[0].message : null });
+    const purge = param.purge ? Object.freeze(param.purge.apply(v)) : undefined;
+    return Object.freeze({ id: `c${i}`, value: v, label: param.format(v), settings, isCurrent: v === cur, invalid: errors.length ? errors[0].message : null, ...(purge ? { purge } : {}) });
   });
 }
 
@@ -92,6 +126,8 @@ export interface LabMeasure {
   timeS: number | null;
   grams: number | null;
   supportG: number;
+  /** v2.7.2: prime tower / purge filament (g), from the G-code's tower feature. */
+  purgeG: number;
   layers: number | null;
   /** G-code checks: failures block, warnings are listed. */
   failed: number;

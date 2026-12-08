@@ -17,7 +17,7 @@
  *    (gcode-validate.ts) and analysed by Spoolroom's own analyzer; engine-reported statistics are
  *    labelled as such and never used for accounting.
  */
-import { colorChangeIssues, type ColorChange } from "./multi-material";
+import { colorChangeIssues, materialIssues, type ColorChange, type MaterialSlot, type PurgeSettings } from "./multi-material";
 import { rangeIssues, type HeightRange } from "./scopes";
 import { Matrix4 } from "three";
 import { Sha256 } from "@/lib/hash/sha256";
@@ -102,7 +102,9 @@ export interface SliceObject {
   /** Printed objects: manual layer heights as z, height pairs (object Z, starting at 0). */
   layerProfile?: number[];
   /** Printed objects and parts: one value per triangle — 0 none, 1 enforce / prefer, 2 block / avoid. */
-  paint?: { support?: Uint8Array; seam?: Uint8Array };
+  paint?: { support?: Uint8Array; seam?: Uint8Array; material?: Uint8Array };
+  /** v2.7.2: material slot (1-based) of an object or part on a multi-material printer; absent = slot 1 / the object's. */
+  slot?: number;
 }
 
 /** v2.6: what a volume does inside its object. Support volumes exist since v2.1. */
@@ -126,6 +128,11 @@ export interface SliceRequest {
    * (multi-material.ts). `start` is the first filament's colour.
    */
   colors?: { start: string; changes: ColorChange[] };
+  /**
+   * v2.7.2: automatic multi-material on a qualified printer (multi-material.ts): the material
+   * slots (one per tool or changer lane) and the purge / prime tower settings.
+   */
+  materials?: { slots: MaterialSlot[]; purge: PurgeSettings };
 }
 
 /** Real engine stages; `fraction` is null whenever the engine doesn't report one. */
@@ -195,6 +202,11 @@ export function validateSliceRequest(req: SliceRequest, caps: SlicerCapabilities
   if (!caps.output.flavors.includes(req.printer.flavor)) err("flavor_unsupported", `${caps.engine.name} doesn't write ${req.printer.flavor} G-code.`);
   for (const i of validateSettings(req.settings, req.printer, caps.settings)) issues.push({ ...i });
   if (req.calibration) for (const i of validateCalibration(req)) issues.push(i);
+  if (req.materials) {
+    if (caps.input.materialSlots !== "supported") err("materials_unsupported", `${caps.engine.name} can't print several materials. Update Spoolroom or reload the page.`);
+    if (req.colors?.changes.length) err("materials_and_colors", "A plate uses either automatic materials or manual colour changes, not both.");
+    for (const m of materialIssues(req)) err("materials", m);
+  } else if (req.objects.some((o) => (o.slot ?? 1) > 1 || o.paint?.material?.some((v) => v > 0))) err("materials", "Material assignments need a printer that changes material automatically.");
   if (req.colors?.changes.length) {
     if (caps.input.materialSlots !== "supported") err("color_changes_unsupported", `${caps.engine.name} can't change filament during a print. Update Spoolroom or reload the page.`);
     if (req.calibration) err("color_changes_calibration", "A calibration plate can't have colour changes.");
@@ -255,7 +267,7 @@ export function validateSliceRequest(req: SliceRequest, caps: SlicerCapabilities
     for (const [k, v] of Object.entries(o.paint ?? {})) {
       if (!v) continue;
       if (v.length !== o.triangleCount) err("paint_mismatch", `${o.name}: ${k} painting doesn't match the model's triangles; paint again.`, o.id);
-      else if (v.some((x) => x > 2)) err("paint_invalid", `${o.name}: invalid ${k} painting.`, o.id);
+      else if (v.some((x) => x > (k === "material" ? 15 : 2))) err("paint_invalid", `${o.name}: invalid ${k} painting.`, o.id);
     }
   }
 }
@@ -300,8 +312,8 @@ export function canonical(v: unknown): string {
  * Hash of what determines the output apart from geometry and placement: printer profile,
  * settings and engine identity. Safe to store as metadata (it reveals nothing about the model).
  */
-export function settingsHash(req: Pick<SliceRequest, "printer" | "settings" | "colors">, engine: SlicerCapabilities["engine"]): string {
-  const doc = canonical({ engine: { id: engine.id, version: engine.version, build: engine.build }, printer: req.printer.id, settings: req.settings, ...(req.colors?.changes.length ? { colors: req.colors } : {}) });
+export function settingsHash(req: Pick<SliceRequest, "printer" | "settings" | "colors" | "materials">, engine: SlicerCapabilities["engine"]): string {
+  const doc = canonical({ engine: { id: engine.id, version: engine.version, build: engine.build }, printer: req.printer.id, settings: req.settings, ...(req.colors?.changes.length ? { colors: req.colors } : {}), ...(req.materials ? { materials: req.materials } : {}) });
   return new Sha256().update(new TextEncoder().encode(doc)).digestHex();
 }
 

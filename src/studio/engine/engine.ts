@@ -285,6 +285,12 @@ export class StudioEngine {
     this.requestRender();
   }
 
+  /** v2.7.2: each tool's material colour, for the "tool" colour mode. */
+  setToolColors(colors: string[]) {
+    this.toolpath.setToolColors(colors);
+    this.requestRender();
+  }
+
   setView(patch: Partial<ViewState>) {
     const prev = this.state;
     this.state = { ...prev, ...patch };

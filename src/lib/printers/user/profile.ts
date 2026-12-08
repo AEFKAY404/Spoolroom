@@ -75,6 +75,8 @@ export function checkProfile(p: Pick<UserProfile, "machine" | "process" | "filam
   const warnings: string[] = [];
   const f = machineFacts(m, p.source.vendor ?? null);
   errors.push(...f.reasons);
+  // Several tool heads or a filament changer are qualified per printer in the catalog only (v2.7.2).
+  if (f.tools.kind !== "single") errors.push(`${f.extruders} extruders or tool heads: custom and imported profiles slice with one extruder only.`);
   const nozzle = num(m.nozzle_diameter);
   if (!between(nozzle, 0.1, 1.5)) errors.push(`Nozzle diameter ${Number.isFinite(nozzle) ? `${nozzle} mm` : "is missing"}: Spoolroom slices for 0.1–1.5 mm nozzles.`);
   if (f.bed) {

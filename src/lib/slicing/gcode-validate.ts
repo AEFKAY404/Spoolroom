@@ -89,7 +89,11 @@ const CORRUPT = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFD]/;
  * printer's own pause command must appear exactly once at each planned layer and nowhere else,
  * and no tool command may appear.
  */
-export function validateGeneratedGcode(text: string, printer: SlicingPrinterProfile, settings: PrintSettings, calibration?: SliceCalibration, colors?: { zs: number[] }): GcodeValidation {
+/**
+ * `materials` (v2.7.2): the plate's material slots on a multi-material printer — every tool used
+ * must heat to its own slot's temperature (catches a slot silently printed with another's values).
+ */
+export function validateGeneratedGcode(text: string, printer: SlicingPrinterProfile, settings: PrintSettings, calibration?: SliceCalibration, colors?: { zs: number[] }, materials?: { temps: { first: number; print: number }[] }): GcodeValidation {
   // Calibration steps found at their layer (the first layer above each step's height).
   const stepHit = calibration ? calibration.steps.map(() => 0) : [];
   const cat = printer.catalog ?? null;
@@ -131,6 +135,19 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
   let lastExtrudeLine = -1;
   let heatersOffAt = -1, bedOffAt = -1;
   let m600 = 0;
+  // v2.7.2: several tool heads — each tool must have waited for its own temperature before it
+  // extrudes; T<n> must name a tool the printer has.
+  const toolCount = printer.tools && printer.tools.kind !== "single" ? printer.tools.count : 1;
+  const multiTool = toolCount > 1;
+  let tool = 0;
+  const toolHot = Array.from({ length: toolCount }, () => false);
+  const toolsUsed = new Set<number>();
+  const badTools = new Set<string>();
+  const coldTools = new Set<number>();
+  let toolSwitches = 0;
+  /** Tools whose heating is left to the start macro (seen as parameters, not as a wait). */
+  const macroTools = new Set<number>();
+  const toolTargets = Array.from({ length: Math.max(toolCount, materials?.temps.length ?? 0) }, () => new Set<number>());
   const pauseCmd = printer.filamentChange?.kind === "manual" ? printer.filamentChange.command : null;
   const pauseAt: number[] = [];
   let lines = 0;
@@ -178,12 +195,23 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
     if (pauseCmd && cmd === pauseCmd) pauseAt.push(lastLayerZ);
     if (FORBIDDEN[cmd] && !(cat && cmd === "M302" && m302Ok(line))) forbidden.set(cmd, (forbidden.get(cmd) ?? 0) + 1);
     else if (/^T\d+$/.test(cmd)) {
-      if (cmd !== "T0") toolChanges.push(cmd);
+      if (multiTool) {
+        const t = Number(cmd.slice(1));
+        if (t >= toolCount) badTools.add(cmd);
+        else { if (t !== tool) toolSwitches++; tool = t; }
+      } else if (cmd !== "T0") toolChanges.push(cmd);
     } else if (!known.has(cmd) && !(cat && cmd === "M302") && !(colors?.zs.length && cmd === pauseCmd)) unknown.set(cmd, (unknown.get(cmd) ?? 0) + 1);
     if (cat && !/^[GMT]\d/.test(cmd)) {
       // Firmware macro: temperatures passed as KEY=value parameters count like M104/M140.
       if (cmd === cat.startMacro && !firstExtrusionChecked) macroCalled = true;
       for (const q of parts.slice(1)) {
+        // v2.7.2: per-tool temperatures passed to the start macro (EXTRUDER=…, EXTRUDER1=…): the
+        // macro heats each tool; like single-tool macro heating, Spoolroom can't see it wait.
+        const mt = /^EXTRUDER(\d*)=(\d+(?:\.\d+)?)$/i.exec(q);
+        if (multiTool && mt && cmd === cat.startMacro && !firstExtrusionChecked) {
+          const k = mt[1] ? Number(mt[1]) : 0, v = Number(mt[2]);
+          if (k < toolCount && v >= 150) { toolTargets[k]?.add(v); toolHot[k] = true; macroTools.add(k); }
+        }
         const m = /^([A-Z_]+)=(-?\d+(?:\.\d+)?)$/i.exec(q);
         if (!m || !/TEMP|^BED$|^EXTRUDER$|^HOTEND$|^TARGET$/i.test(m[1])) continue;
         const v = Number(m[2]);
@@ -205,7 +233,11 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
       for (const q of parts.slice(1)) {
         if (!NUMERIC_PARAMS[cmd].includes(q[0]?.toUpperCase())) continue;
         const v = q.slice(1);
-        if (v === "" || !Number.isFinite(Number(v))) {
+        // v2.7.2: an overflowed value is a finite number but no real move: no single relative
+        // extrusion moves a metre of filament, and no absolute position reaches 10 km.
+        const n = Number(v);
+        const huge = q[0]?.toUpperCase() === "E" ? Math.abs(n) > (relE ? 1000 : 1e7) : Math.abs(n) > 1e6;
+        if (v === "" || !Number.isFinite(n) || huge) {
           invalidNumbers++;
           firstInvalid ||= `line ${li + 1}: ${line.slice(0, 60)}`;
         }
@@ -225,6 +257,15 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
       case "M600": m600++; break;
       case "M104": case "M109": {
         const s = arg("S");
+        if (multiTool && s !== undefined) {
+          const named = arg("T");
+          const k = named !== undefined ? named : tool;
+          if (k >= 0 && k < toolCount) {
+            if (s >= 150) toolTargets[printer.tools?.kind === "changer" ? tool : k]?.add(s);
+            if (cmd === "M109" && s >= 150) toolHot[k] = true;
+            else if (s < 150) toolHot[k] = false;
+          } else badTools.add(`${cmd} T${named}`);
+        }
         if (s !== undefined) {
           maxNozzle = Math.max(maxNozzle, s);
           if (s >= 150) heatedNozzle = heatedNozzle || cmd === "M109";
@@ -271,6 +312,10 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
             }
           }
           lastExtrudeLine = li;
+          if (multiTool) {
+            toolsUsed.add(tool);
+            if (!toolHot[tool]) coldTools.add(tool);
+          }
           if (!firstExtrusionChecked) {
             firstExtrusionChecked = true;
             extrudedBeforeHome = !homed;
@@ -299,6 +344,11 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
   else add("homing", "Homes before printing", homed && !extrudedBeforeHome ? "pass" : "fail", homed ? (extrudedBeforeHome ? "Extrudes before homing (G28)." : "G28 runs before the first extrusion.") : "No homing command (G28).");
   if (delegated && (extrudedCold || firstNozzleWait === null) && macroNozzle !== null && macroNozzle >= 150)
     add("heating", "Heats the nozzle before extruding", "warn", `Heating to ${macroNozzle} °C is left to the printer's ${cat!.startMacro} macro (it's passed the temperature). Spoolroom can't see the macro wait for it.`);
+  else if (multiTool && coldTools.size === 0 && [...toolsUsed].some((t) => macroTools.has(t)))
+    add("heating", "Each tool heats before it extrudes", "warn", `Heating ${[...toolsUsed].filter((t) => macroTools.has(t)).sort().map((t) => `T${t}`).join(", ")} is left to the printer's ${cat!.startMacro} macro (it's passed each temperature). Spoolroom can't see the macro wait for it.`);
+  else if (multiTool)
+    add("heating", "Each tool heats before it extrudes", coldTools.size === 0 && toolsUsed.size > 0 ? "pass" : "fail",
+      coldTools.size ? `Extrudes with ${[...coldTools].map((t) => `T${t}`).join(", ")} without first waiting for it to reach at least 150 °C (M109).` : `Every tool used (${[...toolsUsed].sort().map((t) => `T${t}`).join(", ")}) waits for its temperature (M109) before extruding.`);
   else add("heating", "Heats the nozzle before extruding", !extrudedCold && firstNozzleWait !== null ? "pass" : "fail", firstNozzleWait !== null ? `Waits for ${firstNozzleWait} °C (M109) before the first extrusion.` : "Never waits for the nozzle to heat (M109).");
   if (!heatedBed && delegated && macroBed !== null) add("bed", "Heats the bed", "warn", `Bed heating to ${macroBed} °C is left to the printer's ${cat!.startMacro} macro.`);
   else add("bed", "Heats the bed", heatedBed ? "pass" : "warn", heatedBed ? `Waits for the bed at ${firstBedWait} °C (M190).` : "Doesn't wait for the bed temperature (M190).");
@@ -336,7 +386,16 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
       ? `${missing.length} of ${calibration.steps.length} change(s) aren't where expected (first: ${missing[0].command} S${missing[0].value} above ${missing[0].z} mm). The test wouldn't show what it should: re-create it.`
       : `${calibration.steps.length} change(s), each once at its height: ${calibration.steps.map((st) => `${st.command} S${st.value} @ ${st.z} mm`).join(", ")}.`, missing.length ? { z: missing[0].z } : undefined);
   }
-  if (colors?.zs.length) {
+  if (multiTool && materials?.temps.length) {
+    const wrong = [...toolsUsed].filter((t) => { const want = materials.temps[t]; return !want || ![...toolTargets[t]].some((s) => s === want.first || s === want.print); });
+    add("material-temps", "Each material at its own temperature", wrong.length ? "fail" : "pass",
+      wrong.length ? `${wrong.map((t) => `T${t} heats to ${[...toolTargets[t]].join("/") || "nothing"} °C, not material ${t + 1}'s ${materials.temps[t] ? `${materials.temps[t].first}/${materials.temps[t].print}` : "(not set)"} °C`).join("; ")}.`
+        : `${[...toolsUsed].sort().map((t) => `T${t} ${materials.temps[t].print} °C`).join(", ")}.`);
+  }
+  if (multiTool && !colors?.zs.length)
+    add("tool-changes", `Tools on a ${toolCount}-tool printer`, badTools.size ? "fail" : "pass",
+      badTools.size ? `Commands for tools this printer doesn't have: ${[...badTools].join(", ")}.` : `${toolsUsed.size} tool${toolsUsed.size === 1 ? "" : "s"} used (${[...toolsUsed].sort().map((t) => `T${t}`).join(", ")}), ${toolSwitches} tool change${toolSwitches === 1 ? "" : "s"}.`);
+  else if (colors?.zs.length) {
     const tol = Math.max(settings.layerHeight, settings.firstLayerHeight) + 1e-3;
     const unmatched = pauseAt.filter((z) => !colors.zs.some((p) => Math.abs(p - z) <= tol));
     const missing = colors.zs.filter((p) => pauseAt.filter((z) => Math.abs(p - z) <= tol).length !== 1);

@@ -188,6 +188,8 @@ export interface MachineFacts {
   maxZ: number;
   excluded: [number, number][][];
   extruders: number;
+  /** v2.7.2: how material changes (single, physical multi-extruder, or a changer). */
+  tools: ToolArchitecture;
   flavor: string;
   firmware: FirmwareFamily | null;
 }
@@ -197,7 +199,63 @@ export interface MachineFacts {
  * one extruder, Marlin / Marlin 2 / Klipper, an FFF printer, a rectangular printable area (any
  * origin), a build height, and excluded areas Spoolroom can read.
  */
-export function machineFacts(m: Json, vendor: string | null): MachineFacts {
+/**
+ * v2.7.2: how a printer with several extruders (nozzle_diameter entries) changes material — kept
+ * strictly apart:
+ *  - multi-extruder: physical tool heads (IDEX, tool changers), selected with the firmware's own
+ *    T<n>; no single_extruder_multi_material.
+ *  - changer: one nozzle fed by several filaments, switched with T<n> by the firmware itself
+ *    (single_extruder_multi_material).
+ * Fails closed (a reason) on anything Spoolroom can't check: a filament-change or tool-change
+ * template (vendor macros, moves, template code) or firmware duplication modes (copy/mirror).
+ */
+export type ToolArchitecture = { kind: "single" } | { kind: "multi-extruder"; count: number } | { kind: "changer"; count: number };
+
+/**
+ * OrcaSlicer 2.4.2's per-extruder options (PrintConfigDef::m_extruder_option_keys, less
+ * default_filament_profile). Desktop OrcaSlicer resizes each to the number of nozzles when it
+ * loads a printer preset (Preset::normalize → set_num_extruders: truncate, or extend with the
+ * last value); the engine bridge doesn't, so Spoolroom sends them normalised (perToolValues).
+ */
+export const EXTRUDER_OPTION_KEYS = [
+  "extruder_type", "nozzle_diameter", "default_nozzle_volume_type", "min_layer_height", "max_layer_height", "extruder_offset",
+  "extruder_printable_height", "nozzle_volume", "nozzle_type", "nozzle_flush_dataset",
+  "retraction_length", "z_hop", "z_hop_types", "travel_slope", "retract_lift_above", "retract_lift_below", "retract_lift_enforce", "retraction_speed", "deretraction_speed",
+  "retract_before_wipe", "retract_restart_extra", "retraction_minimum_travel", "wipe", "wipe_distance",
+  "retract_when_changing_layer", "retract_length_toolchange", "retract_restart_extra_toolchange", "extruder_colour",
+  "retraction_distances_when_cut", "long_retractions_when_cut",
+] as const;
+
+/** The machine's per-extruder options with exactly `n` values each, as desktop OrcaSlicer normalises them. */
+export function perToolValues(m: Json, n: number): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const k of EXTRUDER_OPTION_KEYS) {
+    const v = m[k];
+    if (v === undefined || v === null) continue;
+    const list = (Array.isArray(v) ? v : [v]).map((x) => text(x));
+    if (!list.length) continue;
+    out[k] = Array.from({ length: n }, (_, i) => list[Math.min(i, list.length - 1)]);
+  }
+  return out;
+}
+
+export function toolArchitecture(m: Json, name: string): { arch: ToolArchitecture; reason: string | null } {
+  const nozzles = Array.isArray(m.nozzle_diameter) ? m.nozzle_diameter : [m.nozzle_diameter];
+  const n = nozzles.length;
+  if (n <= 1) return { arch: { kind: "single" }, reason: null };
+  const fail = (why: string) => ({ arch: { kind: "single" } as ToolArchitecture, reason: `${n} extruders or tool heads: ${why}` });
+  if (/\b(copy|mirror|duplicat)/i.test(name)) return fail("copy and mirror modes are firmware duplication modes Spoolroom doesn't drive.");
+  const change = filamentChangeOf(text(m.change_filament_gcode));
+  if (change.kind !== "none") return fail(`the printer's filament-change G-code (${change.kind === "manual" ? change.command : change.commands.slice(0, 3).join(", ")}) isn't a plain tool change Spoolroom can check.`);
+  const tc = text(m.toolchange_gcode ?? m.tool_change_gcode).trim();
+  if (tc) return fail("the printer's tool-change G-code is a vendor sequence Spoolroom can't check.");
+  // Per-extruder lists shorter or longer than the tool count are normalised as desktop OrcaSlicer
+  // does (perToolValues), never left to the engine.
+  const semm = ["1", "true"].includes(text(Array.isArray(m.single_extruder_multi_material) ? (m.single_extruder_multi_material as unknown[])[0] : m.single_extruder_multi_material).trim().toLowerCase());
+  return { arch: semm ? { kind: "changer", count: n } : { kind: "multi-extruder", count: n }, reason: null };
+}
+
+export function machineFacts(m: Json, vendor: string | null, name = ""): MachineFacts {
   const reasons: string[] = [];
   const nozzles = Array.isArray(m.nozzle_diameter) ? m.nozzle_diameter : [m.nozzle_diameter];
   const extruders = nozzles.length;
@@ -206,7 +264,8 @@ export function machineFacts(m: Json, vendor: string | null): MachineFacts {
   const rect = area ? rectOf(area) : null;
   const maxZ = num(m.printable_height);
   if (vendor === "BBL") reasons.push("Bambu Lab printers use Bambu's own print-job format, with printer-specific calibration, AMS and firmware commands. Spoolroom can't produce verified plain G-code for them.");
-  if (extruders !== 1) reasons.push(`${extruders} extruders or tool heads: Spoolroom slices for single-extruder printers only.`);
+  const tools = toolArchitecture(m, name);
+  if (tools.reason) reasons.push(tools.reason);
   if (!firmwareOf(m)) reasons.push(`G-code flavor “${flavor}” isn't supported yet (Marlin and Klipper only).`);
   if (text(m.printer_technology || "FFF") !== "FFF") reasons.push("Not an FFF printer.");
   if (!area) reasons.push("The printable area in the profile isn't a valid list of points.");
@@ -239,7 +298,7 @@ export function machineFacts(m: Json, vendor: string | null): MachineFacts {
     if (!bedArea || (x1 - x0) * (y1 - y0) > 0.25 * bedArea) reasons.push("The excluded bed area in the profile isn't a simple shape Spoolroom can check against.");
     else excluded = [[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]];
   }
-  return { reasons, rect, bed, maxZ, excluded, extruders, flavor, firmware: firmwareOf(m) };
+  return { reasons, rect, bed, maxZ, excluded, extruders, tools: tools.arch, flavor, firmware: firmwareOf(m) };
 }
 
 /**

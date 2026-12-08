@@ -116,10 +116,61 @@ stay on hold.
    and seam painting), parameter modifiers and negative volumes, per-object settings, height
    ranges and manual layer-height profiles — with a new corresponding-source archive and
    requalification.
-8. **v2.7 Multi-material and machine expansion** (C/D).
-9. **v2.8 Reach** (E): offline use (installable app, cached engine and profiles) and broader
-   browser compatibility; touch-friendly tablet workflows; STEP/STP import investigation
-   (licence, WASM size and accuracy of a CAD kernel; import only if all three are acceptable).
+8. **v2.7 Multi-material and machine expansion** (C/D) — v2.7.0 engine expansion and v2.7.1
+   colour changes by height released; **v2.7.2 automatic multi-material printing** in progress
+   (qualified multi-extruder printers and filament changers, material palette and assignment,
+   material painting, prime tower and purge, purge-waste optimisation in Lab).
+9. **v2.8 Printer compatibility expansion** (D): Bambu Lab print-job packaging (only with a
+   validator for its machine commands), RepRapFirmware and Repetier, circular and irregular beds,
+   four- and five-tool printers (`docs/V2_7_AUDIT.md`).
+10. **v2.9 Platform expansion** (E): offline use (installable app, cached engine and profiles),
+    broader browser compatibility, touch-friendly tablet workflows.
+11. **v2.10 Interoperability** (E): STEP/STP import (only if the CAD kernel's licence, WASM size
+    and accuracy are all acceptable), richer 3MF exchange with other slicers.
+12. **v2.11 Experience refinement** (E): interactive visual explanations of slicing settings;
+    deterministic **Print Intent** presets (a stated goal mapped to fixed, documented setting
+    changes, never inferred); shareable intent + settings recipes.
+13. **v2.12 Spoolroom Learn** (E) — mascot-guided onboarding and curated interactive lessons;
+    see [Spoolroom Learn](#v212--spoolroom-learn-planned).
+14. **v2.13 Advanced geometry tools** (E): booleans and text on a reviewed CSG library (licence,
+    size, lazy loading), further mesh tools.
+15. **v2.14 Performance, benchmarks and physical qualification** (A/D): performance work against
+    published benchmarks; supervised physical prints to move printers from experimental to
+    physically validated.
+
+Spoolroom Connect (printer connectivity) and AI features stay on hold throughout.
+
+### v2.12 — Spoolroom Learn (planned)
+
+Optional, non-intrusive education built on Studio's real tools. Roadmap only: no implementation
+yet. **Design dependency:** the mascot's visual identity, character, expressions, animations and
+personality are designed separately (not by this project's implementation work); nothing is
+designed or generated for it until that work is delivered.
+
+1. **Mascot-guided onboarding** — an original animated Spoolroom mascot; first-time onboarding;
+   interactive product tours that progress when the user performs the real action in Studio;
+   contextual guidance; replayable and skippable tours; a setting that turns mascot guidance off
+   entirely; progress kept locally, without an account.
+2. **Spoolroom Learn / Academy** — a curated library of interactive 3D-printing lessons with
+   beginner, intermediate and advanced paths; lessons that teach Spoolroom's own tools; built-in
+   practice models; isolated practice workspaces that never modify the user's projects;
+   interactive settings explanations; hands-on challenges; real slicing experiments; completion
+   by performing the action; learning progress saved locally.
+3. **Proposed curriculum** — first print and Studio navigation; importing and preparing models;
+   walls, infill and layer height; supports and adhesion; orientation and arrangement; cutting,
+   splitting and multiple plates; mesh analysis and repair; support and seam painting; modifier
+   meshes and negative volumes; per-object settings and variable layer height; printer and
+   material calibration; multi-material printing; Preflight and troubleshooting; Spoolroom Lab,
+   Budget and slice comparison; G-code inspection; local projects and recipes.
+4. **Contextual education** — optional first-use guidance for advanced tools; context-sensitive
+   links to the relevant lesson; visual explanations of slicing parameters; troubleshooting
+   lessons linked from Preflight warnings; guided experiments that show real printing
+   trade-offs on the real engine.
+5. **Architecture** — deterministic scripted interactions (no AI); lessons built on actual Studio
+   capabilities; versioned, maintainable lesson content; appropriately licensed practice models;
+   lesson assets and mascot animations lazy-loaded; reduced-motion respected; education optional
+   and non-intrusive; local-only processing and account-free public access preserved; no paid
+   infrastructure.
 
 Booleans, negative volumes and text need a robust CSG library; they follow once one is reviewed
 (licence, size, lazy loading), and negative volumes need the engine milestone or a baked boolean.

@@ -14,16 +14,18 @@ interface Pending {
   x0: number; y0: number; z0: number; x1: number; y1: number; z1: number;
   dx: number; dy: number; dz: number; len: number;
   e: number; feature: number; speedQ: number; layer: number; t0: number; t1: number;
+  /** v2.7.2: the tool (or filament) extruding. */
+  tool: number;
 }
 
 const emptyPending = (): Pending => ({
   active: false, x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0, dx: 0, dy: 0, dz: 0, len: 0,
-  e: 0, feature: 0, speedQ: 0, layer: 0, t0: 0, t1: 0,
+  e: 0, feature: 0, speedQ: 0, layer: 0, t0: 0, t1: 0, tool: 0,
 });
 
 class ChunkWriter {
   count = 0;
-  pos!: Float32Array; feature!: Uint8Array; speed!: Uint16Array; flow!: Uint16Array;
+  pos!: Float32Array; feature!: Uint8Array; tool!: Uint8Array; speed!: Uint16Array; flow!: Uint16Array;
   layer!: Float32Array; seq!: Float32Array; t0!: Float32Array; t1!: Float32Array;
   constructor(readonly kind: SegmentChunk["kind"], readonly size: number) {
     this.alloc();
@@ -33,6 +35,7 @@ class ChunkWriter {
     this.count = 0;
     this.pos = new Float32Array(n * 6);
     this.feature = new Uint8Array(n);
+    this.tool = new Uint8Array(n);
     this.speed = new Uint16Array(n);
     this.flow = new Uint16Array(n);
     this.layer = new Float32Array(n);
@@ -49,7 +52,7 @@ class ChunkWriter {
     const n = this.count;
     const chunk: SegmentChunk = {
       kind: this.kind, count: n,
-      pos: this.pos.slice(0, n * 6), feature: this.feature.slice(0, n), speed: this.speed.slice(0, n),
+      pos: this.pos.slice(0, n * 6), feature: this.feature.slice(0, n), tool: this.tool.slice(0, n), speed: this.speed.slice(0, n),
       flow: this.flow.slice(0, n), layer: this.layer.slice(0, n), seq: this.seq.slice(0, n),
       t0: this.t0.slice(0, n), t1: this.t1.slice(0, n),
     };
@@ -135,6 +138,7 @@ export class ToolpathBuilder implements AnalyzerObserver {
   private bezier = 0;
   private volumeUnknown = false;
   private tools = new Set<number>();
+  private curTool = 0;
   /** Bounds of extrusion seen before any layer comment (start-up or model: decided later). */
   private preBounds: Bounds3 | null = null;
 
@@ -182,6 +186,7 @@ export class ToolpathBuilder implements AnalyzerObserver {
     arc: 0 | 2 | 3 | 5, i: number, j: number, r: number, plane: number, tool: number,
   ) {
     this.summary.moves++;
+    this.curTool = tool;
     if (f > 0) this.sawF = true;
     if (eVolume && e !== 0) this.volumeUnknown = true;
     const speed = f > 0 ? f / 60 : DEFAULT_SPEED;
@@ -269,7 +274,7 @@ export class ToolpathBuilder implements AnalyzerObserver {
     if (!this.drawLayer(layer)) return;
     const speedQ = Math.min(65535, Math.round(speed * 10));
     const p = this.pe;
-    if (p.active && p.feature === feature && p.layer === layer.index && p.speedQ === speedQ && p.x1 === x0 && p.y1 === y0 && p.z1 === z0) {
+    if (p.active && p.feature === feature && p.tool === this.curTool && p.layer === layer.index && p.speedQ === speedQ && p.x1 === x0 && p.y1 === y0 && p.z1 === z0) {
       const ux = (x1 - x0) / len, uy = (y1 - y0) / len, uz = (z1 - z0) / len;
       const pf = p.e / p.len;
       if (ux * p.dx + uy * p.dy + uz * p.dz > 0.99995 && Math.abs(flowV - pf) <= 0.03 * pf) {
@@ -279,7 +284,7 @@ export class ToolpathBuilder implements AnalyzerObserver {
       }
     }
     this.flushExtrude();
-    Object.assign(p, { active: true, x0, y0, z0, x1, y1, z1, dx: (x1 - x0) / len, dy: (y1 - y0) / len, dz: (z1 - z0) / len, len, e, feature, speedQ, layer: layer.index, t0, t1: this.time });
+    Object.assign(p, { active: true, x0, y0, z0, x1, y1, z1, dx: (x1 - x0) / len, dy: (y1 - y0) / len, dz: (z1 - z0) / len, len, e, feature, speedQ, layer: layer.index, t0, t1: this.time, tool: this.curTool });
   }
 
   private travel(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, len: number, speed: number, t0: number) {
@@ -421,6 +426,7 @@ export class ToolpathBuilder implements AnalyzerObserver {
     const k = w.count;
     w.pos.set([p.x0, p.y0, p.z0, p.x1, p.y1, p.z1], k * 6);
     w.feature[k] = p.feature;
+    w.tool[k] = Math.min(255, p.tool);
     w.speed[k] = p.speedQ;
     w.flow[k] = Math.min(65535, Math.round((p.e / p.len) * 100000));
     w.layer[k] = p.layer;
@@ -543,7 +549,7 @@ export class ToolpathBuilder implements AnalyzerObserver {
     }
     if (s.truncatedAfterLayer !== null) warn("truncated", `Geometry budget reached: layers after ${s.truncatedAfterLayer} aren't drawn. Statistics cover the whole file.`);
     if (this.drawnTravel >= this.opts.budget.travel) warn("travel_limited", `Only the first ${this.opts.budget.travel.toLocaleString("en")} travel moves are drawn (device limit). Extrusion and statistics aren't affected.`);
-    if (this.tools.size > 1) warn("multi_tool", `${this.tools.size} tools extrude; colours don't distinguish tools yet.`);
+    if (this.tools.size > 1) warn("multi_tool", `${this.tools.size} tools extrude; Preview’s “By material” colours show which (for slices made here).`);
     if (s.extrudeSegments === 0) warn("no_geometry", "No extrusion moves were found to draw.");
     return s;
   }
