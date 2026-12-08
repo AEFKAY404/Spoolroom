@@ -8,7 +8,7 @@ import { existsSync } from "node:fs";
 import { waitForStudio } from "./helpers";
 
 /** The guide's artwork ships with the hosted site only (not in the public source export). */
-const ART = existsSync("public/mascot/v1/manifest.json");
+const ART = existsSync("public/mascot/v2/manifest.json");
 
 type Store = { getSnapshot(): { meshes: { id: string; name: string; transform: { position: number[]; rotationDeg: number[]; scale: number[] } }[] }; addShape(k: string): void; select(id: string): void; rotateBy(a: number, d: number): void; setTransforms(m: Map<string, unknown>): void };
 const main = (page: Page) => page.evaluate(() => {
@@ -101,7 +101,8 @@ test("contextual hints in Assisted; Independent removes unsolicited guidance", a
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByTestId("command-input").fill("independent");
   await page.keyboard.press("Enter");
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("spoolroom.guidance.v1")!).mode)).toBe("independent");
+  // The palette runs a command just after it closes.
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("spoolroom.guidance.v1")!).mode)).toBe("independent");
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await page.keyboard.press("o");
   await page.waitForTimeout(800);
@@ -145,10 +146,10 @@ test("guide artwork: loaded lazily from the manifest, clear of controls, still u
   page.on("request", (r) => { const u = new URL(r.url()); if (u.pathname.startsWith("/mascot/")) mascotRequests.push(u.pathname); });
   await open(page);
   const art = page.getByTestId("mascot").locator("img[data-mascot-asset]");
-  await expect(art).toHaveAttribute("data-mascot-asset", "/mascot/v1/poses/greeting.webp");
+  await expect(art).toHaveAttribute("data-mascot-asset", "/mascot/v2/poses/playful/waving.webp");
   await expect.poll(() => art.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
   // Only the manifest and the art on screen, from this origin.
-  expect(mascotRequests.sort()).toEqual(["/mascot/v1/manifest.json", "/mascot/v1/poses/greeting.webp"]);
+  expect(mascotRequests.sort()).toEqual(["/mascot/v2/manifest.json", "/mascot/v2/poses/playful/waving.webp"]);
   expect(await art.evaluate((i) => getComputedStyle(i).animationName)).toBe("none");
   await expect.poll(() => covered(page)).toEqual([]);
   // Painting opens a toolbar at the bottom: the guide moves off it.
@@ -179,5 +180,82 @@ test.describe("tablet", () => {
     await open(page);
     await expect(page.getByTestId("mascot").locator("img[data-mascot-asset]")).toBeVisible();
     await expect.poll(() => covered(page)).toEqual([]);
+  });
+});
+
+
+// ---- the Learn world (/learn, v2.11.1) -------------------------------------------------------------
+
+const progressWith = (lessons: Record<string, { status: "started" | "done"; step: number; at: string }>) => JSON.stringify({ v: 1, lessons });
+
+test("Learn world: every lesson on the journey, postcards, deep links, no engine or Studio", async ({ page }) => {
+  const reqs: string[] = [];
+  page.on("request", (r) => reqs.push(new URL(r.url()).pathname));
+  await page.goto("/learn");
+  await expect(page.getByTestId("learn-world")).toBeVisible();
+  await expect(page.getByTestId("learn-primary")).toHaveText(/Start your adventure/);
+  await expect(page.getByTestId("learn-primary")).toHaveAttribute("href", "/slice#learn=studio-tour");
+  // The registry, all of it, across three worlds.
+  for (const id of ["beginner", "intermediate", "advanced"]) await expect(page.getByTestId(`learn-world-${id}`)).toBeVisible();
+  const stops = page.locator('[data-testid^="learn-lesson-"]');
+  expect(await stops.count()).toBe(36);
+  await expect(page.getByTestId("learn-lesson-alignment-pins")).toContainText("Parts that line up perfectly");
+  // A postcard says what the lesson teaches and asks of the device, then deep-links into Studio.
+  await page.getByTestId("learn-lesson-walls-infill-layers").click();
+  const card = page.getByTestId("learn-postcard");
+  await expect(card).toContainText("What's hiding inside your print?");
+  await expect(card).toContainText("What you'll do");
+  await expect(card.getByTestId("postcard-requirements")).toContainText("untouched");
+  await expect(card.getByTestId("postcard-start")).toHaveAttribute("href", "/slice#learn=walls-infill-layers");
+  await page.keyboard.press("Escape");
+  await expect(card).toHaveCount(0);
+  // Light: neither the slicing engine nor Studio's workers load here.
+  expect(reqs.filter((p) => /engines|slicer|worker/.test(p))).toEqual([]);
+  // Badges only for what was done.
+  await expect(page.getByTestId("badge-first-steps")).toHaveAttribute("data-earned", "false");
+});
+
+test("Learn world: saved progress continues, celebrates new completions, counts badges", async ({ page }) => {
+  await page.addInitScript((p) => { if (!sessionStorage.getItem("seeded")) { localStorage.setItem("spoolroom.learn.v1", p); sessionStorage.setItem("seeded", "1"); } }, progressWith({ "studio-tour": { status: "done", step: 0, at: "2026-12-01T10:00:00Z" }, "first-slice": { status: "started", step: 1, at: "2026-12-02T10:00:00Z" } }));
+  await page.goto("/learn");
+  await expect(page.getByTestId("learn-primary")).toHaveText(/Continue learning/);
+  await expect(page.getByTestId("learn-primary")).toHaveAttribute("href", "/slice#learn=first-slice");
+  await expect(page.getByTestId("learn-lesson-studio-tour")).toHaveAttribute("data-status", "done");
+  await expect(page.getByTestId("learn-lesson-first-slice")).toHaveAttribute("data-status", "started");
+  await expect(page.getByTestId("learn-world-beginner").getByTestId("world-progress")).toHaveAttribute("data-done", "1");
+  await expect(page.getByTestId("badge-first-steps")).toHaveAttribute("data-earned", "true");
+  await expect(page.getByTestId("learn-recent")).toContainText("Your first slice");
+  // The first visit only records what was done; finishing another lesson is celebrated next time.
+  await expect(page.getByTestId("learn-celebration")).toHaveCount(0);
+  await page.evaluate(() => { const p = JSON.parse(localStorage.getItem("spoolroom.learn.v1")!); p.lessons["first-slice"] = { status: "done", step: 0, at: "2026-12-03T10:00:00Z" }; localStorage.setItem("spoolroom.learn.v1", JSON.stringify(p)); });
+  await page.reload();
+  await expect(page.getByTestId("learn-celebration")).toContainText("Your first slice");
+  await expect(page.getByTestId("learn-celebration")).toContainText("Next:");
+});
+
+test("Learn world: the guide animates with the real atlas, and holds still under reduced motion", async ({ page, browser }) => {
+  test.skip(!ART, "no guide artwork in this checkout");
+  // Independent mode in Studio still means the full Learn experience here (it's intentional).
+  await page.addInitScript(() => localStorage.setItem("spoolroom.guidance.v1", JSON.stringify({ v: 1, mode: "independent", welcomed: true, mascot: true, mascotAnimations: true, dismissed: [] })));
+  await page.goto("/learn");
+  const duck = page.getByTestId("learn-hero-duck").locator("[data-mascot-animation]");
+  await expect(duck).toHaveAttribute("data-mascot-animation", "talking");
+  // Talking is bounded, then the landing duck breathes.
+  await expect(duck).toHaveAttribute("data-mascot-animation", "idle-breathing", { timeout: 6000 });
+  await expect.poll(() => duck.getAttribute("data-frame"), { timeout: 4000 }).not.toBe("0");
+  const ctx = await browser.newContext({ reducedMotion: "reduce" });
+  const still = await ctx.newPage();
+  await still.goto("/learn");
+  await expect(still.getByTestId("learn-hero-duck").locator("img[data-mascot-asset]")).toHaveAttribute("data-mascot-asset", "/mascot/v2/poses/playful/waving.webp");
+  await expect(still.getByTestId("learn-hero-duck").locator("[data-mascot-animation]")).toHaveCount(0);
+  await ctx.close();
+});
+
+test.describe("Learn world on a tablet", () => {
+  test.use({ viewport: { width: 1194, height: 834 }, hasTouch: true });
+  test("lays out without horizontal scrolling and keeps the start action in view", async ({ page }) => {
+    await page.goto("/learn");
+    await expect(page.getByTestId("learn-primary")).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   });
 });

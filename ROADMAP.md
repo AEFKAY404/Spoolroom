@@ -99,7 +99,11 @@ geometry tools as **2.11.0**.
    progress, contextual troubleshooting and educational content. The duck mascot's visual
    direction is approved; Mascot v1 uses sprites extracted from the approved artwork sheets
    (versioned manifest, static art, presentational motion only).
-   - **Follow-up: Mascot v2 asset upgrade**, when the detailed asset package is delivered:
+   - **Mascot v2** (released in 2.11.1 with the redesigned Learn page): the approved package's
+     outfits, poses, expressions and idle / blink / talk atlases. **Remaining follow-up:** the
+     package's planned sequences (waving, walking, thinking, pointing, jumping, celebrating,
+     laughing, head nod and shake, sleeping), integrated through the manifest when delivered.
+   - **Earlier note — Mascot v2 asset upgrade**, when the detailed asset package is delivered:
      consistent master proportions, complete outfit-specific pose libraries, more expressions,
      frame-by-frame animation (blinking, talking, waving, walking, pointing, thinking,
      celebration sequences), Maker props, more educational poses, better small stickers and

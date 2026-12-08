@@ -2,6 +2,37 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.11.1 — Learn Experience & Mascot v2
+
+- **A new Learn page** (`/learn`): a character-led workshop world instead of a list.
+  - **Hero:** the guide breathes on a build plate, greets you (with real talking frames), and
+    offers a tip when tapped. "Start your adventure" becomes "Continue learning" when this
+    browser has an unfinished lesson.
+  - **Where to start:** the recommended first lesson, a featured challenge ("Can you make this
+    model use less filament?") and recently explored lessons.
+  - **Three worlds:** The First Layer, The Maker's Workshop and The Print Laboratory. Every
+    existing lesson sits on a trail with its own cover, a curious title, duration, difficulty,
+    status and device needs; a postcard says what you'll learn and do before you start.
+  - **Badges:** workshop badges for what you actually finished, kept locally (not
+    certifications), and a celebration when you come back from a completed lesson with the
+    next one suggested.
+  - **Nothing locked**, no streaks, no account. The page loads neither Studio nor the slicing
+    engine, and works offline once visited.
+- **Mascot v2:** the approved character package replaces the cropped v1 art.
+  - Three outfits; poses, expressions and the Maker's educational poses.
+  - The real animation atlases: idle breathing, intermittent blinking, and bounded talking. A
+    player that understands the multi-row atlases and per-frame timing, pauses offscreen and in
+    hidden tabs, and holds still under reduced motion or the animation preference.
+  - All art shares one registration, so changing poses doesn't move the character.
+  - Lessons still ask for states (thinking, explaining, celebrating…); the manifest picks the art.
+  - Waving, walking and other sequences are planned by the package and not yet delivered: they
+    are not shown.
+- **Lessons in Studio:** the guide talks as each step appears, then settles into the step's
+  pose. A progress bar and the lesson's goal show on the first step. The recap suggests the
+  next lesson and starts it in place; the practice workspace stays isolated when switching.
+- **Licensing:** the duck artwork stays separate from the open-source code and out of the
+  public repository; Learn works without it.
+
 ## 2.11.0 — Geometry tools
 
 - **Cut with connectors:** the Cut tool can add round or square alignment pins with matching

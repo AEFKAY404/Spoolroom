@@ -12,12 +12,13 @@
  * turns animations off or the system asks for reduced motion.
  */
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { frameHold, nextFrame } from "./sprite-timing";
 import { X } from "lucide-react";
 import { cn } from "@/components/ui/cn";
 import { mascotAnimates, useGuidance } from "./guidance";
 import {
-  loadMascotManifest, MASCOT, mascotManifest, onMascotManifest, resolveMascot,
-  type MascotAsset, type MascotExpression, type MascotOutfit, type MascotSize, type MascotState,
+  atlasCell, loadMascotManifest, MASCOT, mascotManifest, onMascotManifest, resolveAnimation, resolveMascot,
+  type MascotAsset, type MascotAtlas, type MascotExpression, type MascotOutfit, type MascotSize, type MascotState,
 } from "./mascot-manifest";
 
 /** The manifest, loaded on first use only. */
@@ -33,27 +34,115 @@ function useManifest(enabled: boolean) {
   return m;
 }
 
-/** The artwork alone (inline: dialogs, the library). Nothing when the guide is hidden or unavailable. */
-export function MascotArt({ state, size = "compact", outfit = "premium", expression, scale = 1, className, motion }: {
+/**
+ * The artwork alone (inline: dialogs, the Learn pages). Nothing when the guide is hidden or the
+ * art is unavailable (the open-source build ships without it).
+ *
+ * `animation`: "idle" breathes, "blink" blinks now and then, "talk" talks for `talkMs` and then
+ * blinks. Animation needs full size and the standing state (the atlases show the standing duck);
+ * otherwise, and with animations off or reduced motion, the static pose shows.
+ */
+export function MascotArt({ state, size = "compact", outfit = "premium", expression, scale = 1, className, motion, animation, talkMs = 2400, after = "blink", height, eager, fluid }: {
   state: MascotState; size?: MascotSize; outfit?: MascotOutfit; expression?: MascotExpression; scale?: number; className?: string;
   motion?: "float" | "bounce";
+  animation?: "idle" | "blink" | "talk";
+  talkMs?: number;
+  /** After talking: blink now and then (quiet), breathe (the page's main character), or settle into the state's pose. */
+  after?: "blink" | "idle" | "pose";
+  /** Display height in CSS pixels (overrides the asset's intended size × scale). */
+  height?: number;
+  /** Load at once (the page's main character) instead of lazily. */
+  eager?: boolean;
+  /** Fill the parent (a square box the caller sizes with CSS); `height` then only picks the atlas resolution. */
+  fluid?: boolean;
 }) {
   const prefs = useGuidance();
   const m = useManifest(prefs.mascot);
   const [failed, setFailed] = useState<string | null>(null);
+  const [talked, setTalked] = useState(false);
+  useEffect(() => {
+    if (animation !== "talk" || after !== "pose") return;
+    const t = setTimeout(() => setTalked(true), talkMs);
+    return () => clearTimeout(t);
+  }, [animation, after, talkMs]);
   if (!prefs.mascot || !m) return null;
-  let asset: MascotAsset | null = resolveMascot(m, state, size, outfit, expression);
-  if (asset && failed === asset.path && asset.fallback) asset = m.assets[asset.fallback] ?? null;
+  const asset: MascotAsset | null = resolveMascot(m, state, size, outfit, expression);
   if (!asset || failed === asset.path) return null;
-  const h = Math.round(asset.display.height * scale);
+  const h = Math.round(height ?? asset.display.height * scale);
   const w = Math.round((asset.width / asset.height) * h);
   const animate = mascotAnimates(prefs);
+  if (animate && animation && size === "full" && !(after === "pose" && talked)) {
+    const atlas = (id: MascotAtlas["id"]) => resolveAnimation(m, asset.outfit, id);
+    const first = animation === "idle" ? atlas("idle-breathing") : animation === "talk" ? atlas("talking") : atlas("blinking");
+    if (first) return <SpritePlayer first={first} then={animation === "talk" ? (after === "pose" ? null : atlas(after === "idle" ? "idle-breathing" : "blinking")) : null} firstMs={animation === "talk" ? talkMs : Infinity} size={h} fluid={fluid} poster={asset} className={className} />;
+  }
   return (
     // eslint-disable-next-line @next/next/no-img-element -- static, versioned local artwork
-    <img src={asset.path} alt="" width={w} height={h} draggable={false} decoding="async" onError={() => setFailed(asset!.path)}
+    <img src={asset.path} alt="" width={w} height={h} draggable={false} decoding="async" loading={eager ? "eager" : "lazy"} onError={() => setFailed(asset.path)}
       className={cn("shrink-0 select-none", animate && motion === "float" && "sr-guide-float", animate && motion === "bounce" && "sr-guide-bounce", className)}
-      style={{ width: w, height: h, objectPosition: `${asset.anchor.x * 100}% ${asset.anchor.y * 100}%` }}
+      style={fluid ? { width: "100%", height: "100%", objectFit: "contain" } : { width: w, height: h }}
       data-mascot-asset={asset.path} data-mascot-kind={asset.kind} />
+  );
+}
+
+/**
+ * Plays an atlas (row-major cells, per-frame holds). The first animation runs for `firstMs`, then
+ * `then` (talking → blinking). Stops while offscreen or the tab is hidden; the poster (the same
+ * registration) shows until the atlas has loaded and if it can't.
+ */
+function SpritePlayer({ first, then, firstMs, size, fluid, poster, className }: { first: MascotAtlas; then: MascotAtlas | null; firstMs: number; size: number; fluid?: boolean; poster: MascotAsset; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [current, setCurrent] = useState(first);
+  const [frame, setFrame] = useState(0);
+  const [ready, setReady] = useState(false);
+  const [running, setRunning] = useState(true);
+  const src = size <= 160 ? current.small : current.path;
+  // Load the atlas before showing it (no flash of an empty cell).
+  useEffect(() => {
+    let live = true;
+    const img = new Image();
+    img.onload = () => { if (live) setReady(true); };
+    img.onerror = () => { if (live) setReady(false); };
+    img.src = src;
+    return () => { live = false; };
+  }, [src]);
+  // Offscreen or hidden: stop.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let visible = true, shown = !document.hidden;
+    const update = () => setRunning(visible && shown);
+    const io = typeof IntersectionObserver === "function" ? new IntersectionObserver((es) => { visible = es.some((x) => x.isIntersecting); update(); }) : null;
+    io?.observe(el);
+    const vis = () => { shown = !document.hidden; update(); };
+    document.addEventListener("visibilitychange", vis);
+    return () => { io?.disconnect(); document.removeEventListener("visibilitychange", vis); };
+  }, []);
+  // Talking is bounded: after firstMs, switch to the follow-up animation (or hold the first frame).
+  useEffect(() => {
+    if (!Number.isFinite(firstMs) || current !== first) return;
+    const t = setTimeout(() => { setFrame(0); if (then) setCurrent(then); else setRunning(false); }, firstMs);
+    return () => clearTimeout(t);
+  }, [first, then, firstMs, current]);
+  useEffect(() => {
+    if (!running || !ready) return;
+    const hold = frameHold(current, frame, Math.random());
+    const t = setTimeout(() => setFrame((f) => nextFrame(current, f)), hold);
+    return () => clearTimeout(t);
+  }, [running, ready, current, frame]);
+  const { col, row } = atlasCell(current, frame);
+  return (
+    <div ref={ref} role="presentation" className={cn("relative shrink-0 select-none", className)} style={fluid ? { width: "100%", height: "100%" } : { width: size, height: size }}
+      data-mascot-asset={poster.path} data-mascot-kind={poster.kind} data-mascot-animation={current.id} data-frame={frame}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- static, versioned local artwork */}
+      {!ready && <img src={poster.path} alt="" width={size} height={size} draggable={false} className="absolute inset-0 h-full w-full" />}
+      {ready && <div aria-hidden className="absolute inset-0" style={{
+        backgroundImage: `url(${src})`, backgroundRepeat: "no-repeat",
+        // Percentages: the cell fills the box whatever its CSS size (row-major cells).
+        backgroundSize: `${current.columns * 100}% ${current.rows * 100}%`,
+        backgroundPosition: `${current.columns > 1 ? (col / (current.columns - 1)) * 100 : 0}% ${current.rows > 1 ? (row / (current.rows - 1)) * 100 : 0}%`,
+      }} />}
+    </div>
   );
 }
 
@@ -69,6 +158,8 @@ export interface MascotProps {
   dialogue?: React.ReactNode;
   /** Changing this replays the dialogue transition (e.g. the lesson step). */
   dialogueKey?: string | number;
+  /** Talk briefly (the real talking frames) whenever the dialogue changes, then settle into the pose. */
+  talk?: boolean;
   scale?: number;
   visible?: boolean;
   onHide?: () => void;
@@ -76,7 +167,7 @@ export interface MascotProps {
   children?: React.ReactNode;
 }
 
-export function Mascot({ state, pose, expression = "neutral", outfit = "premium", size = "full", dialogue, dialogueKey, scale = 1, visible = true, onHide, children }: MascotProps) {
+export function Mascot({ state, pose, expression = "neutral", outfit = "premium", size = "full", dialogue, dialogueKey, talk, scale = 1, visible = true, onHide, children }: MascotProps) {
   const s = state ?? pose ?? "idle";
   const prefs = useGuidance();
   const root = useRef<HTMLDivElement>(null);
@@ -103,7 +194,9 @@ export function Mascot({ state, pose, expression = "neutral", outfit = "premium"
     <div ref={root} className={cn("pointer-events-none fixed z-[65] flex max-w-[min(380px,calc(100vw-2rem))] items-end gap-2 *:pointer-events-auto", animate && "sr-guide-enter")}
       style={{ left: 16, bottom: 16, visibility: "hidden" }}
       data-testid="mascot" data-pose={s} data-state={s} data-expression={expression} data-outfit={outfit} data-size={size} role="complementary" aria-label={MASCOT.name}>
-      <MascotArt state={s} size={size} outfit={outfit} expression={expression} scale={scale}
+      <MascotArt key={talk ? String(dialogueKey) : undefined} state={s} size={size} outfit={outfit} expression={expression} scale={scale}
+        animation={talk && size === "full" ? "talk" : undefined} after="pose" talkMs={1800}
+        height={size === "full" ? Math.round(130 * scale) : size === "compact" ? Math.round(64 * scale) : undefined}
         motion={s === "celebrating" || s === "encouraging" ? "bounce" : size === "full" ? "float" : undefined} />
       {(dialogue || children) && (
         <div key={dialogueKey} className={cn("relative rounded-xl border border-line bg-surface/97 px-3 py-2 text-[12.5px] leading-snug shadow-[var(--shadow)] backdrop-blur", animate && "sr-guide-say")} role="status" data-testid="mascot-dialogue">

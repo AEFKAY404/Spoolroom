@@ -7,11 +7,13 @@
  */
 let practice: Map<string, string> | null = null;
 let active = false;
+let session = 0;
 
-export function enterPracticeStorage() { practice = new Map(); active = true; }
+/** Starts a practice scope; the token ends exactly this one (a lesson switching to the next can't end the new scope). */
+export function enterPracticeStorage(): number { practice = new Map(); active = true; return ++session; }
 export function pausePracticeStorage() { active = false; }
 export function resumePracticeStorage() { if (practice) active = true; }
-export function leavePracticeStorage() { practice = null; active = false; }
+export function leavePracticeStorage(token?: number) { if (token !== undefined && token !== session) return; practice = null; active = false; }
 export const inPractice = () => active && practice !== null;
 
 export function localGet(key: string): string | null {

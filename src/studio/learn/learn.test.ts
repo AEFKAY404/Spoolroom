@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
-import { cleanManifest, resolveMascot } from "./mascot-manifest";
+import { atlasCell, cleanManifest, EDUCATION_STATES, resolveAnimation, resolveMascot } from "./mascot-manifest";
+import { frameHold, nextFrame } from "./sprite-timing";
 import { beforeEach, describe, expect, it } from "vitest";
 import { allows, cleanPrefs } from "./guidance";
 import { cleanProgress } from "./progress";
@@ -36,6 +37,13 @@ describe("practice storage isolation", () => {
     resumePracticeStorage();
     expect(localGet("spoolroom.printer.v1")).toBe("lesson");
     leavePracticeStorage();
+    // Switching straight to the next lesson: the old lesson's late cleanup can't end the new scope.
+    const first = enterPracticeStorage();
+    const second = enterPracticeStorage();
+    leavePracticeStorage(first);
+    localSet("spoolroom.test", "practice");
+    expect(mem.get("spoolroom.test")).toBeUndefined();
+    leavePracticeStorage(second);
     expect(localGet("spoolroom.printer.v1")).toBe("mine");
   });
 });
@@ -63,25 +71,53 @@ describe("command search", () => {
 });
 
 // The artwork ships with the hosted site only (not in the public source export).
-describe.skipIf(!existsSync("public/mascot/v1/manifest.json"))("mascot manifest (v1)", () => {
-  const m = cleanManifest(JSON.parse(readFileSync("public/mascot/v1/manifest.json", "utf8")))!;
-  it("resolves every semantic state at both sizes to a shipped file", () => {
-    const states = ["greeting", "explaining", "pointing", "thinking", "encouraging", "celebrating", "warning", "idle", "filament", "presenting", "tip", "confused", "proud"] as const;
-    for (const s of states) for (const size of ["full", "compact"] as const) for (const o of ["premium", "playful", "maker"] as const) {
+describe.skipIf(!existsSync("public/mascot/v2/manifest.json"))("mascot manifest (v2)", () => {
+  const m = cleanManifest(JSON.parse(readFileSync("public/mascot/v2/manifest.json", "utf8")))!;
+  const states = ["greeting", "explaining", "pointing", "thinking", "encouraging", "celebrating", "warning", "idle", "filament", "presenting", "tip", "confused", "proud", ...EDUCATION_STATES] as const;
+  it("resolves every semantic state, size and outfit to a shipped file with the shared registration", () => {
+    for (const s of states) for (const size of ["full", "compact", "avatar"] as const) for (const o of ["premium", "playful", "maker"] as const) {
       const a = resolveMascot(m, s, size, o);
       expect(a, `${s}/${size}/${o}`).not.toBeNull();
+      expect(a!.outfit).toBe(o);
       expect(existsSync(`public${a!.path}`)).toBe(true);
+      if (size === "full") expect(a!.anchor).toEqual({ x: 0.5, y: 460 / 512 });
     }
   });
-  it("uses outfit art only where it exists, else the guide's own pose", () => {
-    expect(resolveMascot(m, "celebrating", "full", "playful")!.path).toBe("/mascot/v1/outfits/playful.webp");
-    expect(resolveMascot(m, "greeting", "full", "playful")!.path).toBe("/mascot/v1/poses/greeting.webp");
-    expect(resolveMascot(m, "presenting", "full", "maker")!.path).toBe("/mascot/v1/outfits/maker.webp");
-    expect(resolveMascot(m, "warning", "compact", "maker")!.path).toBe("/mascot/v1/stickers/warning.webp");
-    expect(resolveMascot(m, "tip", "compact")!.kind).toBe("sticker");
+  it("uses educational art only in the Maker outfit; other outfits keep their own pose", () => {
+    expect(resolveMascot(m, "lab-experiment", "full", "maker")!.path).toBe("/mascot/v2/education/maker/lab-experiment.webp");
+    expect(resolveMascot(m, "lab-experiment", "full", "playful")!.path).toBe("/mascot/v2/poses/playful/explaining.webp");
+    expect(resolveMascot(m, "greeting", "full", "playful")!.path).toBe("/mascot/v2/poses/playful/waving.webp");
+    expect(resolveMascot(m, "warning", "compact", "maker")!.path).toBe("/mascot/v2/expressions/maker/concerned.webp");
+    expect(resolveMascot(m, "idle", "compact", "premium", "mischievous")!.path).toBe("/mascot/v2/expressions/premium/mischievous.webp");
   });
-  it("rejects paths outside the mascot folder", () => {
-    const bad = cleanManifest({ ...m, assets: { x: { ...m.assets["sticker-tip"], path: "https://example.com/a.webp" } } })!;
+  it("describes the supplied atlases: multi-row layout, 512 px cells, real timing", () => {
+    const idle = resolveAnimation(m, "premium", "idle-breathing")!, blink = resolveAnimation(m, "maker", "blinking")!, talk = resolveAnimation(m, "playful", "talking")!;
+    expect([idle.columns, idle.rows, idle.frames, idle.cell]).toEqual([4, 2, 8, 512]);
+    expect(idle.durationsMs).toEqual(Array(8).fill(222));
+    expect(blink.durationsMs).toEqual([2350, 65, 90, 115]);
+    expect(blink.intermittent).toBe(true);
+    expect([talk.columns, talk.rows, talk.frames]).toEqual([3, 2, 6]);
+    expect(atlasCell(talk, 4)).toEqual({ col: 1, row: 1 });
+    for (const a of Object.values(m.animations)) expect(existsSync(`public${a.path}`) && existsSync(`public${a.small}`)).toBe(true);
+    // Planned animations stay planned: nothing pretends walking or waving frames exist.
+    expect(Object.keys(m.animations).every((k) => /\/(idle-breathing|blinking|talking)$/.test(k))).toBe(true);
+  });
+  it("drops invalid entries and keeps working with missing art", () => {
+    const bad = cleanManifest({ ...m, assets: { "premium/pose/x": { ...m.assets["premium/pose/waving"], path: "https://example.com/a.webp" } }, animations: {} })!;
     expect(Object.keys(bad.assets)).toEqual([]);
+    expect(resolveMascot(bad, "greeting", "full", "premium")).toBeNull();
+    expect(cleanManifest({ schema: 1, assets: {} })).toBeNull();
+  });
+});
+
+describe("sprite timing", () => {
+  it("holds frames as given, varies only the blink's long wait, and loops", () => {
+    const blink = { durationsMs: [2350, 65, 90, 115], intermittent: true, frames: 4, loop: true };
+    expect(frameHold(blink, 1, 0.5)).toBe(65);
+    expect(frameHold(blink, 3, 0.9)).toBe(115);
+    expect(frameHold(blink, 0, 0)).toBe(Math.round(2350 * 0.65));
+    expect(frameHold(blink, 0, 1)).toBe(Math.round(2350 * 1.35));
+    expect(nextFrame(blink, 3)).toBe(0);
+    expect(nextFrame({ frames: 6, loop: false }, 5)).toBe(5);
   });
 });

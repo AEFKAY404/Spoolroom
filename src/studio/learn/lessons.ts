@@ -173,7 +173,7 @@ export const LESSONS: Lesson[] = [
     recap: ["Repairs are local and undoable; painting on repaired triangles is cleared."],
   },
   {
-    id: "tree-supports", path: "intermediate", title: "Tree supports", minutes: 3, explain: "treeSupports", setup: add("overhang", "Practice cone"), tone: "technical",
+    id: "tree-supports", path: "advanced", title: "Tree supports", minutes: 3, explain: "treeSupports", setup: add("overhang", "Practice cone"), tone: "technical",
     objective: "Use branching supports that touch the model less.",
     steps: [
       { title: "Tree", text: "Turn Supports on and choose Tree.", done: (e) => e.probe.settings.supportEnabled && e.probe.settings.supportType === "tree" },
@@ -184,7 +184,7 @@ export const LESSONS: Lesson[] = [
     needs: "slicing",
   },
   {
-    id: "support-painting", path: "intermediate", title: "Support blockers and painting", minutes: 3, setup: add("overhang", "Practice cone"), tone: "technical",
+    id: "support-painting", path: "advanced", title: "Support blockers and painting", minutes: 3, setup: add("overhang", "Practice cone"), tone: "technical",
     objective: "Decide exactly where supports go.",
     steps: [
       { title: "Paint", text: "Select the cone and choose Paint supports; paint Block on part of its underside.", target: "paint-support", done: (e) => !!e.probe.snap.meshes[0]?.paint?.support?.some((v) => v === 2) },
@@ -202,7 +202,7 @@ export const LESSONS: Lesson[] = [
     recap: ["Seams are unavoidable; you choose where they go."],
   },
   {
-    id: "variable-layers", path: "intermediate", title: "Variable layer height", minutes: 3, explain: "variableLayerHeight", setup: add("overhang", "Practice cone"), tone: "technical",
+    id: "variable-layers", path: "advanced", title: "Variable layer height", minutes: 3, explain: "variableLayerHeight", setup: add("overhang", "Practice cone"), tone: "technical",
     objective: "Use fine layers only where the shape needs them.",
     steps: [
       { title: "Layer heights", text: "Select the cone and open Layer heights in its panel; apply Adaptive.", done: (e) => !!e.probe.snap.meshes[0]?.layerProfile?.length },
@@ -219,7 +219,7 @@ export const LESSONS: Lesson[] = [
     needs: "slicing",
   },
   {
-    id: "preflight", path: "intermediate", title: "Preflight and troubleshooting", minutes: 2, setup: add("cube", "Practice cube"), tone: "technical",
+    id: "preflight", path: "advanced", title: "Preflight and troubleshooting", minutes: 2, setup: add("cube", "Practice cube"), tone: "technical",
     objective: "Use the checks that run before slicing.",
     steps: [
       { title: "Make a problem", pose: "warning", text: "Scale the cube to 1000% — it won't fit on the plate any more.", done: (e) => e.probe.snap.issues.some((i) => i.severity === "error") },
@@ -319,7 +319,7 @@ export const LESSONS: Lesson[] = [
     further: "Creating an interlocking joint",
   },
   {
-    id: "interlocking-joint", path: "advanced", title: "Creating an interlocking joint", minutes: 3, setup: add("block", "Practice block"), tone: "technical",
+    id: "interlocking-joint", path: "intermediate", title: "Creating an interlocking joint", minutes: 3, setup: add("block", "Practice block"), tone: "technical",
     objective: "Join two parts with a slide-in dovetail instead of glue alone.",
     steps: [
       { title: "A dovetail", text: "Select the block, choose Cut (C), and under Connectors pick Dovetail (slide-in). Add one at the centre (Add).", target: "cut-start", pose: "pointing", done: (e) => e.probe.tool === "cut" || e.probe.snap.meshes.some((m) => m.provenance?.op === "connectors") },
@@ -328,7 +328,7 @@ export const LESSONS: Lesson[] = [
     recap: ["A dovetail locks against pulling apart; it slides in along one direction (turn it with °).", "Fit depends on your printer: adjust the clearance after a test."],
   },
   {
-    id: "boolean-union", path: "advanced", title: "Combining models with Boolean union", minutes: 2, tone: "technical",
+    id: "boolean-union", path: "intermediate", title: "Combining models with Boolean union", minutes: 2, tone: "technical",
     setup: (s) => { add("block", "Block")(s); add("peg", "Peg")(s); const [a, b] = s.getSnapshot().meshes; if (a && b) { const ba = s.boundsOf(a); s.setTransforms(new Map([[b.id, { ...b.transform, position: [ba.max[0], (ba.min[1] + ba.max[1]) / 2, b.transform.position[2]] }]])); } },
     objective: "Merge overlapping objects into one solid mesh.",
     steps: [
@@ -338,7 +338,7 @@ export const LESSONS: Lesson[] = [
     recap: ["A union is one mesh: no inner walls where the parts overlapped.", "Undo brings the separate objects back."],
   },
   {
-    id: "boolean-hole", path: "advanced", title: "Making a hole with Boolean difference", minutes: 2, tone: "technical",
+    id: "boolean-hole", path: "intermediate", title: "Making a hole with Boolean difference", minutes: 2, tone: "technical",
     setup: (s) => { add("slab", "Plate")(s); add("peg", "Hole shape")(s); const [a, b] = s.getSnapshot().meshes; if (a && b) { const ba = s.boundsOf(a); s.setTransforms(new Map([[b.id, { ...b.transform, position: [(ba.min[0] + ba.max[0]) / 2, (ba.min[1] + ba.max[1]) / 2, b.transform.position[2]] }]])); } },
     objective: "Remove one shape from another to make a real hole in the mesh.",
     steps: [
@@ -365,7 +365,7 @@ export const LESSONS: Lesson[] = [
     recap: ["Engrave at least two layers deep, or it barely shows.", "Pick a flat spot puts text on another face."],
   },
   {
-    id: "simplify-mesh", path: "advanced", title: "Simplifying a complex mesh", minutes: 2, setup: add("dome", "Detailed dome"), tone: "technical",
+    id: "simplify-mesh", path: "intermediate", title: "Simplifying a complex mesh", minutes: 2, setup: add("dome", "Detailed dome"), tone: "technical",
     objective: "Reduce the triangle count without changing the shape noticeably.",
     steps: [
       { title: "Simplify", text: "Select the dome and choose Simplify. Watch the triangle count and volume change as you move the deviation, pick one that keeps the volume within 1%, and Apply.", target: "simplify-start", pose: "thinking", challenge: true, done: (e) => e.probe.snap.meshes.some((m) => m.provenance?.op === "simplify") },
@@ -375,9 +375,9 @@ export const LESSONS: Lesson[] = [
 ];
 
 export const LESSON_PATHS: { id: LessonPath; title: string; summary: string }[] = [
-  { id: "beginner", title: "Beginner", summary: "From an empty plate to a checked G-code file." },
-  { id: "intermediate", title: "Intermediate", summary: "Orientation, plates, cutting, supports, seams and calibration." },
-  { id: "advanced", title: "Advanced", summary: "Modifiers, per-object settings, multi-material, Lab and comparison." },
+  { id: "beginner", title: "The First Layer", summary: "From an empty plate to a checked G-code file: everything a first print needs." },
+  { id: "intermediate", title: "The Maker's Workshop", summary: "Orient, arrange, cut, join, combine, engrave and repair: shaping models for printing." },
+  { id: "advanced", title: "The Print Laboratory", summary: "Supports, modifiers, per-object settings, multi-material, Preflight and real slicing experiments." },
 ];
 
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id) ?? null;

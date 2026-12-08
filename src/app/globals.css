@@ -306,3 +306,53 @@ body {
   .sr-guide-bounce { animation: sr-guide-bounce 700ms ease-out 1; }
   .sr-guide-say { animation: sr-guide-say 180ms ease-out both; }
 }
+
+/* ---- Spoolroom Learn (v2.11.1): its own warm identity, scoped to .learn-world -------------------- */
+@font-face { font-family: "Learn Display"; src: url("/fonts/text-tool/roboto-slab-bold.woff") format("woff"); font-weight: 700; font-display: swap; }
+.learn-world {
+  --lw-yellow: #fec63b; --lw-orange: #fd9224; --lw-teal: #205c57; --lw-plum: #381716; --lw-ivory: #fff4dc; --lw-brass: #f6c957; --lw-coral: #eb8655;
+  --bg: #fbf1dc; --surface: #fff9ec; --surface-2: #f6e7c6; --sunken: #f1e2c1; --line: #e3cfa6; --line-strong: #cdb38a;
+  --ink: #381716; --ink-2: #5c3a30; --muted: #7d5f52; --faint: #a58a79; --accent: #205c57; --accent-ink: #fff4dc;
+  --lw-paper: #fff7e6; --lw-paper-2: #fbe9c4; --lw-shadow: 0 1px 0 rgba(56, 23, 22, .08), 0 10px 24px -12px rgba(56, 23, 22, .35);
+  --lw-dash: #c9a56b;
+  background: var(--bg); color: var(--ink);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .learn-world {
+    --bg: #14201f; --surface: #1b2a28; --surface-2: #223532; --sunken: #101918; --line: #2f4743; --line-strong: #3f5d58;
+    --ink: #fff4dc; --ink-2: #ecdcbc; --muted: #b9a88b; --faint: #8d806b; --accent: #fec63b; --accent-ink: #381716;
+    --lw-paper: #1d2d2b; --lw-paper-2: #243936; --lw-shadow: 0 1px 0 rgba(0,0,0,.3), 0 14px 30px -14px rgba(0,0,0,.7); --lw-dash: #5e7f77;
+  }
+}
+:root[data-theme="dark"] .learn-world {
+  --bg: #14201f; --surface: #1b2a28; --surface-2: #223532; --sunken: #101918; --line: #2f4743; --line-strong: #3f5d58;
+  --ink: #fff4dc; --ink-2: #ecdcbc; --muted: #b9a88b; --faint: #8d806b; --accent: #fec63b; --accent-ink: #381716;
+  --lw-paper: #1d2d2b; --lw-paper-2: #243936; --lw-shadow: 0 1px 0 rgba(0,0,0,.3), 0 14px 30px -14px rgba(0,0,0,.7); --lw-dash: #5e7f77;
+}
+.learn-world .lw-display { font-family: "Learn Display", ui-serif, Georgia, serif; font-weight: 700; letter-spacing: -0.02em; }
+/* Paper: a soft grain from layered gradients (no image requests). */
+.learn-world .lw-paper {
+  background-color: var(--lw-paper);
+  background-image: radial-gradient(rgba(56,23,22,.045) 1px, transparent 1.2px), radial-gradient(rgba(56,23,22,.03) 1px, transparent 1.2px);
+  background-size: 22px 22px, 31px 31px; background-position: 0 0, 11px 7px;
+  border: 1.5px solid var(--line); box-shadow: var(--lw-shadow);
+}
+/* A sticker: thick ink outline, ivory rim, a slight tilt. */
+.learn-world .lw-sticker { border: 2px solid var(--lw-plum); box-shadow: 0 0 0 3px var(--lw-ivory), 0 6px 14px -6px rgba(56,23,22,.5); }
+/* A pressable button: an ink "base" under a coloured cap that sinks when pressed. */
+.learn-world .lw-press { border: 2px solid var(--lw-plum); box-shadow: 0 4px 0 var(--lw-plum); transition: transform 120ms ease, box-shadow 120ms ease; }
+.learn-world .lw-press:hover { transform: translateY(-1px); box-shadow: 0 5px 0 var(--lw-plum); }
+.learn-world .lw-press:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--lw-plum); }
+.learn-world .lw-press:focus-visible, .learn-world .lw-stop:focus-visible { outline: 3px solid var(--lw-orange); outline-offset: 3px; }
+/* A lesson stop: a die-cut card that lifts a little on hover / focus. */
+.learn-world .lw-stop { transition: transform 180ms cubic-bezier(.2,.7,.2,1), box-shadow 180ms ease; }
+.learn-world .lw-stop:hover, .learn-world .lw-stop:focus-visible { transform: translateY(-4px) rotate(-.6deg); }
+.learn-world .lw-tape { position: absolute; width: 56px; height: 18px; background: color-mix(in srgb, var(--lw-brass) 70%, transparent); transform: rotate(-4deg); border-radius: 2px; opacity: .85; }
+@keyframes lw-bob { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-6px) rotate(var(--r, 0deg)); } }
+@keyframes lw-pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes lw-dash { to { stroke-dashoffset: -40; } }
+@media (prefers-reduced-motion: no-preference) {
+  .learn-world .lw-bob { animation: lw-bob 5s ease-in-out infinite; }
+  .learn-world .lw-pop { animation: lw-pop 420ms cubic-bezier(.2,.7,.2,1) both; }
+  .learn-world .lw-trail { animation: lw-dash 2.4s linear infinite; }
+}

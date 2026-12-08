@@ -1,5 +1,5 @@
 /*
- * Spoolroom service worker (v2.9): the public tools (/, /slice, /analyze) work offline.
+ * Spoolroom service worker (v2.9): the public tools (/, /slice, /analyze, /learn) work offline.
  *
  *  - Public tool pages: network first (always the current version when online); the last copy
  *    is kept, with its own headers (COOP/COEP), and served when the network is unreachable.
@@ -21,7 +21,7 @@ const STATIC = `sr-static-${VERSION}`;
 const PROFILES = "sr-profiles";
 const MASCOT = "sr-mascot";
 const ENGINE_PREFIX = "sr-engine-";
-const PUBLIC_PAGES = new Set(["/", "/slice", "/analyze"]);
+const PUBLIC_PAGES = new Set(["/", "/slice", "/analyze", "/learn"]);
 
 self.addEventListener("install", () => self.skipWaiting());
 

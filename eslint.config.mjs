@@ -7,6 +7,8 @@ const eslintConfig = defineConfig([
   ...nextTs,
   // Override default ignores of eslint-config-next.
   globalIgnores([
+    // Private artwork workspace: the mascot package's own build tools, not app code.
+    "design/**",
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",

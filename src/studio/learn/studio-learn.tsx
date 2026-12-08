@@ -11,7 +11,7 @@
  * warning or export confirmation.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
-import { BookOpen, CheckCircle2, ChevronLeft, Circle, GraduationCap, Pause, Play, Search, X } from "lucide-react";
+import { BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Circle, GraduationCap, Pause, Play, Search, X } from "lucide-react";
 import { cn } from "@/components/ui/cn";
 import { enterPracticeStorage, leavePracticeStorage, pausePracticeStorage, resumePracticeStorage } from "@/lib/local-store";
 import { practiceStudio } from "../capabilities";
@@ -26,6 +26,7 @@ import { Mascot, MascotArt } from "./mascot";
 import { MASCOT, outfitFor } from "./mascot-manifest";
 import type { StudioProbe } from "./probe";
 import { completeLesson, progress, resetProgress, setLessonStep, startLesson, useProgress } from "./progress";
+import { artOf, nextLesson } from "./journey";
 import { endLesson, pauseLesson, resumeLesson, startLessonSession, useLearnSession } from "./session";
 import { PUBLIC_PRINTERS } from "@/lib/printers/catalog";
 import { ExplainHost, presetLab } from "../explain/explain-host";
@@ -237,8 +238,8 @@ function Practice({ lessonId, paused }: { lessonId: string; paused: boolean }) {
   const setupDone = useRef(false);
 
   // Isolated storage while the practice workspace is on screen.
-  useState(() => { enterPracticeStorage(); return null; });
-  useEffect(() => () => leavePracticeStorage(), []);
+  const [scope] = useState(() => enterPracticeStorage());
+  useEffect(() => () => leavePracticeStorage(scope), [scope]);
   useEffect(() => { if (paused) pausePracticeStorage(); else resumePracticeStorage(); }, [paused]);
   useEffect(() => { startLesson(lesson.id); }, [lesson.id]);
   useEffect(() => onStudio((e, ws) => { if (ws === "practice") events.current.push(e); }), []);
@@ -298,16 +299,28 @@ function Practice({ lessonId, paused }: { lessonId: string; paused: boolean }) {
         headerExtra={<span className="rounded-md bg-accent/15 px-2 py-0.5 text-[11.5px] font-medium text-accent" data-testid="practice-badge">Practice: {lesson.title}</span>} />
       {!paused && (
         <Mascot outfit={outfitFor(finished ? "celebration" : tone)} state={finished ? "celebrating" : celebrate ? "encouraging" : cur?.pose ?? "explaining"} expression={finished || celebrate ? "happy" : cur?.expression ?? "neutral"}
-          size={celebrate && !finished ? "compact" : "full"} dialogueKey={finished ? "done" : step}
+          size={celebrate && !finished ? "compact" : "full"} dialogueKey={finished ? "done" : step} talk={!celebrate}
           dialogue={finished ? (
             <div data-testid="lesson-complete">
-              <p className="font-medium">{lesson.title}: done.</p>
+              <p className="font-medium">Nicely done — {artOf(lesson).hook.replace(/\?$/, "")}.</p>
+              <p className="text-[11px] text-faint">{lesson.title} · {lesson.steps.length} of {lesson.steps.length} steps</p>
               <ul className="mt-1 list-disc pl-4 text-muted">{lesson.recap.map((r) => <li key={r}>{r}</li>)}</ul>
-              {lesson.further && <p className="mt-1 text-[11.5px] text-faint">Next: {lesson.further}</p>}
+              {(() => {
+                const next = nextLesson(progress(), lesson.id);
+                return next ? (
+                  <button type="button" onClick={() => startLessonSession(next.id, next.id === "studio-tour")} className="mt-2 inline-flex items-center gap-1 rounded-md bg-accent px-2 py-1 text-[12px] font-medium text-accent-ink" data-testid="lesson-next">
+                    Next: {artOf(next).hook} <ChevronRight size={13} />
+                  </button>
+                ) : <p className="mt-1 text-[11.5px] text-faint">That was the last one you hadn&apos;t done. Every lesson can be replayed.</p>;
+              })()}
             </div>
           ) : cur && (
             <div data-testid="lesson-step" data-step={step}>
               <p className="text-[11px] text-faint">{lesson.title} · {step + 1} of {lesson.steps.length}{cur.challenge ? " · Challenge" : ""}</p>
+              <div className="my-1 flex gap-1" aria-hidden data-testid="lesson-progress">
+                {lesson.steps.map((_, i) => <span key={i} className={cn("h-1.5 flex-1 rounded-full", i < step ? "bg-ok" : i === step ? "bg-accent" : "bg-line")} />)}
+              </div>
+              {step === 0 && <p className="text-[11.5px] text-ink-2"><span className="font-medium">Goal:</span> {lesson.objective}</p>}
               <p className="font-medium">{cur.title}</p>
               <p className="text-muted">{cur.text}</p>
               {cur.labPreset && <LabSetup param={cur.labPreset} />}
