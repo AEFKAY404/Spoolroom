@@ -3,9 +3,9 @@ import { ALL_FEATURES_MASK, FEATURES } from "@/lib/toolpath/features";
 import type { SegmentChunk } from "@/lib/toolpath/types";
 import { FEATURE_SLOTS, LINE_FRAGMENT, LINE_VERTEX, PRISM_FRAGMENT, PRISM_VERTEX } from "./shaders";
 
-export type ColorMode = "material" | "feature" | "speed" | "layer" | "flow" | "height";
+export type ColorMode = "material" | "feature" | "speed" | "layer" | "flow" | "height" | "filament";
 export type Quality = "fast" | "detailed";
-const MODE: Record<ColorMode, number> = { material: 0, feature: 1, speed: 2, layer: 3, flow: 4, height: 5 };
+const MODE: Record<ColorMode, number> = { material: 0, feature: 1, speed: 2, layer: 3, flow: 4, height: 5, filament: 6 };
 
 const srgb = (hex: string) => {
   const c = new THREE.Color(hex);
@@ -71,6 +71,9 @@ export class ToolpathRenderer {
     /** v2.4 layer-height view: each layer's height as a 0–1 value in a texture (index → texel). */
     uHeightTex: { value: null as THREE.DataTexture | null },
     uHeightTexSize: { value: new THREE.Vector2(1, 1) },
+    /** v2.7.1 filament view: each layer's filament colour. */
+    uFilamentTex: { value: null as THREE.DataTexture | null },
+    uFilamentTexSize: { value: new THREE.Vector2(1, 1) },
     uSpeedRange: { value: new THREE.Vector2(0, 100) },
     uFlowRange: { value: new THREE.Vector2(0, 0.1) },
     uPlayMode: { value: 0 },
@@ -233,6 +236,7 @@ export class ToolpathRenderer {
 
   dispose() {
     this.clear();
+    this.uniforms.uFilamentTex.value?.dispose();
     this.lineBase.dispose();
     this.prismBase.dispose();
     this.lineMat.dispose();
@@ -262,6 +266,24 @@ export class ToolpathRenderer {
     this.uniforms.uHeightTexSize.value.set(W, H);
     return { min, max };
   }
+}
+
+/** v2.7.1: the colour of the filament each layer is printed with (index → #RRGGBB). */
+export function filamentTexture(r: ToolpathRenderer, colors: string[]) {
+  r.uniforms.uFilamentTex.value?.dispose();
+  r.uniforms.uFilamentTex.value = null;
+  if (!colors.length) return;
+  const W = Math.min(4096, colors.length), H = Math.ceil(colors.length / W);
+  const data = new Uint8Array(W * H * 4);
+  colors.forEach((hex, i) => {
+    // Linear values, as srgb() gives the other colour uniforms.
+    const c = srgb(hex);
+    data[i * 4] = Math.round(c.x * 255); data[i * 4 + 1] = Math.round(c.y * 255); data[i * 4 + 2] = Math.round(c.z * 255); data[i * 4 + 3] = 255;
+  });
+  const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
+  tex.needsUpdate = true;
+  r.uniforms.uFilamentTex.value = tex;
+  r.uniforms.uFilamentTexSize.value.set(W, H);
 }
 
 export function chunkBytes(c: SegmentChunk) {

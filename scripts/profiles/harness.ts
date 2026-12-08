@@ -43,10 +43,10 @@ import { displayNames } from "./lib/naming";
 
 /** The upstream variant that the reviewed SV06 profile (SV06_SLICING) stands for. */
 export const REVIEWED_SV06 = "sovol-sv06-0.4-nozzle";
-export const CATALOG_VERSION = "1.7.0-1";
+export const CATALOG_VERSION = "1.7.1-1";
 
 const sha = (b: Uint8Array | string) => createHash("sha256").update(b).digest("hex");
-const file = (s: string) => {
+export const file = (s: string) => {
   const p = join(PUBLIC_DIR, "f", `${s}.json`);
   const bytes = readFileSync(p);
   if (sha(bytes) !== s) throw new Error(`${p} fails its SHA-256`);
@@ -132,7 +132,7 @@ export interface Outcome {
   keysChecked?: number;
 }
 
-function printerFor(imp: ImportResult, v: ImportedVariant, material: CatalogMaterial, names: Map<string, string>, processId = v.defaultProcess!) {
+export function printerFor(imp: ImportResult, v: ImportedVariant, material: CatalogMaterial, names: Map<string, string>, processId = v.defaultProcess!) {
   if (v.id === REVIEWED_SV06) return { printer: SV06_SLICING as SlicingPrinterProfile, base: defaultSettings(material as MaterialType), foreign: {} as Partial<Record<string, string>>, cfg: null as Config | null };
   const proc = imp.processes[processId];
   const fil = imp.filaments[v.materials[material]!];

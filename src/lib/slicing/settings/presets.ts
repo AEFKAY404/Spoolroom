@@ -1,3 +1,4 @@
+import type { FilamentChangeSupport } from "@/lib/printers/registry/classify";
 /**
  * Built-in slicing printer, material and quality presets (docs/PRINT_CONFIGURATION.md).
  *
@@ -46,6 +47,11 @@ export interface SlicingPrinterProfile {
   provenance: string;
   /** Present for printers from the public registry (src/lib/printers/registry). */
   catalog?: CatalogSlicing;
+  /**
+   * v2.7.1: what the printer's own change_filament_gcode does (classify.ts filamentChangeOf).
+   * Absent = none: no colour changes are offered.
+   */
+  filamentChange?: FilamentChangeSupport;
 }
 
 /**
@@ -101,6 +107,8 @@ export const SV06_SLICING: SlicingPrinterProfile = {
   levelling: "The start G-code homes (G28) and loads the bed mesh saved on the printer (M420 S1). Run the printer's automatic bed levelling and save the mesh before printing.",
   engineProfile: { orcawasm: "sv06" },
   provenance: "OrcaSlicer v2.4.2 “Sovol SV06 0.4 nozzle” (resources/profiles/Sovol, commit 8500fcd); limits from the Sovol SV06 manual.",
+  // The upstream profile's change_filament_gcode ("M600" + a priming line).
+  filamentChange: { kind: "manual", command: "M600", template: "M600\nG1 E0.4 F1500 ; prime after color change" },
 };
 
 export const SLICING_PRINTERS = [SV06_SLICING];

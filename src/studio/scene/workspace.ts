@@ -1,3 +1,4 @@
+import type { ColorChange } from "@/lib/slicing/multi-material";
 /**
  * Studio's workspace model: modes, entities on the plate, selection and an undoable command
  * history. Pure data + logic, no Three.js and no React, so it is unit-tested and driven from
@@ -92,6 +93,18 @@ export interface Plate {
   name: string;
   /** A calibration plate (v2.3): how its test was made, to rebuild steps and read the result. */
   calibration?: PlateCalibration;
+  /**
+   * v2.7.1: filament (colour) changes by height on a printer that pauses for a manual swap
+   * (src/lib/slicing/multi-material.ts). Absent = one filament.
+   */
+  colors?: PlateColors;
+}
+
+export interface PlateColors {
+  /** The first filament's colour (#RRGGBB) and optional name. */
+  start: string;
+  startLabel?: string;
+  changes: ColorChange[];
 }
 
 export interface PlateCalibration {
@@ -338,6 +351,21 @@ export const renamePlate = (s0: WorkspaceState, plateId: string, name: string): 
   const before = s0.plates.find((p) => p.id === plateId)?.name ?? name;
   const put = (n: string) => (s: WorkspaceState): WorkspaceState => ({ ...s, plates: s.plates.map((p) => (p.id === plateId ? { ...p, name: n } : p)) });
   return { label: "Rename plate", apply: put(name), revert: put(before) };
+};
+
+/** v2.7.1: sets (or clears, with undefined) a plate's colour changes. */
+export const setPlateColors = (s0: WorkspaceState, plateId: string, colors: PlateColors | undefined, label: string): Command => {
+  const before = s0.plates.find((p) => p.id === plateId)?.colors;
+  const put = (c: PlateColors | undefined) => (s: WorkspaceState): WorkspaceState => ({
+    ...s,
+    plates: s.plates.map((p) => {
+      if (p.id !== plateId) return p;
+      const { colors: _drop, ...rest } = p;
+      void _drop;
+      return c && c.changes.length ? { ...rest, colors: c } : rest;
+    }),
+  });
+  return { label, apply: put(colors), revert: put(before) };
 };
 
 /** Moves objects to another plate (keeping their transforms). */

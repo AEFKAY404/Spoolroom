@@ -21,9 +21,11 @@ const common = /* glsl */ `
   attribute float iT0;
   attribute float iT1;
 
-  uniform int uMode;            // 0 material, 1 feature, 2 speed, 3 layer, 4 flow, 5 layer height
+  uniform int uMode;            // 0 material, 1 feature, 2 speed, 3 layer, 4 flow, 5 layer height, 6 filament
   uniform sampler2D uHeightTex;
   uniform vec2 uHeightTexSize;
+  uniform sampler2D uFilamentTex;   // v2.7.1: each layer's filament colour (index → texel)
+  uniform vec2 uFilamentTexSize;
   uniform vec3 uMaterial;
   uniform vec3 uFeatureColors[${FEATURE_SLOTS}];
   uniform int uFeatureMask;
@@ -68,6 +70,11 @@ const common = /* glsl */ `
       float i = floor(iLayer + 0.5);
       vec2 uv = vec2((mod(i, uHeightTexSize.x) + 0.5) / uHeightTexSize.x, (floor(i / uHeightTexSize.x) + 0.5) / uHeightTexSize.y);
       return ramp(texture2D(uHeightTex, uv).r);
+    }
+    if (uMode == 6) {
+      float i = floor(iLayer + 0.5);
+      vec2 uv = vec2((mod(i, uFilamentTexSize.x) + 0.5) / uFilamentTexSize.x, (floor(i / uFilamentTexSize.x) + 0.5) / uFilamentTexSize.y);
+      return texture2D(uFilamentTex, uv).rgb;
     }
     return uMaterial;
   }

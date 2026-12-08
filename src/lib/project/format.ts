@@ -21,7 +21,7 @@ import { zipStore } from "@/lib/files/zip-write";
 import { pickScoped } from "@/lib/slicing/scopes";
 
 export const PROJECT_FORMAT = "spoolroom-project";
-export const PROJECT_SCHEMA = 2;
+export const PROJECT_SCHEMA = 3;
 export const PROJECT_EXT = ".spoolroom";
 
 type V3 = [number, number, number];
@@ -55,7 +55,13 @@ export interface ProjectPlateCalibration {
   baseFlow: number;
   objectId: string;
 }
-export interface ProjectPlate { id: string; name: string; calibration?: ProjectPlateCalibration }
+export interface ProjectPlate {
+  id: string;
+  name: string;
+  calibration?: ProjectPlateCalibration;
+  /** Schema 3 (v2.7.1): filament (colour) changes by height. */
+  colors?: { start: string; startLabel?: string; changes: { z: number; color: string; label?: string }[] };
+}
 
 export interface ProjectAsset {
   id: string;
@@ -130,8 +136,9 @@ const cleanOverrides = (v: unknown, scope: "object" | "region" | "range"): Recor
 };
 
 /**
- * Brings an older project up to the current schema. 1 → 2: nothing to convert (schema 2 only
- * adds optional fields), so older files open as they were.
+ * Brings an older project up to the current schema. 1 → 2 → 3: nothing to convert (each only
+ * adds optional fields: schema 2 the v2.6 model features, schema 3 colour changes by height), so
+ * older files open as they were.
  */
 export function migrate(raw: unknown): unknown {
   const r = raw as { format?: unknown; schema?: unknown };
@@ -159,6 +166,20 @@ export function validateProject(raw: unknown): ProjectV1 {
       const params = c?.params as Record<string, unknown>, pr = c?.printer as Record<string, unknown>;
       if (!["temperature", "flow", "maxflow"].includes(c?.kind as string) || !params || !pr || ![params.start, params.end, params.step, pr.maxSpeed, pr.layerMax, pr.nozzle, c.baseFlow].every(isNum) || !isStr(c.objectId, 100)) fail("A calibration plate is invalid.");
       plate.calibration = { kind: c.kind as ProjectPlateCalibration["kind"], params: { start: params.start as number, end: params.end as number, step: params.step as number }, printer: { maxSpeed: pr.maxSpeed as number, layerMax: pr.layerMax as number, nozzle: pr.nozzle as number }, baseFlow: c.baseFlow as number, objectId: c.objectId as string };
+    }
+    const col = q.colors as Record<string, unknown> | undefined;
+    if (col !== undefined) {
+      const hex = (x: unknown) => typeof x === "string" && /^#[0-9a-f]{6}$/i.test(x);
+      const ch = col?.changes as unknown[] | undefined;
+      if (!hex(col?.start) || !Array.isArray(ch) || ch.length < 1 || ch.length > 14) fail("A plate's colour changes are invalid.");
+      const changes: NonNullable<ProjectPlate["colors"]>["changes"] = [];
+      let last = 0;
+      for (const c of ch as Record<string, unknown>[]) {
+        if (!isNum(c?.z) || (c.z as number) <= last || !hex(c.color) || (c.label !== undefined && !isStr(c.label, 60))) fail("A plate's colour changes are invalid.");
+        last = c.z as number;
+        changes.push({ z: c.z as number, color: c.color as string, ...(c.label ? { label: c.label as string } : {}) });
+      }
+      plate.colors = { start: col!.start as string, ...(isStr(col!.startLabel, 60) ? { startLabel: col!.startLabel as string } : {}), changes };
     }
     plates.push(plate);
   }

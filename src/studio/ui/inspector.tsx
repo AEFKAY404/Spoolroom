@@ -82,10 +82,12 @@ export function PrintInfo({ analysis, summary, spool, printer }: { analysis: Gco
 }
 
 /** Geometry-derived split of extruded filament by feature group, reconciled with the net total. */
-export function Legend({ mode, summary, mask, onToggle, analysis, onSetMask, heights }: {
+export function Legend({ mode, summary, mask, onToggle, analysis, onSetMask, heights, filament }: {
   mode: ColorMode; summary: ToolpathSummary | null; mask: number; onToggle: (id: number) => void; analysis: GcodeAnalysis | null;
   /** v2.1: replace the whole visibility mask (supports only / everything). */
   onSetMask?: (mask: number) => void;
+  /** v2.7.1: the plate's colour changes, for the filament view. */
+  filament?: { start: string; changes: { z: number; color: string; label?: string }[]; command: string } | null;
   /** v2.4: the thinnest and thickest layer, for the layer-height view. */
   heights?: { min: number; max: number } | null;
 }) {
@@ -115,6 +117,22 @@ export function Legend({ mode, summary, mask, onToggle, analysis, onSetMask, hei
         })}
         {present.length === 0 && <p className="text-[12px] text-muted">No feature labels in this file.</p>}
         {summary.featureMm[0] > 0 && <p className="mt-1 text-[11.5px] text-muted">“Unlabelled” is extrusion the slicer didn&apos;t tag; it isn&apos;t guessed.</p>}
+      </div>
+    );
+  }
+  if (mode === "filament") {
+    if (!filament) return <p className="text-[12px] text-muted">No colour changes on this plate.</p>;
+    return (
+      <div data-testid="legend-filament">
+        <ul className="space-y-1 text-[12.5px]">
+          <li className="flex items-center gap-2"><span className="size-3 rounded-[3px] ring-1 ring-black/10" style={{ background: filament.start }} />First filament<span className="num ml-auto text-muted">from the first layer</span></li>
+          {filament.changes.map((c) => (
+            <li key={c.z} className="flex items-center gap-2"><span className="size-3 rounded-[3px] ring-1 ring-black/10" style={{ background: c.color }} />{c.label ?? "Next filament"}<span className="num ml-auto text-muted">from {c.z.toFixed(2)} mm</span></li>
+          ))}
+        </ul>
+        <p className="mt-2 text-[11.5px] leading-snug text-muted" data-testid="legend-interventions">
+          {filament.changes.length} manual swap{filament.changes.length === 1 ? "" : "s"}: the printer pauses ({filament.command}) before each of these layers for you to change the filament. Colours show the plan; the printed result depends on purging at each swap.
+        </p>
       </div>
     );
   }

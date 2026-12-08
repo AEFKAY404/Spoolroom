@@ -9,7 +9,7 @@
 import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn } from "@/components/ui/cn";
-import { budgetParts, budgetResult, cleanInputs, CURRENCIES, DEFAULT_INPUTS, money, PART_COLOR, PART_LABEL, type BudgetInputs } from "@/lib/budget/budget";
+import { budgetParts, budgetResult, cleanInputs, CURRENCIES, DEFAULT_INPUTS, gramsOf, money, PART_COLOR, PART_LABEL, type BudgetInputs } from "@/lib/budget/budget";
 import type { ToolpathSummary } from "@/lib/toolpath/types";
 import type { StudioSpool } from "./inspector";
 
@@ -26,7 +26,7 @@ export interface PlateTotal { name: string; grams: number | null; current: boole
 
 const g1 = (g: number) => (Math.abs(g) >= 100 ? `${Math.round(g)} g` : `${g.toFixed(1)} g`);
 
-export function BudgetPanel({ summary, totalMm, diameterMm, density, spool, plates }: {
+export function BudgetPanel({ summary, totalMm, diameterMm, density, spool, plates, colorUse }: {
   summary: ToolpathSummary;
   /** Spoolroom's filament estimate for the file (mm); the parts are scaled to it. */
   totalMm: number | null;
@@ -35,6 +35,8 @@ export function BudgetPanel({ summary, totalMm, diameterMm, density, spool, plat
   /** Household spool: its weight on hand is used (read-only). */
   spool: StudioSpool | null;
   plates: PlateTotal[];
+  /** v2.7.1: filament per colour, parsed from this slice's G-code. */
+  colorUse?: { segments: { color: string; label?: string; fromZ: number; lengthMm: number }[]; swaps: number; command: string };
 }) {
   const [inputs, setInputs] = useState<BudgetInputs>(DEFAULT_INPUTS);
   const [open, setOpen] = useState(false);
@@ -95,6 +97,24 @@ export function BudgetPanel({ summary, totalMm, diameterMm, density, spool, plat
         </div>
       )}
 
+      {colorUse && colorUse.segments.length > 1 && (
+        <div className="text-[12.5px]" data-testid="budget-colors">
+          <p className="mb-1 font-medium text-ink-2">By colour</p>
+          {colorUse.segments.map((s, i) => {
+            const g = gramsOf(s.lengthMm, diameterMm, density);
+            return (
+              <div key={i} className="flex items-center justify-between gap-3 py-[2px]" data-testid="budget-color">
+                <span className="flex min-w-0 items-center gap-1.5"><span className="size-3 shrink-0 rounded-[3px] ring-1 ring-black/10" style={{ background: s.color }} />
+                  <span className="truncate">{s.label ?? (i === 0 ? "First filament" : `Filament ${i + 1}`)}</span>{i > 0 && <span className="num text-muted">from {s.fromZ.toFixed(2)} mm</span>}</span>
+                <span className="num">{g1(g)}{eff.pricePerKg !== null ? ` · ${money((g / 1000) * eff.pricePerKg, eff.currency)}` : ""}</span>
+              </div>
+            );
+          })}
+          <p className="mt-1 text-[11.5px] leading-snug text-muted" data-testid="budget-swaps">
+            {colorUse.swaps} manual swap{colorUse.swaps === 1 ? "" : "s"} ({colorUse.command}). Each colour needs its own spool with at least its share. Measured from the G-code, before the purge your printer does at each swap. Nothing is deducted from your spools.
+          </p>
+        </div>
+      )}
       {plates.length > 1 && project && (
         <div className="text-[12.5px]" data-testid="budget-project">
           <p className="mb-1 font-medium text-ink-2">All plates</p>

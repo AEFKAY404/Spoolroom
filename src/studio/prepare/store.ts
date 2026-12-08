@@ -7,7 +7,7 @@ import { type PlateIssue, validatePlate } from "@/lib/mesh/validate";
 import { printableArea, type PrinterProfile } from "@/lib/printers/profile";
 import {
   type Command, History, type MeshEntity, type Plate, type PlateCalibration, type WorkspaceState, addEntities, addPlate, compound, emptyWorkspace, moveToPlate, patchEntity, plateOf, removeEntities,
-  removePlate, renamePlate, replaceGeometry, select, selectAll, setTransforms, type VolumeRole, patchModel, VOLUME_LABELS, type ModelPatch,
+  removePlate, renamePlate, setPlateColors, type PlateColors, replaceGeometry, select, selectAll, setTransforms, type VolumeRole, patchModel, VOLUME_LABELS, type ModelPatch,
 } from "../scene/workspace";
 import { Euler, Quaternion, Vector3 } from "three";
 import { analyzeMesh } from "@/lib/mesh/analysis";
@@ -615,6 +615,12 @@ export class PrepareStore {
   renamePlate = (id: string, name: string) => {
     const n = name.trim().slice(0, 40);
     if (n && this.state.plates.find((p) => p.id === id)?.name !== n) this.run(renamePlate(this.state, id, n));
+  };
+  /** v2.7.1: a plate's colour changes (sorted by height; an empty list clears them). Undoable. */
+  setPlateColors = (id: string, colors: PlateColors | undefined, label = "Colour changes") => {
+    const sorted = colors ? { ...colors, changes: [...colors.changes].sort((a, b) => a.z - b.z) } : undefined;
+    if (JSON.stringify(this.state.plates.find((p) => p.id === id)?.colors ?? null) === JSON.stringify(sorted?.changes.length ? sorted : null)) return;
+    this.run(setPlateColors(this.state, id, sorted, label));
   };
   deletePlate = (id: string) => {
     if (this.state.plates.length > 1) this.run(removePlate(this.state, id));

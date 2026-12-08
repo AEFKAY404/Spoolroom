@@ -99,6 +99,7 @@ export function catalogPrinter(p: PrinterInputs): { printer: SlicingPrinterProfi
     levelling,
     materials: v.materials as MaterialType[],
     engineProfile: { orcawasm: "catalog" },
+    ...(s.filamentChange && s.filamentChange.kind !== "none" ? { filamentChange: s.filamentChange } : {}),
     provenance: `OrcaSlicer v2.4.2 profiles “${v.name}”, “${p.process.name}” and “${p.filament.name}” (resources/profiles, commit 8500fcd).`,
     catalog,
   };

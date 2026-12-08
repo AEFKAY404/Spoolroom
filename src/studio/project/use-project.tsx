@@ -91,7 +91,7 @@ function describe(store: PrepareStore, slicing: ProjectSlicingApi, meta: Meta, o
       project: {
         app: APP_VERSION, name: meta.name, created: meta.created, modified: new Date().toISOString(),
         workspace: {
-          plates: w.plates.map((p) => ({ id: p.id, name: p.name, ...(p.calibration ? { calibration: p.calibration } : {}) })),
+          plates: w.plates.map((p) => ({ id: p.id, name: p.name, ...(p.calibration ? { calibration: p.calibration } : {}), ...(p.colors ? { colors: p.colors } : {}) })),
           activePlate: w.activePlate,
           objects: w.objects.map((o) => {
             const sp = paintPath(o, "support"), sm = paintPath(o, "seam");

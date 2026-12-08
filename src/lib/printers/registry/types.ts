@@ -1,3 +1,4 @@
+import type { FilamentChangeSupport } from "./classify";
 /**
  * The public printer registry (docs/PRINTER_REGISTRY.md): types shared by the build-time
  * profile importer (scripts/profiles/), the compatibility harness and the app.
@@ -72,6 +73,8 @@ export interface VariantSafety {
    */
   templateNozzleC?: number;
   templateBedC?: number;
+  /** v2.7.1: what the machine's change_filament_gcode does (classify.ts filamentChangeOf). */
+  filamentChange?: FilamentChangeSupport;
 }
 
 /**

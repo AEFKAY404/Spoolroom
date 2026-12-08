@@ -84,7 +84,12 @@ const NUMERIC_PARAMS: Record<string, string[]> = {
 /** NUL and other C0 controls except tab/CR, and U+FFFD (bytes that weren't valid text). */
 const CORRUPT = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFD]/;
 
-export function validateGeneratedGcode(text: string, printer: SlicingPrinterProfile, settings: PrintSettings, calibration?: SliceCalibration): GcodeValidation {
+/**
+ * `colors` (v2.7.1): the plate's planned filament changes (layer heights). With a plan, the
+ * printer's own pause command must appear exactly once at each planned layer and nowhere else,
+ * and no tool command may appear.
+ */
+export function validateGeneratedGcode(text: string, printer: SlicingPrinterProfile, settings: PrintSettings, calibration?: SliceCalibration, colors?: { zs: number[] }): GcodeValidation {
   // Calibration steps found at their layer (the first layer above each step's height).
   const stepHit = calibration ? calibration.steps.map(() => 0) : [];
   const cat = printer.catalog ?? null;
@@ -126,6 +131,8 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
   let lastExtrudeLine = -1;
   let heatersOffAt = -1, bedOffAt = -1;
   let m600 = 0;
+  const pauseCmd = printer.filamentChange?.kind === "manual" ? printer.filamentChange.command : null;
+  const pauseAt: number[] = [];
   let lines = 0;
   // Integrity: control characters or decoding replacement characters mean corrupted output;
   // a non-numeric value where a coordinate, feed rate or temperature belongs is an invalid
@@ -168,10 +175,11 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
       });
     }
     commands[cmd] = (commands[cmd] ?? 0) + 1;
+    if (pauseCmd && cmd === pauseCmd) pauseAt.push(lastLayerZ);
     if (FORBIDDEN[cmd] && !(cat && cmd === "M302" && m302Ok(line))) forbidden.set(cmd, (forbidden.get(cmd) ?? 0) + 1);
     else if (/^T\d+$/.test(cmd)) {
       if (cmd !== "T0") toolChanges.push(cmd);
-    } else if (!known.has(cmd) && !(cat && cmd === "M302")) unknown.set(cmd, (unknown.get(cmd) ?? 0) + 1);
+    } else if (!known.has(cmd) && !(cat && cmd === "M302") && !(colors?.zs.length && cmd === pauseCmd)) unknown.set(cmd, (unknown.get(cmd) ?? 0) + 1);
     if (cat && !/^[GMT]\d/.test(cmd)) {
       // Firmware macro: temperatures passed as KEY=value parameters count like M104/M140.
       if (cmd === cat.startMacro && !firstExtrusionChecked) macroCalled = true;
@@ -328,8 +336,20 @@ export function validateGeneratedGcode(text: string, printer: SlicingPrinterProf
       ? `${missing.length} of ${calibration.steps.length} change(s) aren't where expected (first: ${missing[0].command} S${missing[0].value} above ${missing[0].z} mm). The test wouldn't show what it should: re-create it.`
       : `${calibration.steps.length} change(s), each once at its height: ${calibration.steps.map((st) => `${st.command} S${st.value} @ ${st.z} mm`).join(", ")}.`, missing.length ? { z: missing[0].z } : undefined);
   }
-  add("tool-changes", "Single extruder", toolChanges.length === 0 && m600 === 0 ? "pass" : toolChanges.length ? "fail" : "warn",
-    toolChanges.length ? `Tool changes to ${[...new Set(toolChanges)].join(", ")} on a single-extruder printer.` : m600 ? `${m600} filament-change pause(s) (M600).` : "No tool changes.");
+  if (colors?.zs.length) {
+    const tol = Math.max(settings.layerHeight, settings.firstLayerHeight) + 1e-3;
+    const unmatched = pauseAt.filter((z) => !colors.zs.some((p) => Math.abs(p - z) <= tol));
+    const missing = colors.zs.filter((p) => pauseAt.filter((z) => Math.abs(p - z) <= tol).length !== 1);
+    const ok = !!pauseCmd && toolChanges.length === 0 && !unmatched.length && !missing.length && pauseAt.length === colors.zs.length;
+    add("tool-changes", "Filament changes as planned", ok ? "pass" : "fail",
+      !pauseCmd ? "This printer has no manual filament-change command; the colour changes can't be printed."
+        : toolChanges.length ? `Tool commands (${[...new Set(toolChanges)].join(", ")}) on a single-extruder printer.`
+        : ok ? `${pauseAt.length} pause(s) for a filament swap (${pauseCmd}), each at its planned layer: ${pauseAt.map((z) => `${z.toFixed(2)} mm`).join(", ")}.`
+        : `Expected one ${pauseCmd} at each of ${colors.zs.map((z) => `${z.toFixed(2)} mm`).join(", ")}; found ${pauseAt.length ? pauseAt.map((z) => `${z.toFixed(2)} mm`).join(", ") : "none"}.`,
+      missing.length ? { z: missing[0] } : unmatched.length ? { z: unmatched[0] } : undefined);
+  } else
+    add("tool-changes", "Single extruder", toolChanges.length === 0 && m600 === 0 ? "pass" : toolChanges.length ? "fail" : "warn",
+      toolChanges.length ? `Tool changes to ${[...new Set(toolChanges)].join(", ")} on a single-extruder printer.` : m600 ? `${m600} filament-change pause(s) (M600).` : "No tool changes.");
   add("forbidden", "No firmware-changing commands", forbidden.size === 0 ? "pass" : "fail",
     forbidden.size === 0 ? "No EEPROM, calibration or safety-override commands." : [...forbidden].map(([c, k]) => `${c} (${FORBIDDEN[c]}) ×${k}`).join(", "));
   if (cat)

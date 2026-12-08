@@ -149,11 +149,29 @@ export function layerReadout(layers: LayerInfo[], mode: LayerMode, sel: number, 
     + (cur && mode !== "all" ? ` · Z ${cur.z.toFixed(2)} mm` : "");
 }
 
-export function LayerRail({ layers, mode, sel, range, onChange, elapsedS }: {
+/**
+ * v2.7.1: filament (colour) changes by height on the layer rail — markers at each change, a
+ * button to add one at the top layer shown, and a small editor (colour, name, move, remove).
+ */
+export interface ColorRail {
+  start: string;
+  changes: { z: number; color: string; label?: string }[];
+  /** The printer's own pause command, for the explanation. */
+  command: string;
+  /** A change can be added (the printer supports it and the limit isn't reached). */
+  canAdd: boolean;
+  add: (z: number) => void;
+  update: (index: number, patch: { z?: number; color?: string; label?: string }) => void;
+  remove: (index: number) => void;
+  setStart: (color: string) => void;
+}
+
+export function LayerRail({ layers, mode, sel, range, onChange, elapsedS, colors }: {
   layers: LayerInfo[]; mode: LayerMode; sel: number; range: [number, number];
   onChange: (lo: number, hi: number) => void;
   /** Elapsed print time at the top of the high thumb's layer, when it's calibrated to the slicer's total. */
   elapsedS: ((i: number) => number) | null;
+  colors?: ColorRail;
 }) {
   const last = Math.max(0, layers.length - 1);
   const [lo, hi] = thumbsFor(mode, sel, range, last);
@@ -200,6 +218,11 @@ export function LayerRail({ layers, mode, sel, range, onChange, elapsedS }: {
   };
   const disabled = layers.length === 0;
   const elapsed = elapsedS && mode !== "all" ? elapsedS(hi) : null;
+  const [editing, setEditing] = useState<number | "start" | null>(null);
+  // Each change sits at the layer printed at its height (the first layer in the new colour).
+  const indexOfZ = (z: number) => { let best = 0; layers.forEach((l, i) => { if (Math.abs(l.z - z) < Math.abs(layers[best].z - z)) best = i; }); return best; };
+  const topLayer = layers[hi];
+  const canAddHere = !!colors?.canAdd && !!topLayer && hi > 0 && topLayer.kind === "layer" && !colors.changes.some((c) => Math.abs(c.z - topLayer.z) < 1e-3);
   return (
     <div className={cn("absolute top-14 right-3 bottom-[160px] z-10 flex items-stretch gap-2.5", disabled && "pointer-events-none opacity-40")} data-testid="layer-rail">
       <div className="relative flex w-0 flex-col items-end">
@@ -226,7 +249,43 @@ export function LayerRail({ layers, mode, sel, range, onChange, elapsedS }: {
               <button type="button" className="rounded-md px-1.5 py-1 text-muted hover:text-ink" onClick={() => onChange(0, last)}>All</button>
             </div>
           )}
+          {colors && canAddHere && (
+            <button type="button" className="mt-1 whitespace-nowrap rounded-lg border border-line bg-surface/95 px-2 py-1 text-[12px] text-ink-2 backdrop-blur hover:bg-surface-2" data-testid="color-change-add"
+              title={`Pauses the print with the printer's ${colors.command} before this layer, for you to swap the filament`}
+              onClick={() => { colors.add(topLayer.z); setEditing(colors.changes.filter((c) => c.z < topLayer.z).length); }}>
+              + Filament change here
+            </button>
+          )}
         </div>
+        {colors && editing !== null && (
+          <div className="absolute right-6 bottom-0 w-60 rounded-lg border border-line bg-surface p-2.5 text-[12px] shadow-[var(--shadow)]" role="dialog" aria-label="Filament change" data-testid="color-change-editor"
+            style={{ bottom: `${pct(editing === "start" ? 0 : indexOfZ(colors.changes[editing]?.z ?? 0))}%` }}>
+            {editing === "start" ? (
+              <label className="flex items-center justify-between gap-2">First filament
+                <input type="color" value={colors.start} onChange={(e) => colors.setStart(e.target.value)} aria-label="First filament colour" data-testid="color-start-color" />
+              </label>
+            ) : colors.changes[editing] && (
+              <>
+                <p className="mb-1.5 font-medium">Filament change at {colors.changes[editing].z.toFixed(2)} mm</p>
+                <label className="flex items-center justify-between gap-2">Next colour
+                  <input type="color" value={colors.changes[editing].color} onChange={(e) => colors.update(editing, { color: e.target.value })} aria-label="Next filament colour" data-testid="color-change-color" />
+                </label>
+                <input type="text" maxLength={60} placeholder="Name (optional)" defaultValue={colors.changes[editing].label ?? ""} key={`l${editing}${colors.changes[editing].z}`}
+                  className="mt-1.5 h-7 w-full rounded-md border border-line bg-surface px-2" aria-label="Filament name" data-testid="color-change-label"
+                  onBlur={(e) => colors.update(editing as number, { label: e.target.value.trim() || undefined })} />
+                <div className="mt-2 flex gap-1.5">
+                  {topLayer && hi > 0 && Math.abs(topLayer.z - colors.changes[editing].z) > 1e-3 && !colors.changes.some((c) => Math.abs(c.z - topLayer.z) < 1e-3) && (
+                    <button type="button" className="rounded-md border border-line px-2 py-1 hover:bg-surface-2" data-testid="color-change-move"
+                      onClick={() => { colors.update(editing as number, { z: topLayer.z }); setEditing(null); }}>Move to {topLayer.z.toFixed(2)} mm</button>
+                  )}
+                  <button type="button" className="rounded-md border border-line px-2 py-1 text-bad hover:bg-surface-2" data-testid="color-change-remove"
+                    onClick={() => { colors.remove(editing as number); setEditing(null); }}>Remove</button>
+                </div>
+              </>
+            )}
+            <button type="button" className="mt-2 text-muted hover:text-ink" onClick={() => setEditing(null)}>Done</button>
+          </div>
+        )}
       </div>
       <div ref={track} className="relative w-3.5 cursor-pointer touch-none" role="group" aria-label="Layers shown"
         onPointerDown={(e) => {
@@ -242,6 +301,19 @@ export function LayerRail({ layers, mode, sel, range, onChange, elapsedS }: {
         <div className="absolute left-1/2 w-1 -translate-x-1/2 rounded-full bg-accent" style={{ bottom: `${pct(lo)}%`, top: `${100 - pct(hi)}%` }} />
         {thumb("lo")}
         {thumb("hi")}
+        {colors && (
+          <>
+            <button type="button" aria-label="First filament colour" title="First filament" data-testid="color-start"
+              className="absolute right-full mr-1.5 size-3 translate-y-1/2 rounded-sm border border-line-strong" style={{ bottom: "0%", background: colors.start }}
+              onPointerDown={(e) => e.stopPropagation()} onClick={() => setEditing("start")} />
+            {colors.changes.map((c, i) => (
+              <button key={c.z} type="button" aria-label={`Filament change at ${c.z.toFixed(2)} mm${c.label ? ` to ${c.label}` : ""}`} title={`${c.z.toFixed(2)} mm: pause (${colors.command}), then ${c.label ?? c.color}`}
+                data-testid="color-marker" className="absolute right-full mr-1.5 size-3 translate-y-1/2 rounded-sm border border-line-strong ring-1 ring-bg"
+                style={{ bottom: `${pct(indexOfZ(c.z))}%`, background: c.color }}
+                onPointerDown={(e) => e.stopPropagation()} onClick={() => setEditing(i)} />
+            ))}
+          </>
+        )}
       </div>
     </div>
   );

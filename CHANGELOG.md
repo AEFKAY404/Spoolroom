@@ -2,6 +2,23 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.7.1 — Colour changes by height
+
+- **Filament changes at chosen heights** on printers whose own profile pauses for a manual swap
+  (`M600`, or Klipper `PAUSE`): add, recolour, name, move or remove them on Preview's layer rail;
+  each is one undo step. The printer's own command is used — never tool commands — and only for
+  printers whose profile says so (`docs/MULTI_MATERIAL.md`). Printers with vendor changer macros
+  Spoolroom can't check get nothing (fails closed).
+- **Checked in the G-code:** exactly one pause at each planned layer, nowhere else, and no tool
+  command; verified on the real engine for the SV06 and four catalog printers.
+- **Preview → Filament** colours each layer with its filament; **Budget → By colour** shows grams
+  and cost per colour measured from the G-code, and the number of manual swaps; the download
+  confirmation names each pause. Nothing is deducted from spools.
+- **Projects (schema 3)** keep each plate's colour changes; older projects open unchanged. Lab and
+  the slice fingerprint include them.
+- **Catalog 1.7.1-1** records each printer's filament-change support (no qualification change).
+- Automatic filament changers and multi-extruder printers aren't offered yet: none is qualified.
+
 ## 2.7.0 — Engine expansion
 
 The slicing engine is Spoolroom's build `+spoolroom.2`: the same OrcaSlicer 2.4.2 with a second

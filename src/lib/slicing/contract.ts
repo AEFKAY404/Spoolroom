@@ -17,6 +17,7 @@
  *    (gcode-validate.ts) and analysed by Spoolroom's own analyzer; engine-reported statistics are
  *    labelled as such and never used for accounting.
  */
+import { colorChangeIssues, type ColorChange } from "./multi-material";
 import { rangeIssues, type HeightRange } from "./scopes";
 import { Matrix4 } from "three";
 import { Sha256 } from "@/lib/hash/sha256";
@@ -56,6 +57,8 @@ export interface SlicerCapabilities {
     modifierVolumes: Support;
     /** v2.6: parts, negative volumes, modifiers, per-object settings, height ranges, layer profiles, painting. */
     modelContract?: Support;
+    /** v2.7.1: material slots and filament changes (engine model contract 2). */
+    materialSlots?: Support;
   };
   settings: SettingsSupport;
   output: {
@@ -118,6 +121,11 @@ export interface SliceRequest {
   objects: SliceObject[];
   /** A calibration plate (v2.3): parameter changes by height, as structured steps. */
   calibration?: SliceCalibration;
+  /**
+   * v2.7.1: filament (colour) changes by height on a printer that pauses for a manual swap
+   * (multi-material.ts). `start` is the first filament's colour.
+   */
+  colors?: { start: string; changes: ColorChange[] };
 }
 
 /** Real engine stages; `fraction` is null whenever the engine doesn't report one. */
@@ -187,6 +195,11 @@ export function validateSliceRequest(req: SliceRequest, caps: SlicerCapabilities
   if (!caps.output.flavors.includes(req.printer.flavor)) err("flavor_unsupported", `${caps.engine.name} doesn't write ${req.printer.flavor} G-code.`);
   for (const i of validateSettings(req.settings, req.printer, caps.settings)) issues.push({ ...i });
   if (req.calibration) for (const i of validateCalibration(req)) issues.push(i);
+  if (req.colors?.changes.length) {
+    if (caps.input.materialSlots !== "supported") err("color_changes_unsupported", `${caps.engine.name} can't change filament during a print. Update Spoolroom or reload the page.`);
+    if (req.calibration) err("color_changes_calibration", "A calibration plate can't have colour changes.");
+    for (const m of colorChangeIssues(req.colors.changes, req.printer, req.settings.firstLayerHeight)) err("color_changes", m);
+  }
 
   const m = new Matrix4();
   const p = req.printer;
@@ -287,8 +300,8 @@ export function canonical(v: unknown): string {
  * Hash of what determines the output apart from geometry and placement: printer profile,
  * settings and engine identity. Safe to store as metadata (it reveals nothing about the model).
  */
-export function settingsHash(req: Pick<SliceRequest, "printer" | "settings">, engine: SlicerCapabilities["engine"]): string {
-  const doc = canonical({ engine: { id: engine.id, version: engine.version, build: engine.build }, printer: req.printer.id, settings: req.settings });
+export function settingsHash(req: Pick<SliceRequest, "printer" | "settings" | "colors">, engine: SlicerCapabilities["engine"]): string {
+  const doc = canonical({ engine: { id: engine.id, version: engine.version, build: engine.build }, printer: req.printer.id, settings: req.settings, ...(req.colors?.changes.length ? { colors: req.colors } : {}) });
   return new Sha256().update(new TextEncoder().encode(doc)).digestHex();
 }
 

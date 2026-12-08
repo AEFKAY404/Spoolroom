@@ -8,6 +8,7 @@ import { SLICING_CONTRACT_VERSION, settingsHash, type SlicerCapabilities, type S
 import { mergeChain } from "@/lib/printers/registry/derive";
 import { calibrationTemplate } from "@/lib/calibration/calibration";
 import { ORCAWASM } from "./manifest";
+import { colorChangeEngineInput } from "../../multi-material";
 import { ORCA_SETTINGS_SUPPORT, orcaProfileChain, orcaProject, profileFragment, toOrcaSettings } from "./mapping";
 
 /** The parts of the one-slicer-api binding used here (OrcaWasm's OneSlicerEngine). */
@@ -65,7 +66,7 @@ export function orcaCapabilities(environment: "browser-worker" | "node"): Slicer
       // -sINITIAL_MEMORY=268435456 in OrcaWasm's wasm/CMakeLists.txt (grows up to 4 GiB).
       initialMemoryBytes: 268_435_456,
     },
-    input: { multiObject: "supported", objectTransforms: "supported", modifierVolumes: "supported", modelContract: ORCAWASM.modelContract ? "supported" : "unsupported" },
+    input: { multiObject: "supported", objectTransforms: "supported", modifierVolumes: "supported", modelContract: ORCAWASM.modelContract ? "supported" : "unsupported", materialSlots: ORCAWASM.modelContractVersion >= 2 ? "supported" : "unsupported" },
     settings: ORCA_SETTINGS_SUPPORT,
     output: { flavors: ["marlin", "klipper"], featureComments: true, layerComments: true, header: "full" },
     cancellation: "supported",
@@ -188,6 +189,12 @@ export class OrcaHost {
       if (opts.signal?.aborted) throw abortError();
       opts.onProgress?.({ phase: "prepare", message: "Sending the plate to the engine", fraction: null });
       const { blob, manifest } = orcaProject(req.objects, { settings: req.settings, printer: req.printer });
+      if (req.colors?.changes.length) {
+        // v2.7.1: one filament per colour, manual changes, no tower (multi-material.ts).
+        const mm = colorChangeEngineInput(req.colors.changes, req.colors.start, toOrcaSettings(req.settings, req.printer), req.settings.filamentDiameter);
+        await session.applyProfile("orca.native-json", json(mm.native));
+        (manifest as { plates: Record<string, unknown>[] }).plates[0].spoolroom = mm.plate;
+      }
       await session.setObjects(blob, manifest);
       const t1 = performance.now();
       const result = await session.slice(

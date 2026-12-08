@@ -241,3 +241,41 @@ export function machineFacts(m: Json, vendor: string | null): MachineFacts {
   }
   return { reasons, rect, bed, maxZ, excluded, extruders, flavor, firmware: firmwareOf(m) };
 }
+
+/**
+ * v2.7.1: what a printer's own change_filament_gcode does when the filament changes.
+ *
+ *  - manual: the printer's own pause for a filament swap — M600 (Marlin's filament change; Klipper
+ *    printers that ship an M600 macro) or Klipper's PAUSE — optionally followed by priming lines
+ *    that only extrude (G1 E… F…). The user swaps the filament by hand.
+ *  - none: no change template: the printer can't change filament mid-print from G-code.
+ *  - unverified: anything else (moves, vendor macros for automatic changers, template logic):
+ *    Spoolroom can't tell what it does, so it isn't used (fails closed).
+ */
+export type FilamentChangeSupport =
+  | { kind: "manual"; command: "M600" | "PAUSE"; template: string }
+  | { kind: "none" }
+  | { kind: "unverified"; commands: string[] };
+
+export function filamentChangeOf(template: string): FilamentChangeSupport {
+  const lines = template.replace(/\\n/g, "\n").replace(/\r/g, "").split("\n");
+  const cmds: string[] = [];
+  let pause: "M600" | "PAUSE" | null = null;
+  let pauses = 0;
+  let other = false;
+  for (const raw of lines) {
+    if (/[{}[\]]/.test(raw.split(";")[0])) { other = true; cmds.push("(template code)"); continue; }
+    const code = codeOf(raw);
+    if (!code) continue;
+    const parts = code.split(/\s+/);
+    const cmd = parts[0].toUpperCase();
+    cmds.push(cmd);
+    if ((cmd === "M600" || cmd === "PAUSE") && parts.length === 1) { pause = cmd; pauses++; continue; }
+    // Priming after the swap: extrusion and feed rate only.
+    if ((cmd === "G1" || cmd === "G0") && parts.slice(1).every((p) => /^[EF]-?\d*\.?\d+$/i.test(p))) continue;
+    other = true;
+  }
+  if (!cmds.length) return { kind: "none" };
+  if (pause && pauses === 1 && !other) return { kind: "manual", command: pause, template: lines.join("\n").trim() };
+  return { kind: "unverified", commands: [...new Set(cmds)] };
+}

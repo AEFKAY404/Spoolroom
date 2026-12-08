@@ -46,7 +46,8 @@ import type { PrintSettings } from "@/lib/slicing/settings/schema";
 import { AnalysisStrip, Legend, LayerDetails, Performance, PickCard, PrintInfo, Section, type StudioSpool, Warnings } from "./inspector";
 import { ViewControls, type ViewToggles } from "./view-controls";
 import { type DetailChoice, HighDetailDialog, detailDecision } from "./high-detail";
-import { LayerControls, type LayerMode, LayerRail, PlaybackBar, PlaybackControls, type PlaybackProps, type PlayMode, modeFor } from "./timeline";
+import { COLOR_PALETTE, MAX_COLOR_CHANGES } from "@/lib/slicing/multi-material";
+import { type ColorRail, LayerControls, type LayerMode, LayerRail, PlaybackBar, PlaybackControls, type PlaybackProps, type PlayMode, modeFor } from "./timeline";
 
 export type { StudioSpool };
 
@@ -68,6 +69,8 @@ const COLOR_MODES: { v: ColorMode; label: string }[] = [
   { v: "flow", label: "Extrusion" },
   { v: "height", label: "Layer height" },
 ];
+/** v2.7.1: offered only for a plate's own slice with colour changes. */
+const FILAMENT_MODE: { v: ColorMode; label: string } = { v: "filament", label: "Filament" };
 const SEQ_SPEEDS = [30, 150, 600, 3000, 15000];
 const TIME_SPEEDS = [10, 60, 300, 1800];
 
@@ -658,6 +661,36 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
   // v2.6: inherited values and layer limits for per-object settings and layer heights.
   // Settings objects are rebuilt on render: compare by value so this can't loop.
   const layerLimits = slicing.inspectProfile?.layerHeight;
+  // v2.7.1: filament changes by height on the layer rail, while Preview shows this plate's slice.
+  const cc = slicing.colorChanges;
+  const colorRail: ColorRail | undefined = cc && cc.onPlateSlice ? (() => {
+    const start = cc.colors?.start ?? COLOR_PALETTE[0];
+    const changes = cc.colors?.changes ?? [];
+    const put = (next: typeof changes, s = start, label?: string) => cc.set(next.length ? { ...cc.colors, start: s, changes: next } : undefined, label);
+    return {
+      start, changes, command: cc.capability.command ?? "pause",
+      canAdd: cc.capability.mode === "manual" && changes.length < MAX_COLOR_CHANGES,
+      add: (z) => put([...changes, { z, color: COLOR_PALETTE.find((c) => c !== start && !changes.some((x) => x.color === c)) ?? COLOR_PALETTE[(changes.length + 1) % COLOR_PALETTE.length] }], start, "Add filament change"),
+      update: (i, patch) => put(changes.map((c, k) => (k === i ? { ...c, ...patch } : c)), start, patch.z !== undefined ? "Move filament change" : "Edit filament change"),
+      remove: (i) => put(changes.filter((_, k) => k !== i), start, "Remove filament change"),
+      setStart: (c) => cc.colors && put(changes, c, "First filament colour"),
+    };
+  })() : undefined;
+  const filamentLegend = colorRail?.changes.length ? { start: colorRail.start, changes: colorRail.changes, command: colorRail.command } : null;
+  const filamentKey = filamentLegend ? JSON.stringify([filamentLegend.start, filamentLegend.changes.map((c) => [c.z, c.color])]) : "";
+  useEffect(() => {
+    const e = engineRef.current;
+    if (!e) return;
+    if (!filamentLegend || colorMode !== "filament") { e.setFilamentColors(null); return; }
+    // Each layer is printed with the filament loaded at its height (a change applies from its layer up).
+    e.setFilamentColors(layers.map((l) => [...filamentLegend.changes].reverse().find((c) => l.z >= c.z - 1e-3)?.color ?? filamentLegend.start));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- filamentKey stands for filamentLegend
+  }, [filamentKey, colorMode, layers]);
+  const hasFilamentView = !!filamentLegend;
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- leaving a mode that no longer exists
+    if (colorMode === "filament" && !hasFilamentView) setColorMode("material");
+  }, [colorMode, hasFilamentView]);
   const setModelCtx = prep.setModelCtx;
   const modelCtxKey = slicing.settings && layerLimits ? JSON.stringify([slicing.settings, layerLimits.min, layerLimits.max]) : "";
   useEffect(() => {
@@ -767,12 +800,13 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
           <BudgetPanel summary={summary} totalMm={analysis?.filamentLengthMm ?? null}
             diameterMm={slicing.showingGenerated && slicing.generated ? slicing.generated.settings.filamentDiameter : spool?.diameterMm ?? 1.75}
             density={slicing.showingGenerated && slicing.generated ? slicing.generated.settings.density : spool?.density ?? 1.24}
-            spool={spool} plates={slicing.showingGenerated ? slicing.plateTotals : []} />
+            spool={spool} plates={slicing.showingGenerated ? slicing.plateTotals : []}
+            colorUse={slicing.showingGenerated ? slicing.generated?.colorUse : undefined} />
         </Section>
       )}
       {summary && !wide && (
         <Section title={colorMode === "feature" ? "Features" : colorMode === "material" ? "Visible features" : "Legend"}>
-          <Legend mode={colorMode} summary={summary} mask={mask} analysis={analysis} heights={layerHeights} onToggle={(id) => setMask((m) => maskWith(m, id, ((m >> id) & 1) === 0))} onSetMask={setMask} />
+          <Legend mode={colorMode} summary={summary} mask={mask} analysis={analysis} heights={layerHeights} filament={filamentLegend} onToggle={(id) => setMask((m) => maskWith(m, id, ((m >> id) & 1) === 0))} onSetMask={setMask} />
           {colorMode === "material" && spool && ensureContrast(spool.colorHex, THEMES[dark ? "dark" : "light"].background).adjusted && (
             <p className="mt-2 text-[11.5px] text-muted">{spool.name} is drawn slightly {dark ? "lighter" : "darker"} than its real colour so it stands out against the canvas.</p>
           )}
@@ -993,12 +1027,12 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
           {!prepare && wide && summary && (
             <div className="absolute top-3 left-3 z-10 flex max-h-[calc(100%-6rem)] w-60 flex-col gap-2 overflow-y-auto rounded-xl border border-line bg-surface/95 p-2.5 backdrop-blur" data-testid="legend-card">
               <div className="flex flex-wrap rounded-lg border border-line bg-sunken p-0.5" role="radiogroup" aria-label="Colour by">
-                {COLOR_MODES.map((m) => (
+                {(colorRail?.changes.length ? [...COLOR_MODES, FILAMENT_MODE] : COLOR_MODES).map((m) => (
                   <button key={m.v} type="button" role="radio" aria-checked={colorMode === m.v} onClick={() => setColorMode(m.v)}
                     className={cn("rounded-md px-2 py-1 text-[11.5px] font-medium", colorMode === m.v ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink")}>{m.label}</button>
                 ))}
               </div>
-              <Legend mode={colorMode} summary={summary} mask={mask} analysis={analysis} heights={layerHeights} onToggle={(id) => setMask((m) => maskWith(m, id, ((m >> id) & 1) === 0))} onSetMask={setMask} />
+              <Legend mode={colorMode} summary={summary} mask={mask} analysis={analysis} heights={layerHeights} filament={filamentLegend} onToggle={(id) => setMask((m) => maskWith(m, id, ((m >> id) & 1) === 0))} onSetMask={setMask} />
             </div>
           )}
           {prepare && !glError && wide && prep.toolbar}
@@ -1079,7 +1113,7 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
 
           {wide && !prepare && !immersive && (caps.household || file) && summary && (
             <>
-              <LayerRail layers={layers} mode={layerMode} sel={sel} range={range} onChange={onThumbs} elapsedS={elapsedAt} />
+              <LayerRail layers={layers} mode={layerMode} sel={sel} range={range} onChange={onThumbs} elapsedS={elapsedAt} colors={colorRail} />
               <PlaybackBar {...playbackProps} />
             </>
           )}

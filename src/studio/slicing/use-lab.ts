@@ -6,6 +6,7 @@
  * person cancel, retry failures, inspect one (sliced again on demand) and apply one. It never
  * changes the plate, never replaces the current slice and never downloads anything.
  */
+import { colorPlan } from "./color-changes";
 import { useCallback, useRef, useState } from "react";
 import { gramsOf } from "@/lib/budget/budget";
 import { analyzeText } from "@/lib/gcode";
@@ -50,7 +51,7 @@ export function useLab({ getClient, profile, caps, isolated, buildRequest }: {
     const r = await getClient().slice(req);
     const text = new TextDecoder().decode(r.gcode);
     const a = analyzeText(text);
-    const v = validateGeneratedGcode(text, profile, c.settings as PrintSettings);
+    const v = validateGeneratedGcode(text, profile, c.settings as PrintSettings, undefined, colorPlan(req.colors));
     const f = featureFilament(text);
     const s = c.settings;
     const g = (mm: number | null | undefined) => (mm === null || mm === undefined ? null : gramsOf(mm, s.filamentDiameter, s.density));

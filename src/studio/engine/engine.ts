@@ -5,7 +5,7 @@ import { type PrinterProfile, printableArea } from "@/lib/printers/profile";
 import { ensureContrast } from "@/lib/color";
 import { BuildVolume, THEMES } from "./build-volume";
 import { CameraController, type NavTool, type ViewPreset } from "./camera";
-import { type ColorMode, type Quality, ToolpathRenderer } from "./toolpath-renderer";
+import { type ColorMode, filamentTexture, type Quality, ToolpathRenderer } from "./toolpath-renderer";
 import { ViewCube } from "./view-cube";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
 import { type ModelHit, ModelRenderer, PRINTER_TO_WORLD } from "./model-renderer";
@@ -276,6 +276,12 @@ export class StudioEngine {
     this.layers = layers;
     this.toolpath.uniforms.uLayerCount.value = Math.max(1, layers.length);
     this.layerHeightRange = this.toolpath.setLayerHeights(layers.map((l) => (l.kind === "layer" ? l.height : 0)));
+    this.requestRender();
+  }
+
+  /** v2.7.1: each layer's filament colour, for the "filament" colour mode (null clears). */
+  setFilamentColors(colors: string[] | null) {
+    filamentTexture(this.toolpath, colors ?? []);
     this.requestRender();
   }
 
