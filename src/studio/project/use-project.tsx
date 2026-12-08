@@ -107,6 +107,8 @@ function describe(store: PrepareStore, slicing: ProjectSlicingApi, meta: Meta, o
               ...(o.layerProfile?.length ? { layerProfile: o.layerProfile } : {}),
               ...(sp || sm || smat ? { paint: { ...(sp ? { support: sp } : {}), ...(sm ? { seam: sm } : {}), ...(smat ? { material: smat } : {}) } } : {}),
               ...(o.slot && o.slot > 1 ? { slot: o.slot } : {}),
+              ...(o.provenance ? { provenance: o.provenance } : {}),
+              ...(o.text ? { text: o.text } : {}),
             };
           }),
         },
@@ -195,6 +197,8 @@ export function useProject({ store, snap, slicing, recipes, support, notify, onO
       ...(o.overrides ? { overrides: o.overrides } : {}), ...(o.ranges ? { ranges: o.ranges } : {}), ...(o.layerProfile ? { layerProfile: o.layerProfile } : {}),
       ...(o.paint ? { paint: { ...(o.paint.support && u.paint.get(o.paint.support) ? { support: u.paint.get(o.paint.support) } : {}), ...(o.paint.seam && u.paint.get(o.paint.seam) ? { seam: u.paint.get(o.paint.seam) } : {}), ...(o.paint.material && u.paint.get(o.paint.material) ? { material: u.paint.get(o.paint.material) } : {}) } } : {}),
       ...(o.slot ? { slot: o.slot } : {}),
+      ...(o.provenance ? { provenance: o.provenance } : {}),
+      ...(o.text ? { text: o.text } : {}),
     }));
     store.loadWorkspace({ plates: p.workspace.plates as Plate[], activePlate: p.workspace.activePlate, objects, assets });
     if (p.budget) try { localSet(BUDGET_KEY, JSON.stringify(cleanInputs(p.budget))); } catch { /* not remembered */ }

@@ -30,7 +30,7 @@ export function centred(p: Float32Array): { positions: Float32Array; offset: Vec
   return { positions: out, offset: c };
 }
 
-function piece(p: Float32Array, invalid = 0): Piece {
+export function piece(p: Float32Array, invalid = 0): Piece {
   const { positions, offset } = centred(p);
   const { analysis, hull } = analyzeMesh(positions, invalid);
   return { positions, hull, analysis, offset };

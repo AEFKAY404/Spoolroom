@@ -6,7 +6,7 @@
 export type StudioEvent =
   | { type: "slice-complete"; ok: boolean; blocked: boolean; materials: number }
   | { type: "slice-failed"; message: string }
-  | { type: "tool-used"; tool: "cut" | "paint-support" | "paint-seam" | "paint-material" | "lab" | "calibration" | "compare" | "orient" | "arrange" | "repair" | "split" | "inspector" }
+  | { type: "tool-used"; tool: "cut" | "paint-support" | "paint-seam" | "paint-material" | "lab" | "calibration" | "compare" | "orient" | "arrange" | "repair" | "split" | "inspector" | "connectors" | "boolean" | "text" | "simplify" | "cleanup" | "measure" }
   | { type: "preflight"; codes: string[] }
   | { type: "export-confirmed"; validated: boolean }
   | { type: "lab-complete"; param: string; rows: number };

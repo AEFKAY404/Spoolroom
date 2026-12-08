@@ -1,6 +1,7 @@
 "use client";
 
 import { emitStudio } from "../learn/events";
+import { metricPlane, solidInput, useCutConnectors } from "./connectors-ui";
 import { inPractice } from "@/lib/local-store";
 
 /**
@@ -118,12 +119,48 @@ export function useEditTools({ store, snap, engine, active }: { store: PrepareSt
       ...(r.below && c.keep !== "above" ? [{ piece: r.below, name: `${e.name} (A)`, layFlat: c.layFlat ? nL : undefined }] : []),
       ...(r.above && c.keep !== "below" ? [{ piece: r.above, name: `${e.name} (B)`, layFlat: c.layFlat ? neg : undefined }] : []),
     ];
-    store.replaceWithPieces(c.entityId, pieces, c.keep === "both" ? `Cut ${e.name}` : `Cut ${e.name} (keep one side)`, "cut");
+    store.replaceWithPieces(c.entityId, pieces, c.keep === "both" ? `Cut ${e.name}` : `Cut ${e.name} (keep one side)`, "cut", { provenance: { op: "cut", from: [e.name], detail: c.keep === "both" ? "Plane cut" : "Plane cut, one side kept" } });
     setCut(null);
   }, [store]);
 
+  const cutEntity = cut && store ? store.entity(cut.entityId) ?? null : null;
+  const planeW = useMemo(() => (cut ? { entityId: cut.entityId, normal: normalOf(cut.quaternion), point: cut.position } : null), [cut]);
+  const setGhosts = useCallback((g: { positions: Float32Array; color?: string }[]) => { engine?.models.setGhosts(g); engine?.requestRender(); }, [engine]);
+  const connectors = useCutConnectors({ store, entity: cutEntity, plane: planeW, enabled: !!cut && active && cut.keep === "both" && cut.status !== "running", setGhosts });
+
+  /** v2.11: the cut with connectors runs on solids (watertight pieces, sockets, dowels). */
+  const runConnected = useCallback(() => {
+    if (!store || !cut || !cutEntity || !planeW) return;
+    const obj = solidInput(connectors.client(), store, cutEntity);
+    if (!obj) return;
+    const { normal, d } = metricPlane(cutEntity, planeW);
+    setCut({ ...cut, status: "running" });
+    const specs = connectors.specs;
+    const j = connectors.client().run({ op: "connect", obj, normal, d, specs, preview: false });
+    job.current = j;
+    j.promise.then((r) => {
+      job.current = null;
+      if (!r.below || !r.above || r.report.issues.length) { setCut((c) => (c ? { ...c, status: "error", message: r.report.issues[0]?.text ?? "The cut didn't produce two parts." } : c)); return; }
+      const e = cutEntity;
+      const L = linearOf(e.transform.rotationDeg, e.transform.scale);
+      const nL: Vec3 = [L[0] * normal[0] + L[3] * normal[1] + L[6] * normal[2], L[1] * normal[0] + L[4] * normal[1] + L[7] * normal[2], L[2] * normal[0] + L[5] * normal[1] + L[8] * normal[2]];
+      const neg: Vec3 = [-nL[0], -nL[1], -nL[2]];
+      const detail = `${specs.length} × ${connectors.kindLabel.toLowerCase()} ${specs[0].size} mm, clearance ${specs[0].clearance} mm`;
+      store.replaceWithPieces(e.id, [
+        { piece: r.below, name: `${e.name} (A)`, layFlat: cut.layFlat ? nL : undefined },
+        { piece: r.above, name: `${e.name} (B)`, layFlat: cut.layFlat ? neg : undefined },
+      ], `Cut ${e.name} with connectors`, "cutc", { provenance: { op: "connectors", from: [e.name], detail, connectors: specs }, loose: r.dowels.map((p, i) => ({ piece: p, name: `Dowel ${i + 1}` })) });
+      emitStudio({ type: "tool-used", tool: "connectors" }, inPractice() ? "practice" : "main");
+      setCut(null);
+    }, (err: Error) => {
+      job.current = null;
+      if (!(err instanceof Cancelled) && err.message !== "cancelled") setCut((c) => (c ? { ...c, status: "error", message: err.message } : c));
+    });
+  }, [store, cut, cutEntity, planeW, connectors]);
+
   const runCut = useCallback(() => {
     if (!client || !store || !cut) return;
+    if (connectors.specs.length && cut.keep === "both") return runConnected();
     const e = store.entity(cut.entityId), a = e && store.assets.get(e.assetId);
     if (!e || !a) return;
     // World plane n·x = n·P → mesh coordinates: (Lᵀn)·p = n·(P − T).
@@ -144,7 +181,7 @@ export function useEditTools({ store, snap, engine, active }: { store: PrepareSt
     }, (err: Error) => {
       if (!(err instanceof Cancelled)) setCut((c) => (c ? { ...c, status: "error", message: err.message } : c));
     });
-  }, [client, store, cut, apply]);
+  }, [client, store, cut, apply, connectors.specs.length, runConnected]);
 
   const btn = "h-8 rounded-lg border border-line bg-surface px-2.5 text-[12.5px] font-medium hover:bg-surface-2 disabled:opacity-40";
   const primary = "h-8 rounded-lg bg-ink px-3 text-[12.5px] font-medium text-bg disabled:opacity-40";
@@ -180,6 +217,9 @@ export function useEditTools({ store, snap, engine, active }: { store: PrepareSt
           {seg("Keep", cut.keep, (v) => setCut({ ...cut, keep: v, status: "editing" }), [{ v: "both", label: "Both parts" }, { v: "above", label: "Upper" }, { v: "below", label: "Lower" }], "cut-keep")}
         </div>
         <label className="mt-2 flex items-center gap-2 text-ink-2"><input type="checkbox" checked={cut.layFlat} onChange={(e) => setCut({ ...cut, layFlat: e.target.checked })} /> Place parts on their cut faces</label>
+        {connectors.section}
+        {cut.keep !== "both" && <p className="mt-1 text-[11px] text-faint">Connectors need both parts: choose Keep both parts to add them.</p>}
+        {cutEntity && (cutEntity.paint || cutEntity.ranges?.length || cutEntity.layerProfile?.length) ? <p className="mt-1 text-[11px] text-warn" data-testid="cut-annotations">The parts won&apos;t keep this object&apos;s painting, height ranges or layer profile (they belong to the whole object).</p> : null}
         {cut.status === "running" && <p className="mt-2 flex items-center gap-2 text-muted"><Loader2 size={13} className="animate-spin" /> Cutting and closing the cut surface…</p>}
         {cut.status === "error" && <p className="mt-2 text-danger" role="alert">{cut.message}</p>}
         {cut.status === "review" && cut.result && (
@@ -194,7 +234,7 @@ export function useEditTools({ store, snap, engine, active }: { store: PrepareSt
           <button type="button" className={btn} onClick={cancelCut}>Cancel</button>
           {cut.status === "review" && cut.result
             ? <button type="button" className={primary} onClick={() => apply(cut, cut.result!)} data-testid="cut-apply-anyway">Apply anyway</button>
-            : <button type="button" className={primary} disabled={cut.status === "running"} onClick={runCut} data-testid="cut-apply">Cut</button>}
+            : <button type="button" className={primary} disabled={cut.status === "running" || (cut.keep === "both" && connectors.blocking)} onClick={runCut} data-testid="cut-apply">{connectors.specs.length && cut.keep === "both" ? "Cut with connectors" : "Cut"}</button>}
         </div>
       </div>
     );

@@ -31,10 +31,13 @@ import { FIRST_PLATE } from "../scene/workspace";
 import type { EmptyCopy } from "../capabilities";
 import { usePrepareInsights, type PrepareHints } from "./insights";
 import { useEditTools } from "./edit-tools";
+import { useSolidTools } from "./solid-tools";
 import { SHAPES } from "@/lib/mesh/primitives";
 import { plateOf } from "../scene/workspace";
 
-export type PrepareTool = "select" | "move" | "rotate" | "scale" | "face" | "measure" | "cut";
+export type PrepareTool = "select" | "move" | "rotate" | "scale" | "face" | "measure" | "cut" | "pick";
+/** v2.11: a spot on a model picked for a tool (text placement), printer coordinates. */
+export interface PickedSpot { entityId: string; point: Vec3; normal: Vec3 }
 const D2R = Math.PI / 180;
 const fmt = (v: number, d = 2) => (Math.abs(v) < 5e-7 ? 0 : v).toFixed(d);
 const EMPTY: PrepareSnapshot = {
@@ -46,6 +49,8 @@ const noop = () => () => {};
 interface MeasurePoint {
   entityId: string;
   local: Vec3;
+  /** v2.11: wall thickness at the point, along the inward normal (approximate). */
+  thickness?: number | null;
 }
 
 /**
@@ -101,6 +106,9 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
   const [lockRatio, setLockRatio] = useState(true);
   const [appearance, setAppearance] = useState<Appearance>("solid");
   const [measure, setMeasure] = useState<MeasurePoint[]>([]);
+  const pickRef = useRef<((s: PickedSpot) => void) | null>(null);
+  /** The next click on a model is handed to `cb` (Escape or another tool cancels). */
+  const requestPick = useCallback((cb: (s: PickedSpot) => void) => { pickRef.current = cb; setTool("pick"); }, []);
   const [copies, setCopies] = useState(1);
   const [spacing, setSpacing] = useState(6);
   const importInput = useRef<HTMLInputElement>(null);
@@ -131,6 +139,7 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
   const insights = usePrepareInsights({ store, snap, printer, active, appearance, setAppearance, hints, focus });
   useEffect(() => store?.setEdgeMargin(hints.edgeMargin ?? 0), [store, hints.edgeMargin]);
   const edit = useEditTools({ store, snap, engine, active });
+  const solidTools = useSolidTools({ store, snap, engine, active, lineWidth: modelCtx?.settings.lineWidth ?? 0.42, layerHeight: modelCtx?.settings.layerHeight ?? 0.2, requestPick });
   const movePlane = edit.movePlane;
   const [allowRotation, setAllowRotation] = useState(false);
   // The Cut tool lives while its panel is open.
@@ -231,9 +240,18 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
           }
           return;
         }
+        if (tool === "pick") {
+          if (!hit) return;
+          const cb = pickRef.current;
+          pickRef.current = null;
+          setTool("move");
+          cb?.({ entityId: hit.entityId, point: hit.point, normal: hit.normal });
+          return;
+        }
         if (tool === "measure") {
           if (!hit) return;
-          setMeasure((m) => (m.length >= 2 ? [{ entityId: hit.entityId, local: hit.localPoint }] : [...m, { entityId: hit.entityId, local: hit.localPoint }]));
+          const point = { entityId: hit.entityId, local: hit.localPoint, thickness: engine.thicknessAt(hit.entityId, hit.point, hit.normal) };
+          setMeasure((m) => (m.length >= 2 ? [point] : [...m, point]));
           return;
         }
         store.select(hit?.entityId ?? null, mods.additive);
@@ -328,7 +346,7 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
         e.preventDefault();
         store.deleteSelected();
       } else if (k === "escape") {
-        if (tool === "measure" || tool === "face") setTool("move");
+        if (tool === "measure" || tool === "face" || tool === "pick") { pickRef.current = null; setTool("move"); }
         else store.select(null);
         setMeasure([]);
       } else if (k === "v") setTool("select");
@@ -378,6 +396,10 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
     { id: "center", title: "Centre on plate", group: "Model", unavailable: needSel, run: () => store?.centreOnPlate() },
     { id: "reset-transform", title: "Reset transform", group: "Model", unavailable: needSel, run: () => store?.resetTransform("all") },
     ...(["cube", "cylinder", "sphere", "cone"] as const).map((k): Command => ({ id: `shape-${k}`, title: `Add a ${k}`, group: "Model", keywords: "shape primitive add", run: () => store?.addShape(k) })),
+    { id: "text-add", title: "Add text…", group: "Model", keywords: "text emboss engrave letters name label", run: () => solidTools.openText() },
+    { id: "boolean", title: "Combine objects (union, difference, intersection)…", group: "Model", keywords: "boolean union difference subtract intersect merge hole", unavailable: snap.selected.filter((m) => !m.role).length >= 2 ? null : "Select two or more objects first.", run: () => solidTools.openBoolean() },
+    { id: "simplify", title: "Simplify mesh…", group: "Model", keywords: "decimate reduce triangles", unavailable: needOne, run: () => solidTools.openSimplify() },
+    { id: "cleanup", title: "Remove small parts…", group: "Model", keywords: "components debris fragments clean", unavailable: needOne, run: () => solidTools.openCleanup() },
     { id: "plate-add", title: "Add a plate", group: "Plates", keywords: "new plate", run: () => store?.addPlate() },
     { id: "plate-duplicate", title: "Duplicate this plate", group: "Plates", run: () => store && store.duplicatePlate(snap.state.activePlate) },
   ];
@@ -473,6 +495,8 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
               <b>{fmt(measureReadout.total)} mm</b> · ΔX {fmt(measureReadout.d[0])} · ΔY {fmt(measureReadout.d[1])} · ΔZ {fmt(measureReadout.d[2])}
             </span>
           ) : <span className="text-muted">{measure.length ? "Click a second point on a model" : "Click a point on a model"}</span>}
+          {measure.length > 0 && measure[measure.length - 1].thickness != null && <span className="num ml-3 text-muted" data-testid="measure-thickness" title="Along the surface normal at the last point: an estimate from one ray, not a minimum wall thickness">Wall ≈ {fmt(measure[measure.length - 1].thickness!)} mm (approx.)</span>}
+          {measureReadout && <span className="ml-2 text-[11px] text-faint">exact, between the points</span>}
           <button type="button" className="ml-3 text-muted underline underline-offset-4" onClick={() => setMeasure([])}>Clear</button>
           <button type="button" className="ml-2 text-muted underline underline-offset-4" onClick={() => { setMeasure([]); setTool("move"); }}>Done</button>
         </div>
@@ -486,6 +510,8 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
       {insights.legend}
       {insights.orientPanel}
       {edit.cutPanel}
+      {solidTools.panel}
+      {active && tool === "pick" && <p className="absolute top-3 left-1/2 z-10 -translate-x-1/2 rounded-xl border border-line bg-surface/95 px-3 py-2 text-[12.5px] shadow-[var(--shadow)]" data-testid="pick-hint">Click a flat spot on the model · Esc to cancel</p>}
       {edit.busy && <p className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-xl border border-line bg-surface/95 px-3 py-2 text-[12.5px] shadow-[var(--shadow)]" role="status">{edit.busy}</p>}
       {active && tool === "face" && <p className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-xl border border-line bg-surface/95 px-3 py-2 text-[12.5px] shadow-[var(--shadow)]">Click a face to lay it on the plate · Esc to finish</p>}
     </>
@@ -497,7 +523,7 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
       snapRot={snapRot} setSnapRot={setSnapRot} snapMove={snapMove} setSnapMove={setSnapMove}
       copies={copies} setCopies={setCopies} spacing={spacing} setSpacing={setSpacing} exportStl={exportStl} tool={tool} setTool={setTool}
       readiness={insights.readiness} meshDetails={insights.details}
-      edit={edit} allowRotation={allowRotation} setAllowRotation={setAllowRotation} onCalibrate={onCalibrate}
+      edit={edit} solid={solidTools} allowRotation={allowRotation} setAllowRotation={setAllowRotation} onCalibrate={onCalibrate}
       modelCtx={modelCtx} onPaint={(id, kind) => paint.start(id, kind)}
     />
   ) : null;
@@ -546,7 +572,7 @@ function PrepareInspector(p: {
   copies: number; setCopies: (n: number) => void; spacing: number; setSpacing: (n: number) => void; exportStl: (w: "selected" | "all") => void;
   tool: PrepareTool; setTool: (t: PrepareTool) => void;
   readiness: ReactNode; meshDetails: ReactNode;
-  edit: ReturnType<typeof useEditTools>; allowRotation: boolean; setAllowRotation: (v: boolean) => void;
+  edit: ReturnType<typeof useEditTools>; solid: ReturnType<typeof useSolidTools>; allowRotation: boolean; setAllowRotation: (v: boolean) => void;
   onCalibrate?: () => void;
   modelCtx: ModelCtx | null; onPaint: (id: string, kind: PaintKind) => void;
 }) {
@@ -597,6 +623,7 @@ function PrepareInspector(p: {
             );
           })}
         </ul>
+        {p.solid.multiButtons && <div className="mt-2 flex flex-wrap gap-1.5" data-testid="multi-tools">{p.solid.multiButtons}</div>}
         {snap.meshes.length > 0 && (
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <button type="button" className={link} onClick={() => store.selectAll()}>Select all</button>
@@ -755,6 +782,7 @@ function PrepareInspector(p: {
                 {(["X", "Y", "Z"] as const).map((ax, k) => <button key={ax} type="button" className="h-7 rounded-md px-2 text-[12px] font-medium hover:bg-surface-2" onClick={() => p.edit.mirror(k as 0 | 1 | 2)} aria-label={`Mirror across ${ax}`} data-testid={`mirror-${ax.toLowerCase()}`}>{ax}</button>)}
               </span>
               {a.components > 1 && <button type="button" className={btn} onClick={p.edit.split} data-testid="split"><Split size={14} /> Split into {a.components} objects</button>}
+              {p.solid.singleButtons}
             </div>
             <MoveToPlate store={store} snap={snap} ids={[one.id]} />
           </section>

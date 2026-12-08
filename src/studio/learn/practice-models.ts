@@ -29,6 +29,18 @@ export const PRACTICE = {
   disc: () => onPlate(cylinder(18, 3, 48)),
   /** A long bar that prints better turned on its side. */
   bar: () => onPlate(box(8, 8, 60)),
+  /** v2.11: a 320 mm beam — longer than most build plates. */
+  beam: () => onPlate(box(320, 30, 24)),
+  /** A 60 × 40 × 40 mm block to cut with connectors. */
+  block: () => onPlate(box(60, 40, 40)),
+  /** A 50 × 50 × 6 mm plate (a hole goes through it). */
+  slab: () => onPlate(box(50, 50, 6)),
+  /** A peg that will become a hole: 10 mm across, taller than the slab. */
+  peg: () => onPlate(cylinder(5, 20, 48)),
+  /** A 70 × 24 × 5 mm name tag. */
+  tag: () => onPlate(box(70, 24, 5)),
+  /** A finely tessellated dome (many small triangles to simplify). */
+  dome: () => onPlate(cylinder(20, 30, 360, 0.5)),
   /** A 20 mm cube with one triangle missing (an open mesh to repair). */
   broken: () => { const b = onPlate(box(20, 20, 20)); return b.slice(0, b.length - 9); },
 };

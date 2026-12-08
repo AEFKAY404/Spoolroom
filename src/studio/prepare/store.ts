@@ -9,6 +9,8 @@ import {
   type Command, History, type MeshEntity, type Plate, type PlateCalibration, type WorkspaceState, addEntities, addPlate, compound, emptyWorkspace, moveToPlate, patchEntity, plateOf, removeEntities,
   removePlate, renamePlate, setPlateColors, type PlateColors, setPlateMaterials, type PlateMaterials, replaceGeometry, select, selectAll, setTransforms, type VolumeRole, patchModel, VOLUME_LABELS, type ModelPatch,
 } from "../scene/workspace";
+import type { GeometryProvenance } from "../scene/workspace";
+import type { TextDefinition } from "@/lib/solid/text";
 import { Euler, Quaternion, Vector3 } from "three";
 import { analyzeMesh } from "@/lib/mesh/analysis";
 import type { Piece } from "@/lib/mesh/edit";
@@ -145,7 +147,7 @@ export class PrepareStore {
     const e = this.entity(id);
     return e ? matrixOf(e.transform) : null;
   }
-  private plateRect(): Rect {
+  plateRect(): Rect {
     const a = printableArea(this.printer);
     return { x0: a.minX, y0: a.minY, x1: a.maxX, y1: a.maxY };
   }
@@ -694,7 +696,7 @@ export class PrepareStore {
    * piece so the given face (mesh coordinates) rests on the plate. Pieces that would overlap are
    * moved into free space. One undo step.
    */
-  replaceWithPieces = (entityId: string, pieces: { piece: Piece; name: string; layFlat?: Vec3 }[], label: string, edit: string, opts: { keepPlacement?: boolean } = {}) => {
+  replaceWithPieces = (entityId: string, pieces: { piece: Piece; name: string; layFlat?: Vec3 }[], label: string, edit: string, opts: { keepPlacement?: boolean; provenance?: GeometryProvenance; loose?: { piece: Piece; name: string }[] } = {}) => {
     const e = this.entity(entityId);
     const src = e && this.assets.get(e.assetId);
     if (!e || !src || !pieces.length) return [];
@@ -724,12 +726,64 @@ export class PrepareStore {
       }
       occupied.push({ x0: b.min[0], y0: b.min[1], x1: b.max[0], y1: b.max[1] });
       // Pieces keep the object's settings; painting, height ranges and a layer profile belonged to the whole object and are not carried over.
-      out.push({ ...e, id: uid("obj"), name: this.uniqueName(name, out), assetId: asset.id, transform: t, sizeMm: piece.analysis.size, paint: undefined, ranges: undefined, layerProfile: undefined });
+      out.push({ ...e, id: uid("obj"), name: this.uniqueName(name, out), assetId: asset.id, transform: t, sizeMm: piece.analysis.size, paint: undefined, ranges: undefined, layerProfile: undefined, text: undefined, ...(opts.provenance ? { provenance: opts.provenance } : {}) });
+    });
+    // v2.11: separate parts made with the pieces (dowels): millimetres, no rotation or scale.
+    (opts.loose ?? []).forEach(({ piece, name }, i) => {
+      const asset = this.derivedAsset(src, piece.positions, piece.hull, piece.analysis, name, `${edit}-part${i + 1}`);
+      let t = dropToPlate(asset.hull, { position: [0, 0, 0], rotationDeg: [0, 0, 0], scale: [1, 1, 1] });
+      const size = piece.analysis.size;
+      const spot = findFreeSpot({ w: size[0], d: size[1] }, plate, occupied, 4);
+      if (spot) t = { ...t, position: [spot[0], spot[1], t.position[2]] };
+      const b = transformedBounds(asset.hull, t);
+      occupied.push({ x0: b.min[0], y0: b.min[1], x1: b.max[0], y1: b.max[1] });
+      out.push({ ...e, id: uid("obj"), name: this.uniqueName(name, out), assetId: asset.id, transform: t, sizeMm: size, paint: undefined, ranges: undefined, layerProfile: undefined, overrides: undefined, text: undefined, provenance: { op: "connectors", from: [e.name], detail: "Separate dowel" } });
     });
     if (e.paint || e.ranges?.length || e.layerProfile?.length) this.notify("info", "The pieces don't keep the object's painting, height ranges or layer profile (Undo brings them back).");
     // The object's volumes (supports, parts, modifiers) belonged to the old geometry: they go (Undo brings them back).
     this.run(compound(label, [removeEntities(this.state, [entityId, ...this.childrenOf([entityId]).map((c) => c.id)]), addEntities(out, label)]));
     return out.map((x) => x.id);
+  };
+
+  /**
+   * v2.11: replaces objects with one new object made from them (boolean result, embossed or
+   * engraved text). `piece` is in printer coordinates (its offset is where it goes). The first id
+   * is the primary object: its settings, plate and material stay; painting, height ranges and a
+   * layer profile belonged to the old geometry and go (the panel says so before applying). One
+   * undo step; every slice of the plate becomes outdated like any geometry change.
+   */
+  replaceWithWorld = (ids: string[], piece: Piece, name: string, label: string, edit: string, extra: { provenance: GeometryProvenance; text?: TextDefinition }) => {
+    const e = this.entity(ids[0]);
+    const src = e && this.assets.get(e.assetId);
+    if (!e || !src) return null;
+    const asset = this.derivedAsset(src, piece.positions, piece.hull, piece.analysis, name, edit);
+    let t: Transform = { position: [...piece.offset] as Vec3, rotationDeg: [0, 0, 0], scale: [1, 1, 1] };
+    t = dropToPlate(asset.hull, t);
+    const next: MeshEntity = { ...e, id: uid("obj"), name: ids.some((id) => this.entity(id)?.name === name) ? name : this.uniqueName(name), assetId: asset.id, transform: t, sizeMm: piece.analysis.size, paint: undefined, ranges: undefined, layerProfile: undefined, provenance: extra.provenance, text: extra.text };
+    const remove = [...new Set(ids)].flatMap((id) => [id, ...this.childrenOf([id]).map((c) => c.id)]);
+    this.run(compound(label, [removeEntities(this.state, remove), addEntities([next], label)]));
+    return next.id;
+  };
+
+  /** v2.11: a new standalone object from generated geometry (text), placed in free space. */
+  addMade = (name: string, piece: Piece, key: string, extra: { provenance: GeometryProvenance; text?: TextDefinition }) => {
+    const asset: MeshAsset = { id: uid("asset"), name, format: "generated", fileName: `${name} (made in Studio)`, sha256: `made:${key}`.slice(0, 128), unit: "mm", positions: piece.positions, preview: null, hull: piece.hull, sourceOffset: [0, 0, 0], analysis: piece.analysis, warnings: [] };
+    this.assets.set(asset.id, asset);
+    this.events.added(asset);
+    this.adoptAsset(asset, extra);
+  };
+
+  /**
+   * v2.11: new geometry for one object with different triangles (simplification): it keeps its
+   * place and settings; painting goes (it belonged to the old triangles).
+   */
+  replaceTopology = (entityId: string, positions: Float32Array, label: string, edit: string, provenance: GeometryProvenance) => {
+    const e = this.entity(entityId);
+    const src = e && this.assets.get(e.assetId);
+    if (!e || !src) return;
+    const { analysis, hull } = analyzeMesh(positions);
+    const asset = this.derivedAsset(src, positions, hull, analysis, src.name, edit);
+    this.run(replaceGeometry(this.state, new Map([[entityId, { assetId: asset.id, transform: dropToPlate(hull, e.transform), sizeMm: analysis.size, paint: undefined, provenance }]]), label));
   };
 
   /** Swaps one object's geometry (mirror) keeping its place; copies keep the original. */
@@ -784,7 +838,7 @@ export class PrepareStore {
     this.events.added(asset);
     this.adoptAsset(asset);
   };
-  private adoptAsset(asset: MeshAsset) {
+  private adoptAsset(asset: MeshAsset, extra: Partial<Pick<MeshEntity, "provenance" | "text">> = {}) {
     const plate = this.plateRect();
     const occupied: Rect[] = this.getSnapshot().meshes.filter((m) => m.visible).map((m) => {
       const b = this.boundsOf(m);
@@ -793,7 +847,7 @@ export class PrepareStore {
     const t0 = dropToPlate(asset.hull, { position: [0, 0, 0], rotationDeg: [0, 0, 0], scale: [1, 1, 1] });
     const size = asset.analysis.size;
     const spot = findFreeSpot({ w: size[0], d: size[1] }, plate, occupied, 5) ?? [(plate.x0 + plate.x1) / 2, (plate.y0 + plate.y1) / 2];
-    this.run(addEntities([{ id: uid("obj"), kind: "mesh", name: this.uniqueName(asset.name), format: asset.format, assetId: asset.id, visible: true, locked: false, transform: { ...t0, position: [spot[0], spot[1], t0.position[2]] }, sizeMm: size, plateId: this.state.activePlate }], `Add ${asset.name}`));
+    this.run(addEntities([{ id: uid("obj"), kind: "mesh", name: this.uniqueName(asset.name), format: asset.format, assetId: asset.id, visible: true, locked: false, transform: { ...t0, position: [spot[0], spot[1], t0.position[2]] }, sizeMm: size, plateId: this.state.activePlate, ...extra }], `Add ${asset.name}`));
   }
 
   /**

@@ -88,6 +88,9 @@ test("contextual hints in Assisted; Independent removes unsolicited guidance", a
   // First use of Cut (C) suggests the lesson, without starting it.
   await page.evaluate(() => { const s = (window as unknown as { __spoolroomPrepare: Store }).__spoolroomPrepare; s.select(s.getSnapshot().meshes[0].id); });
   await page.keyboard.press("c");
+  // With the Cut panel open there may be no free spot for the card: the guide waits as a chip.
+  await expect(page.getByTestId("mascot")).toBeVisible();
+  if (await page.getByTestId("mascot-expand").isVisible()) await page.getByTestId("mascot-expand").click();
   await expect(page.getByTestId("hint")).toHaveAttribute("data-hint", "first:cut");
   await expect(page.getByTestId("practice")).toHaveCount(0);
   await page.getByTestId("hint-dismiss").click();

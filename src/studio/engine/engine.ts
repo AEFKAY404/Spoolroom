@@ -496,6 +496,7 @@ export class StudioEngine {
   }
 
   /** Measurement markers and the face highlight (printer coordinates). */
+  thicknessAt(entityId: string, point: [number, number, number], normal: [number, number, number]) { return this.models.thicknessAt(entityId, point, normal); }
   setMeasurePoints(points: [number, number, number][]) {
     this.models.setMeasure(points);
     this.requestRender();

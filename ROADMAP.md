@@ -87,8 +87,11 @@ The detailed v2.x roadmap, with the capability matrix behind it, is in
 Execution order from here (version identifiers are planning references; releases may be
 renumbered sequentially when they ship):
 
-1. **v2.9 — Platform expansion** (released): offline use, browser compatibility, tablets.
-2. **v2.11 + v2.12 — Experience & Spoolroom Learn** (one milestone, in release): interactive visual settings
+Releases are numbered sequentially as they ship: Experience & Learn shipped as **2.10.0**, the
+geometry tools as **2.11.0**.
+
+1. **v2.9 — Platform expansion** (released as 2.9.x): offline use, browser compatibility, tablets.
+2. **v2.11 + v2.12 — Experience & Spoolroom Learn** (released as 2.10.0): interactive visual settings
    explanations, deterministic Print Intent presets, command palette and keyboard shortcuts,
    UI and UX refinement, mascot-guided onboarding with animated sprites and contextual
    guidance, curated interactive lessons, beginner / intermediate / advanced learning paths,
@@ -102,8 +105,12 @@ renumbered sequentially when they ship):
      celebration sequences), Maker props, more educational poses, better small stickers and
      transitions, modular or rigged assets where available. Introduced as `mascot/v2` through
      the manifest, without changes to the lesson engine. No assets are generated in the meantime.
-3. **v2.13 — Advanced geometry tools:** cut connectors, alignment pins, dovetails and joints,
-   boolean operations, embossed and engraved text, advanced mesh manipulation.
+3. **v2.13 — Advanced geometry tools** (released as 2.11.0): cut connectors (pins, sockets,
+   dowels), slide-in dovetail and key joints, booleans, embossed / engraved / standalone text,
+   simplification, small-part removal, wall-thickness estimates; see
+   [docs/GEOMETRY_TOOLS.md](docs/GEOMETRY_TOOLS.md).
+   - **Deferred from it:** hollowing, curved-surface text, snap-fits, smoothing, intersection
+     analysis, improved hole repair, hole-diameter and surface-to-surface measurement.
 4. **v2.8 — Printer compatibility expansion:** Bambu-specific job packaging, RepRapFirmware,
    Repetier, circular build plates, additional extrusion tools, remaining printer qualification.
 5. **v2.10 — Interoperability:** STEP/STP import, advanced 3MF project interoperability,

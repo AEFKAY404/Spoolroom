@@ -75,6 +75,8 @@ These are bundled into the app or run on its server.
 | Next.js, React, React DOM | MIT | Vercel; Meta Platforms |
 | @supabase/supabase-js, @supabase/ssr | MIT | Supabase |
 | three.js | MIT | three.js authors |
+| manifold-3d 3.5.5 (solid geometry kernel, WebAssembly) | Apache-2.0 | Emmett Lalish and Manifold contributors. Loaded only when a geometry tool runs; served from `/geometry/` with its licence (`/geometry/LICENSE-manifold.txt`) |
+| opentype.js 1.3.4 (font outlines for the Text tool) | MIT | Frederik De Bleser and opentype.js contributors |
 | zod | MIT | Colin McDonnell |
 | lucide-react (icons) | ISC | Lucide contributors; derived from Feather (MIT, Cole Bemis) |
 | Geist and Geist Mono (fonts, `geist` package) | SIL Open Font License 1.1 | Vercel |
@@ -101,6 +103,10 @@ Apache-2.0, MPL-2.0, ISC, BSD and BlueOak-1.0.0.
 | `public/validation/*.stl` | Generated validation models (a 60 × 60 mm patch, a 20 mm cube), AGPL-3.0-or-later |
 | `docs/images/*.png` | Screenshots of Spoolroom with the fictional development seed data (`supabase/seed.sql`), AGPL-3.0-or-later |
 | `public/licenses/engine/*` | Verbatim licence texts of the engine's components (each under its own terms) |
+| `public/fonts/text-tool/inter-bold.woff` | Inter (Latin subset, Fontsource), SIL Open Font License 1.1, © The Inter Project Authors; licence alongside (`LICENSE-inter.txt`) |
+| `public/fonts/text-tool/roboto-slab-bold.woff` | Roboto Slab (Latin subset, Fontsource), Apache-2.0, © Google; licence alongside (`LICENSE-roboto-slab.txt`) |
+| `public/fonts/text-tool/jetbrains-mono-bold.woff` | JetBrains Mono (Latin subset, Fontsource), SIL Open Font License 1.1, © The JetBrains Mono Project Authors; licence alongside (`LICENSE-jetbrains-mono.txt`) |
+| `public/mascot/*` (the guide character) | **Not covered by Spoolroom's licence.** The project owner's artwork, kept separate from the code and not included in the public source repository until its licence is decided. Studio works without it. |
 
 ## 5. Licensing notes and open questions
 

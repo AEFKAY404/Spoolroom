@@ -106,5 +106,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Static engine and licence files need no session (and stay cacheable).
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|sw.js|manifest.webmanifest|icons/|mascot/|workers/|engines/|profiles/|licenses/|.*\\.(?:svg|png|jpg|jpeg|webp|gcode)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|sw.js|manifest.webmanifest|icons/|mascot/|geometry/|fonts/|workers/|engines/|profiles/|licenses/|.*\\.(?:svg|png|jpg|jpeg|webp|gcode)$).*)"],
 };

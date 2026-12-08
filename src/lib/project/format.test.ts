@@ -39,7 +39,7 @@ describe("project format", () => {
   });
 
   it("refuses newer schemas, other files and broken references", () => {
-    expect(() => migrate({ format: "spoolroom-project", schema: 5 })).toThrow(/newer Spoolroom/);
+    expect(() => migrate({ format: "spoolroom-project", schema: 6 })).toThrow(/newer Spoolroom/);
     expect(() => migrate({ format: "something-else", schema: 1 })).toThrow(ProjectError);
     const p = JSON.parse(JSON.stringify({ format: "spoolroom-project", schema: 1, ...input().project }));
     p.workspace.objects[0].assetId = "missing";
@@ -83,7 +83,7 @@ describe("project schema 2 (v2.6)", () => {
     objs.push({ id: "m1", name: "Modifier", assetId: "a1", format: "generated", plateId: "p1", transform: T, visible: true, locked: false, role: "modifier", parentId: "o1", overrides: { infillDensity: 80 } });
     objs.push({ id: "n1", name: "Hole", assetId: "a1", format: "generated", plateId: "p1", transform: T, visible: true, locked: false, role: "negative-volume", parentId: "o1" });
     const { project, paint: pt } = unpackProject(packProject({ ...i, paint: new Map([["paint/o1-support.u8", paint]]) }));
-    expect(project.schema).toBe(4);
+    expect(project.schema).toBe(5);
     const o1 = project.workspace.objects.find((o) => o.id === "o1")!;
     // Machine-wide settings never pass at object scope.
     expect(o1).toMatchObject({ overrides: { wallLoops: 4 }, ranges: [{ min: 5, max: 10, overrides: { infillDensity: 60 } }], layerProfile: [0, 0.2, 20, 0.2] });
@@ -140,5 +140,24 @@ describe("project schema 4 (v2.7.2)", () => {
     expect(bad({ slots: [{ color: "#E5484D", material: "PLA", nozzleTemp: 210, nozzleTempFirstLayer: 210 }], purge: { flushMultiplier: 9 } })).toThrow(/materials/);
     const v3 = JSON.parse(JSON.stringify({ format: "spoolroom-project", schema: 3, ...input().project }));
     expect(validateProject(v3).workspace.plates[0].materials).toBeUndefined();
+  });
+});
+
+describe("project schema 5 (v2.11)", () => {
+  it("round-trips geometry provenance, connector configuration and text definitions; drops malformed metadata", () => {
+    const i = input();
+    const objs = i.project.workspace.objects;
+    const text = { text: "Spoolroom", font: "inter" as const, size: 10, thickness: 1.2, spacing: 0, align: "center" as const, mode: "emboss" as const, rotationDeg: 0 };
+    const connectors = [{ kind: "round-pin" as const, size: 5, length: 6, clearance: 0.2, u: -10, v: 0, rotationDeg: 0 }];
+    objs[0] = { ...objs[0], provenance: { op: "connectors", from: ["Box"], detail: "2 × round pin", connectors }, text };
+    const { project } = unpackProject(packProject(i));
+    expect(project.schema).toBe(5);
+    expect(project.workspace.objects[0]).toMatchObject({ provenance: { op: "connectors", from: ["Box"], connectors }, text });
+    const bad = JSON.parse(JSON.stringify({ format: "spoolroom-project", schema: 5, ...i.project }));
+    bad.workspace.objects[0].provenance = { op: "teleport", from: ["x"] };
+    bad.workspace.objects[0].text = { ...text, font: "comic-sans" };
+    const v = validateProject(bad);
+    expect(v.workspace.objects[0].provenance).toBeUndefined();
+    expect(v.workspace.objects[0].text).toBeUndefined();
   });
 });

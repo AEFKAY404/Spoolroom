@@ -25,6 +25,10 @@ const FIRST_USE: Partial<Record<Extract<StudioEvent, { type: "tool-used" }>["too
   lab: { id: "first:lab", text: "Lab slices the same plate several times on the real engine and compares time and filament. Nothing is applied until you choose.", lesson: "lab" },
   calibration: { id: "first:calibration", text: "Print the test, then judge each band by bridging, stringing and surface — the calibration card records your pick.", lesson: "calibration" },
   compare: { id: "first:compare", text: "Change one setting at a time and slice again: the comparison lists every difference.", lesson: "compare" },
+  connectors: { id: "first:connectors", text: "Print a small test cut first: the clearance that fits depends on your printer and material.", lesson: "alignment-pins" },
+  boolean: { id: "first:boolean", text: "Booleans change the mesh itself. For a hole that only matters to the slicer, a negative volume keeps the mesh as it is.", lesson: "boolean-hole" },
+  text: { id: "first:text", text: "Text strokes thinner than the line width may not print: bold fonts and 8 mm or more work best.", lesson: "emboss-name" },
+  simplify: { id: "first:simplify", text: "Simplified meshes slice faster; keep the deviation small where details matter.", lesson: "simplify-mesh" },
   orient: { id: "first:orient", text: "Orientation changes supports, strength and time. Compare the suggestions before applying one.", lesson: "auto-orient" },
 };
 const PREFLIGHT: [RegExp, Omit<Hint, "kind" | "pose" | "tone">][] = [

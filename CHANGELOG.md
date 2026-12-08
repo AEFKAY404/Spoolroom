@@ -2,6 +2,51 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.11.0 — Geometry tools
+
+- **Cut with connectors:** the Cut tool can add round or square alignment pins with matching
+  sockets, separate dowels (a socket on each side), or slide-in dovetail and rectangular key
+  joints, on horizontal or angled cuts.
+  - You set diameter or width, length, clearance, position and rotation.
+  - *Place automatically* fits them inside the cut surface.
+  - Before cutting, Spoolroom checks every connector on the real geometry: material round it,
+    overlaps, a slot cutting a part in two.
+  - The viewport shows where they go.
+  - Both parts are watertight; pins and sockets line up exactly.
+- **Combine (booleans):** union, difference and intersection of selected objects. You choose the
+  primary object and see a preview with volume, triangles and parts before applying. Objects
+  that don't overlap are refused with the reason, and the originals stay until you apply. This
+  changes the mesh itself, unlike negative volumes.
+- **Text:**
+  - Standalone text objects, or text embossed or engraved on an object's top or on a flat spot
+    you pick.
+  - Three bundled fonts (Inter, Roboto Slab, JetBrains Mono); size, height or depth, spacing,
+    alignment, rotation.
+  - Warnings for strokes thinner than the line width and heights or depths under two layers.
+  - The text definition is saved with the object.
+- **Simplify** (triangle reduction within a set deviation, with before/after counts, volume
+  change and a preview) and **Remove small parts** (debris below a share of the largest part).
+- **Measure** adds an approximate wall thickness at a picked point; distances between points
+  stay exact.
+- **Under the hood:** one solid-geometry kernel, Manifold (Apache-2.0, WebAssembly, 205 KB
+  compressed). It is loaded only when a tool first runs and kept for offline use; everything
+  runs on this device. The slicing engine is unchanged.
+- **Projects (schema 5)** keep each derived object's provenance, connector configuration and
+  text definition; older projects open unchanged. Painting, height ranges and layer profiles
+  don't survive a change of triangles; the tools say so before applying, and Undo restores them.
+- **Learn:** eight new lessons:
+  - Cutting a model that's too big
+  - Matching alignment pins
+  - An interlocking joint
+  - Union
+  - A hole by difference
+  - Embossing a name
+  - Engraving
+  - Simplifying a mesh
+  First-use hints point to them.
+- **Not in this release** (see `docs/GEOMETRY_TOOLS.md`): hollowing, text on curved surfaces,
+  snap-fits, smoothing, hole-diameter measurement.
+
 ## 2.10.0 — Experience & Spoolroom Learn
 
 - **Guidance modes:** first run asks how much help you want — **Guided** (tour, walkthroughs,

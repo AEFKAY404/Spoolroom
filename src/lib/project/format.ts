@@ -15,16 +15,20 @@
  * modifiers (roles), per-object / per-volume settings, height ranges, manual layer-height
  * profiles and support / seam painting. Schema-1 files open unchanged (they have none of these).
  * Schema 3 (v2.7.1) adds colour changes by height; schema 4 (v2.7.2) a plate's automatic materials
- * and purge settings, each object's / part's material slot and material painting.
+ * and purge settings, each object's / part's material slot and material painting. Schema 5 (v2.11)
+ * adds geometry-tool metadata: each derived object's provenance (cut with connectors, boolean,
+ * text, simplification) with its connector configuration, and editable text definitions.
  * `extensions` stays reserved and is written empty.
  */
 import { ZipReader, type ZipLimits } from "@/lib/mesh/zip";
 import { zipStore } from "@/lib/files/zip-write";
 import { pickScoped } from "@/lib/slicing/scopes";
 import { DEFAULT_PURGE, type MaterialSlot, type PurgeSettings } from "@/lib/slicing/multi-material";
+import { cleanProvenance, cleanTextDefinition, type ProvenanceMeta } from "@/lib/solid/meta";
+import type { TextDefinition } from "@/lib/solid/text";
 
 export const PROJECT_FORMAT = "spoolroom-project";
-export const PROJECT_SCHEMA = 4;
+export const PROJECT_SCHEMA = 5;
 export const PROJECT_EXT = ".spoolroom";
 
 type V3 = [number, number, number];
@@ -51,6 +55,10 @@ export interface ProjectObject {
   paint?: { support?: string; seam?: string; material?: string };
   /** Schema 4, objects and printable parts: material slot (1-based; absent = 1). */
   slot?: number;
+  /** Schema 5: how a Studio tool made this geometry. */
+  provenance?: ProvenanceMeta;
+  /** Schema 5: the editable text definition of a text object or embossed / engraved text. */
+  text?: TextDefinition;
 }
 
 export interface ProjectPlateCalibration {
@@ -254,6 +262,10 @@ export function validateProject(raw: unknown): ProjectV1 {
       if (!Number.isInteger(q.slot) || (q.slot as number) < 1 || (q.slot as number) > 15) fail("An object has an invalid material.");
       if ((q.slot as number) > 1) obj.slot = q.slot as number;
     }
+    const prov = cleanProvenance(q.provenance);
+    if (prov) obj.provenance = prov;
+    const text = cleanTextDefinition(q.text);
+    if (text) obj.text = text;
     objects.push(obj);
   }
   for (const o of objects) if (o.role && !objects.some((p) => p.id === o.parentId && !p.role)) fail("A volume belongs to no object.");

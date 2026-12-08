@@ -295,6 +295,83 @@ export const LESSONS: Lesson[] = [
     recap: ["Comparisons list every setting that changed and what it cost."],
     needs: "slicing",
   },
+
+  // ---- v2.11 geometry tools --------------------------------------------------------------------
+  {
+    id: "cut-to-fit", path: "intermediate", title: "Cutting a model that's too big", minutes: 3, setup: add("beam", "Practice beam"), tone: "technical",
+    objective: "Split a model that doesn't fit the printer into parts that do.",
+    steps: [
+      { title: "Cut it", text: "This beam is longer than the plate. Select it, choose Cut (C) and cut it across the middle: Across X, then Cut.", target: "cut-start", pose: "pointing", done: (e) => e.probe.snap.meshes.filter((m) => m.provenance?.op === "cut" || m.provenance?.op === "connectors").length >= 2 },
+      { title: "Fit them on", text: "Make both parts fit: Arrange, or move one to another plate. Preflight stops warning when they're inside.", target: "arrange", challenge: true, done: (e) => e.probe.snap.meshes.length >= 2 && !e.probe.snap.issues.some((x) => x.code === "outside_xy" || x.code === "too_tall") },
+    ],
+    recap: ["Cut where the parts are easy to join and print flat.", "Each part gets a closed cut face, so it slices as a solid."],
+    further: "Adding matching alignment pins",
+  },
+  {
+    id: "alignment-pins", path: "intermediate", title: "Adding matching alignment pins", minutes: 3, setup: add("block", "Practice block"), tone: "technical",
+    objective: "Cut a model with pins on one part and matching sockets in the other, so the parts line up when glued.",
+    steps: [
+      { title: "Start a cut", text: "Select the block and choose Cut (C). Keep both parts.", target: "cut-start", pose: "pointing", done: (e) => e.probe.tool === "cut" || e.probe.snap.meshes.some((m) => m.provenance?.op === "connectors") },
+      { title: "Place the pins", text: "Under Connectors, keep Round pin, Count 2, and choose Place automatically. The check says when they fit.", target: "connector-auto", done: (e) => e.probe.snap.meshes.some((m) => m.provenance?.op === "connectors") || e.events.some((x) => x.type === "tool-used" && x.tool === "connectors"), skippable: true },
+      { title: "Cut with connectors", text: "Choose Cut with connectors. The lower part gets the pins, the upper the sockets with clearance.", target: "cut-apply", challenge: true, done: (e) => e.probe.snap.meshes.some((m) => m.provenance?.op === "connectors" && m.provenance.connectors?.some((c) => c.kind === "round-pin" || c.kind === "square-pin" || c.kind === "dowel")) },
+    ],
+    recap: ["Clearance is the gap per side: 0.2 mm suits many printers; print a test first.", "Spoolroom checks every connector has 1.2 mm of material round it."],
+    further: "Creating an interlocking joint",
+  },
+  {
+    id: "interlocking-joint", path: "advanced", title: "Creating an interlocking joint", minutes: 3, setup: add("block", "Practice block"), tone: "technical",
+    objective: "Join two parts with a slide-in dovetail instead of glue alone.",
+    steps: [
+      { title: "A dovetail", text: "Select the block, choose Cut (C), and under Connectors pick Dovetail (slide-in). Add one at the centre (Add).", target: "cut-start", pose: "pointing", done: (e) => e.probe.tool === "cut" || e.probe.snap.meshes.some((m) => m.provenance?.op === "connectors") },
+      { title: "Cut", text: "Cut with connectors: the key stays on the lower part; the upper part gets a matching slot it slides onto.", target: "cut-apply", challenge: true, done: (e) => e.probe.snap.meshes.some((m) => m.provenance?.connectors?.some((c) => c.kind === "dovetail" || c.kind === "key")) },
+    ],
+    recap: ["A dovetail locks against pulling apart; it slides in along one direction (turn it with °).", "Fit depends on your printer: adjust the clearance after a test."],
+  },
+  {
+    id: "boolean-union", path: "advanced", title: "Combining models with Boolean union", minutes: 2, tone: "technical",
+    setup: (s) => { add("block", "Block")(s); add("peg", "Peg")(s); const [a, b] = s.getSnapshot().meshes; if (a && b) { const ba = s.boundsOf(a); s.setTransforms(new Map([[b.id, { ...b.transform, position: [ba.max[0], (ba.min[1] + ba.max[1]) / 2, b.transform.position[2]] }]])); } },
+    objective: "Merge overlapping objects into one solid mesh.",
+    steps: [
+      { title: "Select both", text: "Click the block, then Shift-click the peg (or Select all).", pose: "pointing", done: (e) => e.probe.snap.selected.filter((m) => !m.role).length >= 2 || e.probe.snap.meshes.some((m) => m.provenance?.op === "boolean") },
+      { title: "Union", text: "Choose Combine… in the panel, keep Union, check the preview and Apply.", target: "boolean-start", challenge: true, done: (e) => e.probe.snap.meshes.some((m) => m.provenance?.op === "boolean" && m.provenance.detail === "Union") },
+    ],
+    recap: ["A union is one mesh: no inner walls where the parts overlapped.", "Undo brings the separate objects back."],
+  },
+  {
+    id: "boolean-hole", path: "advanced", title: "Making a hole with Boolean difference", minutes: 2, tone: "technical",
+    setup: (s) => { add("slab", "Plate")(s); add("peg", "Hole shape")(s); const [a, b] = s.getSnapshot().meshes; if (a && b) { const ba = s.boundsOf(a); s.setTransforms(new Map([[b.id, { ...b.transform, position: [(ba.min[0] + ba.max[0]) / 2, (ba.min[1] + ba.max[1]) / 2, b.transform.position[2]] }]])); } },
+    objective: "Remove one shape from another to make a real hole in the mesh.",
+    steps: [
+      { title: "Select both", text: "Select the plate and the cylinder through it.", pose: "pointing", done: (e) => e.probe.snap.selected.filter((m) => !m.role).length >= 2 || e.probe.snap.meshes.some((m) => m.provenance?.op === "boolean") },
+      { title: "Difference", text: "Combine… → Difference, with Cut from: Plate. Apply.", target: "boolean-start", challenge: true, done: (e) => e.probe.snap.meshes.some((m) => m.provenance?.op === "boolean" && m.provenance.detail === "Difference") },
+    ],
+    recap: ["Difference changes the mesh itself; a negative volume only affects slicing and leaves the mesh as it is.", "If the shapes don't overlap, nothing is changed and Spoolroom says why."],
+  },
+  {
+    id: "emboss-name", path: "intermediate", title: "Embossing a name", minutes: 2, setup: add("tag", "Name tag"), tone: "default",
+    objective: "Raise text out of a model's surface.",
+    steps: [
+      { title: "Emboss a name", text: "Select the tag, choose Text and type a name. Keep Emboss, Height 1.2 mm, and press Emboss: the preview shows where it goes.", target: "text-start", pose: "pointing", challenge: true, done: (e) => e.probe.snap.meshes.some((m) => m.text?.mode === "emboss") },
+    ],
+    recap: ["Text is real geometry: it prints like the rest of the model.", "Spoolroom warns when strokes are thinner than your line width."],
+    further: "Engraving text",
+  },
+  {
+    id: "engrave-text", path: "intermediate", title: "Engraving text", minutes: 2, setup: add("tag", "Name tag"), tone: "default",
+    objective: "Cut text into a surface.",
+    steps: [
+      { title: "Engrave", text: "Select the tag, choose Text, switch to Engrave and type something short. Depth 0.8 mm is about four 0.2 mm layers.", target: "text-start", pose: "pointing", challenge: true, done: (e) => e.probe.snap.meshes.some((m) => m.text?.mode === "engrave") },
+    ],
+    recap: ["Engrave at least two layers deep, or it barely shows.", "Pick a flat spot puts text on another face."],
+  },
+  {
+    id: "simplify-mesh", path: "advanced", title: "Simplifying a complex mesh", minutes: 2, setup: add("dome", "Detailed dome"), tone: "technical",
+    objective: "Reduce the triangle count without changing the shape noticeably.",
+    steps: [
+      { title: "Simplify", text: "Select the dome and choose Simplify. Watch the triangle count and volume change as you move the deviation, pick one that keeps the volume within 1%, and Apply.", target: "simplify-start", pose: "thinking", challenge: true, done: (e) => e.probe.snap.meshes.some((m) => m.provenance?.op === "simplify") },
+    ],
+    recap: ["Fewer triangles make Studio and slicing faster; the deviation is the most any point moves.", "Small details can disappear: Spoolroom warns when the size or volume changes."],
+  },
 ];
 
 export const LESSON_PATHS: { id: LessonPath; title: string; summary: string }[] = [

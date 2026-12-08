@@ -80,9 +80,28 @@ export interface MeshEntity extends EntityBase {
    * this slot, 1…N = a slot, per triangle.
    */
   slot?: number;
+  /**
+   * v2.11: how the geometry was made by a Studio tool (cut with connectors, boolean, text,
+   * simplification), kept with the project so derived geometry stays distinguishable.
+   */
+  provenance?: GeometryProvenance;
+  /** v2.11: the editable text definition of a text object (or the text embossed / engraved). */
+  text?: TextDefinition;
+}
+
+export interface GeometryProvenance {
+  op: "cut" | "connectors" | "boolean" | "text" | "simplify" | "cleanup";
+  /** Names of the source objects. */
+  from: string[];
+  /** A short description ("Difference", "2 × round pin 5 mm", "Simplified to 6,000 triangles"). */
+  detail?: string;
+  /** Connector configuration on cut pieces. */
+  connectors?: ConnectorSpec[];
 }
 
 import type { HeightRange } from "@/lib/slicing/scopes";
+import type { ConnectorSpec } from "@/lib/solid/connectors";
+import type { TextDefinition } from "@/lib/solid/text";
 import type { MaterialSlot, PurgeSettings } from "@/lib/slicing/multi-material";
 import type { CalibrationKind, CalibrationParams, CalibrationPrinter } from "@/lib/calibration/calibration";
 

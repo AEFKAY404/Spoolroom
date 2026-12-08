@@ -72,6 +72,8 @@ export class ModelRenderer {
   private readonly cutPlane: THREE.Mesh;
   private cutClip: { entityId: string; plane: THREE.Plane; material: THREE.Material | null } | null = null;
   private readonly measure: THREE.Group;
+  /** v2.11: translucent previews (connectors, boolean and text results), printer coordinates. */
+  private readonly ghosts = new THREE.Group();
   /** Triangles currently drawn (preview where used). */
   drawnTriangles = 0;
 
@@ -91,7 +93,8 @@ export class ModelRenderer {
     this.cutPlane.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(1, 1)), new THREE.LineBasicMaterial({ color: "#ff4f12" })));
     this.cutPlane.visible = false;
     this.cutPlane.renderOrder = 9;
-    this.group.add(this.marker, this.measure, this.cutPlane);
+    this.ghosts.name = "ghosts";
+    this.group.add(this.marker, this.measure, this.cutPlane, this.ghosts);
   }
 
   addAsset(asset: MeshAsset) {
@@ -260,6 +263,26 @@ export class ModelRenderer {
     this.meshes.delete(id);
   }
 
+  /**
+   * v2.11: material thickness at a surface point (printer coordinates): the distance along the
+   * inward normal to the next surface of the same object. Approximate (one ray); null when the ray
+   * finds no opposite surface (open mesh).
+   */
+  thicknessAt(entityId: string, point: Vec3, normal: Vec3): number | null {
+    const r = this.meshes.get(entityId);
+    if (!r) return null;
+    const p = new THREE.Vector3(...point).applyMatrix4(PRINTER_TO_WORLD);
+    const n = new THREE.Vector3(...normal).negate().transformDirection(PRINTER_TO_WORLD);
+    const ray = new THREE.Raycaster(p.clone().addScaledVector(n, 1e-3), n, 0, 1e5);
+    const side = (r.mesh.material as THREE.Material).side;
+    (r.mesh.material as THREE.Material).side = THREE.DoubleSide;
+    r.mesh.updateMatrixWorld(true);
+    const hits = ray.intersectObject(r.mesh, false);
+    (r.mesh.material as THREE.Material).side = side;
+    const h = hits.find((x) => x.distance > 1e-3);
+    return h ? h.distance : null;
+  }
+
   /** Raycasts visible models (on demand — clicks and throttled hovers, never every frame). */
   pick(raycaster: THREE.Raycaster): ModelHit | null {
     const targets = [...this.meshes.values()].filter((r) => r.mesh.visible).map((r) => r.mesh);
@@ -294,6 +317,31 @@ export class ModelRenderer {
     attr.needsUpdate = true;
     this.marker.geometry.computeBoundingSphere();
     this.marker.visible = true;
+  }
+
+  /**
+   * Shows preview geometry (printer coordinates), replacing the previous set: `solid` previews
+   * are opaque-ish (a result to look at), the others translucent (what will be added or removed).
+   * One BufferGeometry per preview, disposed when replaced.
+   */
+  setGhosts(ghosts: { positions: Float32Array; color?: string; solid?: boolean }[]) {
+    for (const c of [...this.ghosts.children]) {
+      c.removeFromParent();
+      const o = c as THREE.Mesh;
+      o.geometry.dispose();
+      (o.material as THREE.Material).dispose();
+    }
+    for (const g of ghosts) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(g.positions, 3));
+      geo.computeVertexNormals();
+      const mat = new THREE.MeshStandardMaterial({ color: g.color ?? "#ff4f12", transparent: true, opacity: g.solid ? 0.92 : 0.55, roughness: 0.6, depthWrite: !!g.solid, side: THREE.DoubleSide });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.renderOrder = g.solid ? 2 : 8;
+      mesh.frustumCulled = false;
+      mesh.raycast = () => {};
+      this.ghosts.add(mesh);
+    }
   }
 
   /** Draws measurement points and the line between them (printer coordinates). */
@@ -340,6 +388,7 @@ export class ModelRenderer {
     for (const m of this.materials.values()) m.dispose();
     this.materials.clear();
     this.setMeasure([]);
+    this.setGhosts([]);
     this.marker.geometry.dispose();
     (this.marker.material as THREE.Material).dispose();
   }
