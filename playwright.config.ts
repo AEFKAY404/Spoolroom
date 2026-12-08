@@ -13,7 +13,9 @@ export default defineConfig({
   reporter: [["list"]],
   use: { baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000", trace: "off" },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /mobile\.spec\.ts/ },
+    { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /(mobile|tablet)\.spec\.ts/ },
+    // v2.9: a tablet (iPad Pro 11, landscape, touch) emulated in Chromium, the browser available here.
+    { name: "tablet", use: { ...devices["iPad Pro 11 landscape"], browserName: "chromium" }, testMatch: /tablet\.spec\.ts/ },
     { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /mobile\.spec\.ts/ },
   ],
   webServer: process.env.E2E_BASE_URL

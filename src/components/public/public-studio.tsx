@@ -1,7 +1,8 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
+import { registerOffline } from "@/lib/offline";
 import { guestStudio } from "@/studio/capabilities";
 import { PUBLIC_PRINTERS } from "@/lib/printers/catalog";
 import { StudioShell } from "@/studio/ui/studio-shell";
@@ -18,6 +19,8 @@ const caps = guestStudio();
 export function PublicWorkspace() {
   const pathname = usePathname();
   const busy = useCallback((v: boolean) => setWorkspaceBusy("studio", v), []);
+  // v2.9: the public tools work offline once opened online (public/sw.js).
+  useEffect(() => registerOffline(process.env.NEXT_PUBLIC_COMMIT_SHA || process.env.NEXT_PUBLIC_APP_VERSION || "dev"), []);
   if (pathname !== "/slice") return null;
   return (
     <StudioShell caps={caps} printers={printers} spools={[]} defaultSpoolId={null} job={null} from={null} initialMode="prepare"

@@ -151,8 +151,8 @@ export function ModMark({ on, onReset, what, preset, testId }: { on: boolean; on
   return (
     <button type="button" onClick={onReset} disabled={!on} tabIndex={on ? 0 : -1} aria-hidden={!on} aria-label={`${what} modified. Reset${preset ? ` to ${preset}` : ""}`} title={preset ? `Modified · reset to ${preset}` : "Modified · reset"} data-testid={testId} data-modified={on ? "true" : "false"}
       className={cn("group flex size-6 shrink-0 items-center justify-center rounded-md transition-opacity", on ? "opacity-100 hover:bg-surface-2" : "pointer-events-none opacity-0")}>
-      <span className="size-1.5 rounded-full bg-accent group-hover:hidden group-focus-visible:hidden" aria-hidden />
-      <RotateCcw size={12} className="hidden text-ink-2 group-hover:block group-focus-visible:block" aria-hidden />
+      <span className="size-1.5 rounded-full bg-accent group-hover:hidden group-focus-visible:hidden [@media(pointer:coarse)]:hidden" aria-hidden />
+      <RotateCcw size={12} className="hidden text-ink-2 group-hover:block group-focus-visible:block [@media(pointer:coarse)]:block" aria-hidden />
     </button>
   );
 }

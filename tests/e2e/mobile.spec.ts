@@ -103,7 +103,7 @@ test("mobile: Prepare — import, tools row, numeric transform in the sheet, no 
   await page.getByRole("button", { name: "Undo" }).tap();
   // Slicing is disabled on phones with an explanation; preparing, viewing and registering still work.
   await page.getByTestId("prep-tab-print").tap();
-  await expect(page.getByTestId("slice-readiness")).toContainText(process.env.E2E_EXPECT_SLICING === "off" ? "Local slicing is coming soon." : "Slicing isn't available on phones and tablets yet");
+  await expect(page.getByTestId("slice-readiness")).toContainText(process.env.E2E_EXPECT_SLICING === "off" ? "Local slicing is coming soon." : "Slicing isn't available on phones");
   await expect(page.getByTestId("slice-plate-panel")).toBeDisabled();
   await expect(page.getByTestId("set-layerHeight")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);

@@ -55,9 +55,12 @@ describe("slicing browser support", () => {
     const r = checkSlicingSupport({ device: "desktop" }, { ...ok, chromium: false });
     expect(r.ok && r.untested).toMatch(/hasn't been tested/);
   });
-  it("phones and tablets: disabled before anything is downloaded", () => {
-    for (const device of ["phone", "tablet"] as const) expect(checkSlicingSupport({ device }, ok)).toMatchObject({ ok: false, code: "phone" });
+  it("phones: disabled before anything is downloaded; tablets (v2.9) slice with the usual checks, labelled untested", () => {
+    expect(checkSlicingSupport({ device: "phone" }, ok)).toMatchObject({ ok: false, code: "phone" });
     expect(checkSlicingSupport({ device: "desktop" }, { ...ok, mobile: true })).toMatchObject({ ok: false, code: "phone" });
+    expect(checkSlicingSupport({ device: "tablet" }, { ...ok, mobile: true })).toMatchObject({ ok: true, untested: expect.stringMatching(/tablets/) });
+    expect(checkSlicingSupport({ device: "tablet" }, { ...ok, mobile: true, deviceMemory: 2 })).toMatchObject({ ok: false, code: "low_memory" });
+    expect(checkSlicingSupport({ device: "tablet" }, { ...ok, mobile: true, isolated: false })).toMatchObject({ ok: false, code: "not_isolated" });
   });
   it("missing capabilities give an explanation instead of a hang", () => {
     expect(checkSlicingSupport({ device: "desktop" }, { ...ok, sharedMemory: false })).toMatchObject({ ok: false, code: "no_shared_memory" });

@@ -2,6 +2,23 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.9.0 — Platform expansion
+
+- **Install and offline:** the public tools install as an app (web app manifest) and keep working
+  offline once opened online: a service worker keeps the public pages, the build's files and the
+  printer profiles used. **Make slicing available offline** (Studio → Slicing) keeps the 28 MB
+  engine in the browser, so models can be prepared, sliced, previewed and downloaded without a
+  connection. Only Spoolroom's own public files are stored; API, sign-in and household pages are
+  never cached. (Found and fixed during testing: workers share one bootstrap file, so a cached
+  copy would have started every worker as the first one — the slicing engine included.)
+- **Tablets slice:** iPads and Android tablets get slicing with the same checks as a desktop,
+  labelled untested; phones still don't. Touch: finger-sized controls (≥ 36 px on a coarse
+  pointer), tap to select, the setting reset icon always visible.
+- **Browser compatibility:** code-level audit for Firefox and Safari (feature detection,
+  WebAssembly requirements, newest JavaScript used); support matrix in `docs/PLATFORM.md`.
+- **Roadmap:** v2.11 and v2.12 combined into Experience & Spoolroom Learn; order now v2.9 →
+  Experience & Learn → v2.13 → v2.8 → v2.10 → v2.14.
+
 ## 2.7.2 — Automatic multi-material printing
 
 - **Several materials on qualified printers with separate tool heads:** 16 catalog variants

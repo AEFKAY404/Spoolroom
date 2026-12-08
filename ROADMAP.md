@@ -82,16 +82,30 @@ Releases are listed in [CHANGELOG.md](CHANGELOG.md).
 The detailed v2.x roadmap, with the capability matrix behind it, is in
 [docs/V2_CAPABILITY_MATRIX.md](docs/V2_CAPABILITY_MATRIX.md#roadmap-reordered-from-the-audit-with-market-research-additions).
 
-- **v2.7.2 — Automatic multi-material printing** (in progress).
-- **v2.8 — Printer compatibility expansion:** Bambu job packaging, RepRapFirmware, Repetier,
-  circular beds, four- and five-tool printers.
-- **v2.9 — Platform expansion:** offline use, browser compatibility, tablets.
-- **v2.10 — Interoperability:** STEP import, exchange with other slicers.
-- **v2.11 — Experience refinement:** interactive visual settings and Print Intent.
-- **v2.12 — Spoolroom Learn:** mascot-guided onboarding and curated interactive lessons
-  (the mascot's design is a separate, prerequisite piece of work).
-- **v2.13 — Advanced geometry tools.**
-- **v2.14 — Performance, benchmarks and physical qualification.**
+- **v2.7.2 — Automatic multi-material printing** (released).
+
+Execution order from here (version identifiers are planning references; releases may be
+renumbered sequentially when they ship):
+
+1. **v2.9 — Platform expansion** (in progress): offline use, browser compatibility, tablets.
+2. **v2.11 + v2.12 — Experience & Spoolroom Learn** (one milestone): interactive visual settings
+   explanations, deterministic Print Intent presets, command palette and keyboard shortcuts,
+   UI and UX refinement, mascot-guided onboarding with animated sprites and contextual
+   guidance, curated interactive lessons, beginner / intermediate / advanced learning paths,
+   isolated practice workspaces, hands-on challenges with the real Studio tools, local learning
+   progress, contextual troubleshooting and educational content. The duck mascot's visual
+   direction is approved; its assets are developed separately by the project owner and
+   integrated when delivered (no replacement mascot is generated).
+3. **v2.13 — Advanced geometry tools:** cut connectors, alignment pins, dovetails and joints,
+   boolean operations, embossed and engraved text, advanced mesh manipulation.
+4. **v2.8 — Printer compatibility expansion:** Bambu-specific job packaging, RepRapFirmware,
+   Repetier, circular build plates, additional extrusion tools, remaining printer qualification.
+5. **v2.10 — Interoperability:** STEP/STP import, advanced 3MF project interoperability,
+   additional G-code formats.
+6. **v2.14 — Performance, benchmarks and physical qualification** (final consolidation).
+
+Local-first processing, account-free public tools, open-source obligations, free infrastructure
+and every safety requirement apply throughout.
 
 Spoolroom Connect and all AI features remain on hold.
 

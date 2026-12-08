@@ -210,7 +210,7 @@ test.describe("phone", () => {
     await expect.poll(() => page.evaluate(() => (window as unknown as W).__spoolroomPrepare!.getSnapshot().meshes.length), { timeout: 60_000 }).toBe(1);
     await page.getByRole("button", { name: /Objects, transform & print settings/ }).click();
     await page.getByTestId("prep-tab-print").click();
-    await expect(page.getByTestId("slice-readiness")).toContainText("phones and tablets");
+    await expect(page.getByTestId("slice-readiness")).toContainText("isn't available on phones");
     expect((await Promise.resolve(net.engineGets()))).toEqual([]);
     expect(net.supabase()).toEqual([]);
   });

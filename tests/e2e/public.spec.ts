@@ -182,9 +182,16 @@ test.describe("public Studio, anonymous", () => {
     expect(net.engineGets().every((u) => u.startsWith(new URL(page.url()).origin))).toBe(true);
     expect(net.supabase()).toEqual([]);
     expect(net.bodies()).toEqual([]);
-    const stored = await page.evaluate(async () => ({ ls: Object.values(localStorage).join("\n"), dbs: (await indexedDB.databases?.())?.length ?? 0, caches: (await caches.keys()).length }));
+    // v2.9: the offline service worker may keep Spoolroom's own public files (pages, build files,
+    // printer profiles, the engine) — never anything the person made.
+    const stored = await page.evaluate(async () => {
+      const urls: string[] = [];
+      for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) urls.push(`${k} ${new URL(r.url).pathname}`);
+      return { ls: Object.values(localStorage).join("\n"), dbs: (await indexedDB.databases?.())?.length ?? 0, urls };
+    });
     expect(stored.ls).not.toMatch(/;TYPE:|G1 X|solid|positions|openscad/);
-    expect(stored).toMatchObject({ dbs: 0, caches: 0 });
+    expect(stored.dbs).toBe(0);
+    for (const u of stored.urls) expect(u).toMatch(/^sr-(shell|static|profiles|engine)-?\S* (\/|\/slice|\/analyze|\/_next\/static\/\S+|\/profiles\/\S+|\/engines\/\S+)$/);
     expect(await counts()).toEqual(before);
   });
 
@@ -432,7 +439,7 @@ test.describe("public Studio on a phone", () => {
     await expect(studio(page)).toHaveAttribute("data-mode", "prepare");
     await page.getByRole("button", { name: /Objects, transform & print settings/ }).click();
     await page.getByTestId("prep-tab-print").click();
-    await expect(page.getByTestId("slice-readiness")).toContainText("phones and tablets");
+    await expect(page.getByTestId("slice-readiness")).toContainText("isn't available on phones");
     await expect(page.getByTestId("slice-plate-panel")).toBeDisabled();
     expect(net.all.filter((r) => /\/engines\//.test(r.url())).map((r) => `${r.method()} ${r.url()}`)).toEqual([]);
     expect(net.supabase()).toEqual([]);

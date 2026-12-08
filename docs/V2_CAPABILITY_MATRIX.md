@@ -117,37 +117,63 @@ stay on hold.
    ranges and manual layer-height profiles — with a new corresponding-source archive and
    requalification.
 8. **v2.7 Multi-material and machine expansion** (C/D) — v2.7.0 engine expansion and v2.7.1
-   colour changes by height released; **v2.7.2 automatic multi-material printing** in progress
-   (qualified multi-extruder printers and filament changers, material palette and assignment,
+   colour changes by height and v2.7.2 automatic multi-material printing released (qualified multi-extruder printers and filament changers, material palette and assignment,
    material painting, prime tower and purge, purge-waste optimisation in Lab).
-9. **v2.8 Printer compatibility expansion** (D): Bambu Lab print-job packaging (only with a
-   validator for its machine commands), RepRapFirmware and Repetier, circular and irregular beds,
-   four- and five-tool printers (`docs/V2_7_AUDIT.md`).
-10. **v2.9 Platform expansion** (E): offline use (installable app, cached engine and profiles),
-    broader browser compatibility, touch-friendly tablet workflows.
-11. **v2.10 Interoperability** (E): STEP/STP import (only if the CAD kernel's licence, WASM size
-    and accuracy are all acceptable), richer 3MF exchange with other slicers.
-12. **v2.11 Experience refinement** (E): interactive visual explanations of slicing settings;
-    deterministic **Print Intent** presets (a stated goal mapped to fixed, documented setting
-    changes, never inferred); shareable intent + settings recipes.
-13. **v2.12 Spoolroom Learn** (E) — mascot-guided onboarding and curated interactive lessons;
-    see [Spoolroom Learn](#v212--spoolroom-learn-planned).
-14. **v2.13 Advanced geometry tools** (E): booleans and text on a reviewed CSG library (licence,
-    size, lazy loading), further mesh tools.
-15. **v2.14 Performance, benchmarks and physical qualification** (A/D): performance work against
-    published benchmarks; supervised physical prints to move printers from experimental to
-    physically validated.
+Execution order from v2.9 (revised December 2026). Version identifiers are planning references
+and are kept for now; actual releases may be renumbered sequentially when they ship. No previously
+agreed functionality is dropped: it is regrouped below.
+
+9. **v2.9 Platform expansion** (E) — in progress: offline use (installable app, cached engine and
+   profiles), broader browser compatibility, touch-friendly tablet workflows.
+10. **v2.11 + v2.12 Experience & Spoolroom Learn** (E) — one major milestone combining the former
+    v2.11 Experience refinement and v2.12 Spoolroom Learn; see
+    [Experience & Spoolroom Learn](#v211--v212--experience--spoolroom-learn-planned):
+    - interactive visual explanations of slicing settings;
+    - deterministic **Print Intent** presets (a stated goal mapped to fixed, documented setting
+      changes, never inferred) and shareable intent + settings recipes;
+    - a command palette and keyboard shortcuts;
+    - UI and UX refinement;
+    - mascot-guided onboarding, animated mascot sprites and contextual guidance;
+    - curated interactive lessons with beginner, intermediate and advanced learning paths;
+    - isolated practice workspaces and hands-on challenges using actual Studio tools;
+    - learning progress kept locally;
+    - contextual troubleshooting and educational content.
+11. **v2.13 Advanced geometry tools** (E): cut connectors, alignment pins, dovetails and joints;
+    boolean operations; embossed and engraved text; advanced mesh manipulation — on a reviewed
+    CSG library (licence, size, lazy loading).
+12. **v2.8 Printer compatibility expansion** (D) — deferred until after advanced geometry tools:
+    Bambu-specific print-job packaging (only with a validator for its machine commands),
+    RepRapFirmware and Repetier, circular and irregular build plates, additional extrusion tools
+    (four- and five-tool printers), and the remaining printer qualification
+    (`docs/V2_7_AUDIT.md`).
+13. **v2.10 Interoperability** (E): STEP/STP import (only if the CAD kernel's licence, WASM size
+    and accuracy are all acceptable), advanced 3MF project interoperability with other slicers,
+    additional G-code formats.
+14. **v2.14 Performance, benchmarks and physical qualification** (A/D) — the final consolidation
+    milestone: performance work against published benchmarks; supervised physical prints to move
+    printers from experimental to physically validated.
+
+All work keeps the existing principles: local-first processing, account-free public tools,
+open-source obligations (corresponding source, licences), free infrastructure only, and every
+existing safety check and hard block.
 
 Spoolroom Connect (printer connectivity) and AI features stay on hold throughout.
 
-### v2.12 — Spoolroom Learn (planned)
+### v2.11 + v2.12 — Experience & Spoolroom Learn (planned)
 
-Optional, non-intrusive education built on Studio's real tools. Roadmap only: no implementation
-yet. **Design dependency:** the mascot's visual identity, character, expressions, animations and
-personality are designed separately (not by this project's implementation work); nothing is
-designed or generated for it until that work is delivered.
+One milestone: the experience refinements (formerly v2.11) and optional, non-intrusive education
+built on Studio's real tools (formerly v2.12). Roadmap only: no implementation yet.
 
-1. **Mascot-guided onboarding** — an original animated Spoolroom mascot; first-time onboarding;
+**Mascot:** the duck mascot's visual direction is approved. Its character assets, outfits, sprites
+and animations are being developed separately by the project owner; this project integrates the
+approved assets when they are delivered and never generates a replacement or alternative mascot.
+
+0. **Experience refinement** — interactive visual explanations of slicing settings; deterministic
+   Print Intent presets and shareable intent + settings recipes; a command palette and keyboard
+   shortcuts; UI and UX refinement across Studio.
+
+1. **Mascot-guided onboarding** — the approved duck mascot (animated sprites, outfits and
+   contextual guidance from the delivered assets); first-time onboarding;
    interactive product tours that progress when the user performs the real action in Studio;
    contextual guidance; replayable and skippable tours; a setting that turns mascot guidance off
    entirely; progress kept locally, without an account.

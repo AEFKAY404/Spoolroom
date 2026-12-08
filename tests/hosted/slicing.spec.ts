@@ -310,7 +310,7 @@ test("H8. phone: preparing works, slicing explained and disabled, engine never c
   await expect.poll(() => page.evaluate(() => (window as unknown as W).__spoolroomPrepare?.getSnapshot().meshes.length ?? 0), { timeout: 60_000 }).toBe(1);
   await page.getByRole("button", { name: "Objects, transform & print settings" }).tap();
   await page.getByTestId("prep-tab-print").tap();
-  await expect(page.getByTestId("slice-readiness")).toContainText(ENGINE_ON ? "Slicing isn't available on phones and tablets yet" : "Local slicing is coming soon.");
+  await expect(page.getByTestId("slice-readiness")).toContainText(ENGINE_ON ? "Slicing isn't available on phones" : "Local slicing is coming soon.");
   await expect(page.getByTestId("slice-plate-panel")).toBeDisabled();
   expect(eng).toEqual([]);
   await page.context().close();

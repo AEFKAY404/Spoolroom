@@ -91,6 +91,8 @@ const nextConfig: NextConfig = {
       // Content-addressed printer profile files (the name is the SHA-256 of the bytes).
       { source: "/profiles/:path*", headers: [...isolatedSubresourceHeaders, { key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/open-source", headers: [{ key: "Cache-Control", value: "public, max-age=300" }] },
+      // v2.9 offline support: the service worker is always revalidated, so updates reach everyone.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }, { key: "Content-Type", value: "text/javascript; charset=utf-8" }] },
     ];
   },
 };

@@ -33,6 +33,7 @@ import { resolveCalibration } from "./calibration-plate";
 import { colorPlan, colorUseOf, materialPlan, plateColors, plateMaterials } from "./color-changes";
 import { materialCapability, materialUse, type MaterialSlot, type MaterialUse } from "@/lib/slicing/multi-material";
 import { MaterialsPanel } from "./materials-panel";
+import { OfflineControl } from "./offline-control";
 import type { PlateColors } from "../scene/workspace";
 import { itemsFromChecks } from "@/lib/preflight/preflight";
 import { gramsOf } from "@/lib/budget/budget";
@@ -974,6 +975,7 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
           )}
           {ENGINE_AVAILABLE && !support.ok && "canReload" in support && support.canReload && <button type="button" onClick={() => window.location.reload()} className="mb-2 block text-[12px] font-medium underline underline-offset-4">Reload Studio</button>}
           {ENGINE_AVAILABLE && support.ok && support.untested && <p className="mb-2 flex gap-1.5 text-[12px] text-warn" data-testid="slice-browser-untested"><AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden />{support.untested}</p>}
+          {ENGINE_AVAILABLE && support.ok && installed !== false && <OfflineControl prepareEngine={() => getClient().prepare()} />}
           {engine.status === "ready" && engine.capabilities && <p className="mb-2 text-[11.5px] text-muted">Engine ready: {engine.capabilities.engine.name} {engine.capabilities.engine.version} ({engine.capabilities.engine.build}).</p>}
           {!wide && (
             <button type="button" onClick={slice} disabled={!canSlice} className="mb-2 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-accent text-[13.5px] font-semibold text-accent-ink disabled:opacity-40" data-testid="slice-plate-panel">
