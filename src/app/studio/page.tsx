@@ -5,7 +5,8 @@ import { profileFromRow } from "@/lib/printers/profile";
 import { parseSliceConfig } from "@/lib/slicing/slice-config";
 import type { QualityPresetId } from "@/lib/slicing/settings/presets";
 import type { PrintSettings } from "@/lib/slicing/settings/schema";
-import { type HistoricalJob, StudioShell } from "@/studio/ui/studio-shell";
+import { type HistoricalJob } from "@/studio/ui/studio-shell";
+import { StudioWithLearn } from "@/studio/learn/studio-learn";
 
 export const metadata: Metadata = { title: "Studio", robots: { index: false, follow: false } };
 export const viewport: Viewport = { viewportFit: "cover" };
@@ -54,7 +55,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
   const usable = spools.filter((s) => s.status !== "empty" && s.status !== "archived");
   const loaded = printers.find((p) => p.loaded_spool_id)?.loaded_spool_id ?? null;
   return (
-    <StudioShell
+    <StudioWithLearn
       from={from === "analyze" ? "analyze" : null}
       budgetOverride={budget ? Number(budget) : undefined}
       diag={diag === "1"}

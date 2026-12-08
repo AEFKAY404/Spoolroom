@@ -4,7 +4,7 @@ import { isPublicTool } from "@/lib/public-routes";
 
 const PUBLIC_PATHS = ["/login", "/signup", "/auth", "/setup", "/open-source"];
 // Static public pages (v1.9): no session, no Supabase call.
-const STATIC_PUBLIC = ["/printers", "/robots.txt", "/sitemap.xml", "/opengraph-image"];
+const STATIC_PUBLIC = ["/printers", "/learn", "/robots.txt", "/sitemap.xml", "/opengraph-image"];
 // "/join" itself is public: the invitation token lives in the URL fragment.
 const PUBLIC_EXACT = ["/join"];
 // The public tools (src/lib/public-routes.ts) never touch Supabase, so the proxy doesn't
@@ -106,5 +106,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Static engine and licence files need no session (and stay cacheable).
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|sw.js|manifest.webmanifest|icons/|workers/|engines/|profiles/|licenses/|.*\\.(?:svg|png|jpg|jpeg|webp|gcode)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|sw.js|manifest.webmanifest|icons/|mascot/|workers/|engines/|profiles/|licenses/|.*\\.(?:svg|png|jpg|jpeg|webp|gcode)$).*)"],
 };

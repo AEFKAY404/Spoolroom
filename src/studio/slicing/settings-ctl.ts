@@ -46,6 +46,8 @@ export interface MachineInfo {
 
 export interface SettingsCtl {
   settings: PrintSettings;
+  /** Experience & Learn: opens Print intent (a goal → fixed setting changes, confirmed first). */
+  openIntent?: () => void;
   /** The preset values (what "modified" compares against and Reset restores). */
   base: PrintSettings;
   issues: SettingIssue[];

@@ -50,6 +50,7 @@ export function PublicNav({ signedIn }: { signedIn: boolean }) {
           </div>
         )}
       </div>
+      <a href="/learn" onClick={leave} className="hidden h-8 items-center rounded-lg px-2 text-[12.5px] text-muted hover:text-ink sm:flex" data-testid="nav-learn">Learn</a>
       <a href="/open-source" onClick={leave} className="flex h-8 items-center gap-1.5 rounded-lg px-2 text-[12.5px] text-muted hover:text-ink" aria-label="Open source: licence and source code" data-testid="nav-open-source">
         <GithubMark /> <span className="hidden md:inline">Open source</span>
       </a>

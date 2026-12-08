@@ -5,6 +5,7 @@
  * again, and see what changed — side by side, with the reasons a comparison may mean less.
  * Viewing the baseline in Preview never makes it the downloadable G-code.
  */
+import { localGet } from "@/lib/local-store";
 import { AlertTriangle, ArrowLeftRight, X } from "lucide-react";
 import { cn } from "@/components/ui/cn";
 import { budgetResult, cleanInputs, money } from "@/lib/budget/budget";
@@ -37,7 +38,7 @@ const delta = (r: CompareRow) => {
 
 function priceInputs() {
   try {
-    return cleanInputs(JSON.parse(localStorage.getItem("spoolroom.budget.v1") ?? "null"));
+    return cleanInputs(JSON.parse(localGet("spoolroom.budget.v1") ?? "null"));
   } catch {
     return null;
   }

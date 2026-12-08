@@ -1,5 +1,6 @@
 "use client";
 
+import { localGet, localSet } from "@/lib/local-store";
 import { createPortal } from "react-dom";
 import { AlertTriangle, CheckCircle2, ChevronDown, CircleSlash, ClipboardCheck, Download, FlaskConical, Loader2, Lock, Scissors, X, XCircle } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -34,6 +35,10 @@ import { colorPlan, colorUseOf, materialPlan, plateColors, plateMaterials } from
 import { materialCapability, materialUse, type MaterialSlot, type MaterialUse } from "@/lib/slicing/multi-material";
 import { MaterialsPanel } from "./materials-panel";
 import { OfflineControl } from "./offline-control";
+import { IntentDialog } from "../explain/intent-ui";
+import { useRegisterCommands, type Command } from "../commands/registry";
+import { emitStudio } from "../learn/events";
+import { inPractice } from "@/lib/local-store";
 import type { PlateColors } from "../scene/workspace";
 import { itemsFromChecks } from "@/lib/preflight/preflight";
 import { gramsOf } from "@/lib/budget/budget";
@@ -92,7 +97,7 @@ function cleanOverrides(o: unknown): Partial<PrintSettings> {
 function loadPrefs(): Prefs {
   const empty: Prefs = { v: 1, quality: "standard", overrides: {}, presets: [] };
   try {
-    const raw = JSON.parse(localStorage.getItem(PREFS_KEY) ?? "null");
+    const raw = JSON.parse(localGet(PREFS_KEY) ?? "null");
     if (!raw || raw.v !== 1) return empty;
     const q = (k: unknown): QualityPresetId => (k === "fine" || k === "draft" ? k : "standard");
     return {
@@ -108,7 +113,7 @@ function loadPrefs(): Prefs {
 }
 function savePrefs(p: Prefs) {
   try {
-    localStorage.setItem(PREFS_KEY, JSON.stringify(p));
+    localSet(PREFS_KEY, JSON.stringify(p));
   } catch {
     // storage unavailable: settings just aren't remembered
   }
@@ -532,6 +537,7 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
       const mats = req.materials ? { slots: req.materials.slots, use: materialUse(text, req.materials.slots.length) } : undefined;
       const g: GeneratedSlice = { ...(colorUse ? { colorUse } : {}), ...(mats ? { materials: mats } : {}), file, signature: sig, result: meta, validation, summaryId: id, settings, quality: prefs.quality, stage, names: visible.map((m) => m.name), plateSizeMm, plateName: plateSnap.state.plates.find((p) => p.id === plateId)?.name ?? "" };
       setGenerated(plateId, g);
+      emitStudio({ type: "slice-complete", ok: true, blocked: validation.checks.some((c) => c.status === "fail"), materials: req.materials?.slots.length ?? 1 }, inPractice() ? "practice" : "main");
       if (open) onGenerated(file);
       return g;
     }
@@ -544,7 +550,7 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
       await slicePlate(activePlate, plateSnap.meshes, signature, request.request, true);
     } catch (e) {
       const err = e as Error;
-      if (err.name !== "AbortError") setSliceError(err.message || "Slicing failed.");
+      if (err.name !== "AbortError") { setSliceError(err.message || "Slicing failed."); emitStudio({ type: "slice-failed", message: err.message || "Slicing failed." }, inPractice() ? "practice" : "main"); }
     }
   };
 
@@ -628,6 +634,7 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
     : null;
   const save = (name: string) => {
     if (!generated) return;
+    emitStudio({ type: "export-confirmed", validated: decision?.kind === "validated" }, inPractice() ? "practice" : "main");
     const url = URL.createObjectURL(generated.file);
     const a = document.createElement("a");
     a.href = url;
@@ -760,7 +767,9 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
     ...(cat?.derived && prof?.catalog?.filamentName ? [`Filament profile “${prof.catalog.filamentName}”.`] : []),
   ];
   const fields = useMemo(() => FIELDS.filter((f) => f.section !== "printer" && CAPS.settings.supported.includes(f.id)), []);
+  const [intentOpen, setIntentOpen] = useState(false);
   const ctl: SettingsCtl = {
+    openIntent: () => setIntentOpen(true),
     settings, base, issues: settingIssues, modified, modCount: FIELDS.filter((f) => modified(f.id)).length,
     setField, resetField, resetFields, resetAll,
     qualities, quality, chooseQuality,
@@ -805,7 +814,7 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
   const [view, setViewState] = useState<SettingsView>("recommended");
   useEffect(() => {
     try {
-      const v = localStorage.getItem(VIEW_KEY);
+      const v = localGet(VIEW_KEY);
       // eslint-disable-next-line react-hooks/set-state-in-effect -- a per-device preference, read after hydration
       if (v === "custom" || v === "recommended") setViewState(v);
     } catch {
@@ -816,7 +825,7 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
     setViewState(v);
     setPanel((p) => (p ? { focus: null } : p));
     try {
-      localStorage.setItem(VIEW_KEY, v);
+      localSet(VIEW_KEY, v);
     } catch {
       // not remembered
     }
@@ -1093,6 +1102,7 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
   const canSetBaseline = !!generated && showingGenerated && !outdated && curStats?.durationS !== null && curStats?.durationS !== undefined;
   const setAsBaseline = () => {
     if (!generated || !canSetBaseline || !match.profile) return;
+    emitStudio({ type: "tool-used", tool: "compare" }, inPractice() ? "practice" : "main");
     const v = generated.validation;
     setBaselineState(freezeBaseline({
       id: `b${generated.summaryId}`, at: new Date().toISOString(), plateId: activePlate, plateName: generated.plateName,
@@ -1167,7 +1177,11 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
   } : null;
   const labUI = {
     available: !!labController && ENGINE_AVAILABLE && platesWithObjects.length > 0,
-    open: () => setLabOpen(true),
+    /** Spoolroom Learn: candidates sliced in the current experiment. */
+    doneRows: lab.exp?.rows.filter((r) => r.status === "done").length ?? 0,
+    /** The parameter of the current experiment. */
+    param: lab.exp?.param.id ?? null,
+    open: () => { setLabOpen(true); emitStudio({ type: "tool-used", tool: "lab" }, inPractice() ? "practice" : "main"); },
     running: lab.running,
     dialog: labOpen && labController ? <LabDialog c={labController} onClose={() => setLabOpen(false)} /> : null,
     banner: viewingLab && labView ? (
@@ -1200,6 +1214,7 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
     if (!store || !calPrinter) return;
     const t = buildCalibration(kind, params, settings, calPrinter);
     store.addCalibrationPlate(t.name, t.positions, { kind, params, printer: calPrinter, baseFlow: settings.flowRatio });
+    emitStudio({ type: "tool-used", tool: "calibration" }, inPractice() ? "practice" : "main");
     setCalOpen(false);
   };
   const applyCalibration = (changes: Partial<PrintSettings>, value: number) => {
@@ -1218,6 +1233,18 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
     card: activeCal?.test && activePlateObj ? <CalibrationCard key={activePlateObj.id} name={activePlateObj.name} resolved={activeCal} settings={settings} onApply={applyCalibration} /> : null,
   };
   
+  // Command palette (Experience & Learn): slicing, settings, Lab, calibration and comparison.
+  const sliceCommands: Command[] = [
+    { id: "slice", title: generated && !outdated ? "Slice again" : "Slice plate", group: "Studio", keywords: "engine gcode", unavailable: canSlice ? null : blockers[0] ?? (busy ? "The engine is busy." : "Slicing isn't available here."), run: () => { void slice(); } },
+    { id: "slice-all", title: "Slice every plate", group: "Plates", unavailable: ENGINE_AVAILABLE && !busy && !batch && platesWithObjects.length > 1 ? null : "Needs two or more plates with objects.", run: () => { void sliceAll(); } },
+    { id: "printer", title: "Choose printer, nozzle and material…", group: "Settings", keywords: "machine catalog filament", run: openMachine },
+    { id: "intent", title: "Print intent…", group: "Settings", keywords: "goal preset decorative functional prototype detail flexible economy", unavailable: match.profile ? null : "Choose a printer first.", run: () => setIntentOpen(true) },
+    { id: "settings", title: "Open print settings", group: "Settings", keywords: "quality infill walls supports adhesion", run: () => openPanel(null) },
+    { id: "download", title: "Download G-code…", group: "Project", keywords: "export save", unavailable: generated && showingGenerated ? null : "Slice the plate first.", run: requestDownload },
+    { id: "lab", title: "Open Spoolroom Lab", group: "Lab", keywords: "experiment sweep compare", unavailable: labUI.available ? null : "Add a model to a plate first.", run: labUI.open },
+    { id: "calibration", title: "Guided calibration…", group: "Calibration", keywords: "temperature flow test", unavailable: calibration.available ? null : "Choose a printer first.", run: openCalibration },
+  ];
+  useRegisterCommands("slicing", sliceCommands, active && !!store);
   // Budget (v2.4): each plate's estimated filament (its last slice; out of date when the plate changed since).
   const plateTotals = platesWithObjects.map((p) => {
     const g = results.get(p.id);
@@ -1318,6 +1345,16 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
         set: (c: PlateColors | undefined, label?: string) => store.setPlateColors(colorPlate.id, c, label),
       }
     : null;
+  // Print Intent (Experience & Learn): a goal → fixed setting changes, applied as one undoable step.
+  const applyNamed = (next: PrintSettings, label: string) => {
+    const before = snap();
+    const ids = (Object.keys(next) as SettingId[]).filter((k) => (k as string) !== "version" && k !== "filamentDiameter" && k !== "density" && next[k] !== settings[k]);
+    for (const k of ids) setField(k, next[k] as never);
+    say(`${label} (${ids.length} setting${ids.length === 1 ? "" : "s"}).`, before);
+  };
+  const intentDialog: ReactNode = intentOpen && match.profile ? (
+    <IntentDialog settings={settings} profile={match.profile} support={CAPS.settings} apply={(next, name) => applyNamed(next, `Applied the print intent “${name}”`)} onClose={() => setIntentOpen(false)} />
+  ) : null;
   return { colorChanges, calibration, plateTotals, baseline: baselineUI, lab: labUI, inspectProfile: match.profile, project: { exportProject, importProject, restoring: !!pendingSlices },
     recipes: {
       settings, profile: match.profile, printerName, catalogId: machine?.catalog?.snapshot().selected ?? null, quality: cat ? cat.process ?? prefs.quality : prefs.quality, changes,
@@ -1325,14 +1362,9 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
       materials: activeMaterials,
       setMaterials: (m: NonNullable<typeof activeMaterials>, name: string) => { if (store && colorPlate) store.setPlateMaterials(colorPlate.id, m, `Recipe: ${name}`); },
       /** Applies a confirmed recipe plan's changes (one undo-able step in the toast). */
-      apply: (next: PrintSettings, name: string) => {
-        const before = snap();
-        const ids = (Object.keys(next) as SettingId[]).filter((k) => (k as string) !== "version" && k !== "filamentDiameter" && k !== "density" && next[k] !== settings[k]);
-        for (const k of ids) setField(k, next[k] as never);
-        say(`Applied the recipe “${name}” (${ids.length} setting${ids.length === 1 ? "" : "s"}).`, before);
-      },
+      apply: (next: PrintSettings, name: string) => applyNamed(next, `Applied the recipe “${name}”`),
     },
-    plates: { status: plateStatus, sliceAll, batch, canSliceAll: ENGINE_AVAILABLE && !busy && !batch && platesWithObjects.length > 1, canDownloadAll, requestDownloadAll, resultFor: (id: string) => results.get(id) ?? null, count: platesWithObjects.length }, sliceButton, overlay, configControl, floating, toast: toastNode, mobileSettings, plateSection, choosePrinter, openPanel, resultPanel, resultStrip, resultActions, exportDialog, generated, outdated, showingGenerated, engine, settings, summaries };
+    plates: { status: plateStatus, sliceAll, batch, canSliceAll: ENGINE_AVAILABLE && !busy && !batch && platesWithObjects.length > 1, canDownloadAll, requestDownloadAll, resultFor: (id: string) => results.get(id) ?? null, count: platesWithObjects.length }, sliceButton, overlay, configControl, floating, toast: toastNode, mobileSettings, plateSection, choosePrinter, openPanel, resultPanel, resultStrip, resultActions, exportDialog: <>{exportDialog}{intentDialog}</>, generated, outdated, showingGenerated, engine, settings, summaries };
 }
 
 const noopSubscribe = () => () => {};

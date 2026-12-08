@@ -36,6 +36,11 @@ export interface StudioCapabilities {
   privacyNote?: string;
   /** Public slicer: printers come from the catalog selector (docs/PRINTER_REGISTRY.md). */
   printerCatalog?: boolean;
+  /**
+   * A lesson's practice workspace (Spoolroom Learn): no project saving, opening, autosave or
+   * recipes, and Studio's remembered preferences stay in memory (src/lib/local-store.ts).
+   */
+  practice?: boolean;
 }
 
 export const HOUSEHOLD_STUDIO: StudioCapabilities = { household: true, modes: ["prepare", "preview"], embedded: false };
@@ -53,4 +58,9 @@ export function guestStudio(): StudioCapabilities {
       preview: open,
     },
   };
+}
+
+/** The practice workspace for lessons: the public Studio without project or household features. */
+export function practiceStudio(): StudioCapabilities {
+  return { ...guestStudio(), embedded: false, practice: true, privacyNote: "Practice workspace: nothing here changes your own projects, plates or settings." };
 }

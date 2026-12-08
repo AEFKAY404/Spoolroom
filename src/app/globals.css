@@ -282,3 +282,27 @@ body {
     min-height: 18px;
   }
 }
+
+/* Spoolroom Learn: the control a lesson step is about (highlight only). */
+[data-learn-target="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-learn-target="true"] { animation: learn-pulse 1.6s ease-in-out infinite; }
+}
+@keyframes learn-pulse { 50% { outline-color: transparent; } }
+
+/* Spoolroom Learn — the guide's presentational motion (static art; no frame animation in v1). */
+@keyframes sr-guide-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes sr-guide-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes sr-guide-bounce { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(-9px); } 55% { transform: translateY(0); } 75% { transform: translateY(-3px); } }
+@keyframes sr-guide-say { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .sr-guide-enter { animation: sr-guide-in 220ms ease-out both; }
+  /* A few slow breaths after arriving, then still: never continuous. */
+  .sr-guide-float { animation: sr-guide-float 4.5s ease-in-out 1s 2; }
+  .sr-guide-bounce { animation: sr-guide-bounce 700ms ease-out 1; }
+  .sr-guide-say { animation: sr-guide-say 180ms ease-out both; }
+}

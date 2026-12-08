@@ -15,6 +15,8 @@ import { OBJECTIVES, type OrientCandidate, type OrientObjective, type OrientResu
 import type { OrientationStats } from "@/lib/mesh/overhang";
 import { printability, type FixAction, type Observation } from "@/lib/mesh/printability";
 import { repairApplicable, type RepairResult } from "@/lib/mesh/repair";
+import { emitStudio } from "../learn/events";
+import { inPractice } from "@/lib/local-store";
 import { dropToPlate } from "@/lib/mesh/transform";
 import { printableArea, type PrinterProfile } from "@/lib/printers/profile";
 import { OVERHANG_COLOR, type Appearance } from "../engine/model-renderer";
@@ -176,6 +178,7 @@ export function usePrepareInsights({ store, snap, printer, active, appearance, s
     setOrient(null);
   }, [store]);
   const startOrient = useCallback((objective: OrientObjective = "balanced") => {
+    emitStudio({ type: "tool-used", tool: "orient" }, inPractice() ? "practice" : "main");
     if (!client || !store || !one || !asset) return;
     cancelOrient();
     const area = printableArea(printer);
@@ -324,6 +327,11 @@ export function usePrepareInsights({ store, snap, printer, active, appearance, s
     }
     return sortItems(rows) as PreflightRow[];
   }, [store, snap.meshes, snap.issues, health, plateStats, curStats, one, keyOf, printer.nozzleMm, thresholdDeg, hints.supports, hints.adhesion, focusOn]);
+  // Spoolroom Learn: what Preflight found (codes only), for troubleshooting lessons.
+  const preflightCodes = [...new Set(preflightRows.map((r) => r.key.slice(r.key.indexOf(":") + 1)))].sort().join(",");
+  useEffect(() => {
+    if (active && preflightCodes) emitStudio({ type: "preflight", codes: preflightCodes.split(",") }, inPractice() ? "practice" : "main");
+  }, [preflightCodes, active]);
   const checkingPlate = [...health.values()].some((e) => e.status === "running") || !!pendingStats || snap.meshes.some((m) => m.visible && store?.assets.get(m.assetId) && !health.has(m.assetId));
   const preflightChip: ReactNode = store && snap.meshes.length > 0 ? <PreflightChip rows={preflightRows} focused={focused} checking={checkingPlate} onClear={clearFocus} onFix={(r) => { if (r.objectId) store.select(r.objectId); if (r.fix) runAction(r.fix.id as FixAction); }} /> : null;
 

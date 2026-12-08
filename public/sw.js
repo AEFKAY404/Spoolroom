@@ -6,6 +6,7 @@
  *  - /_next/static: content-hashed build files, cache first; kept per build, older builds' files
  *    are removed when a new build takes over.
  *  - /profiles: content-addressed printer profile files, cache first, kept across builds.
+ *  - /mascot: the guide's artwork (versioned paths), cache first, kept once shown.
  *  - /engines: the slicing engine, served from the cache only if the person made slicing available
  *    offline (the page stores it; this worker never downloads it on its own).
  *  - Everything else (API, sign-in, household pages, other sites) is never touched or stored.
@@ -16,6 +17,7 @@ const VERSION = new URL(self.location.href).searchParams.get("v") || "dev";
 const SHELL = `sr-shell-${VERSION}`;
 const STATIC = `sr-static-${VERSION}`;
 const PROFILES = "sr-profiles";
+const MASCOT = "sr-mascot";
 const ENGINE_PREFIX = "sr-engine-";
 const PUBLIC_PAGES = new Set(["/", "/slice", "/analyze"]);
 
@@ -56,6 +58,19 @@ async function cacheFirst(req, name) {
   const res = await fetch(req);
   if (res.ok && res.type === "basic") await cache.put(req, res.clone());
   return res;
+}
+
+async function networkFirst(req, name) {
+  const cache = await caches.open(name);
+  try {
+    const res = await fetch(req);
+    if (res.ok && res.type === "basic") await cache.put(req, res.clone());
+    return res;
+  } catch (e) {
+    const hit = await cache.match(req);
+    if (hit) return hit;
+    throw e;
+  }
 }
 
 // A worker's bootstrap URL lists the chunks it loads (`#params=[[…chunks], …]`): keep them all, so
@@ -130,5 +145,6 @@ self.addEventListener("fetch", (event) => {
   }
   if (url.pathname.startsWith("/_next/static/")) event.respondWith(cacheFirst(req, STATIC));
   else if (url.pathname.startsWith("/profiles/")) event.respondWith(cacheFirst(req, PROFILES));
+  else if (url.pathname.startsWith("/mascot/")) event.respondWith(url.pathname.endsWith(".json") ? networkFirst(req, MASCOT) : cacheFirst(req, MASCOT));
   else if (url.pathname.startsWith("/engines/")) event.respondWith(engine(req));
 });

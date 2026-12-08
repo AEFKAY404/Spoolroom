@@ -48,6 +48,9 @@ import { ViewControls, type ViewToggles } from "./view-controls";
 import { type DetailChoice, HighDetailDialog, detailDecision } from "./high-detail";
 import { COLOR_PALETTE, MAX_COLOR_CHANGES } from "@/lib/slicing/multi-material";
 import { type ColorRail, LayerControls, type LayerMode, LayerRail, PlaybackBar, PlaybackControls, type PlaybackProps, type PlayMode, modeFor } from "./timeline";
+import { useCommandPalette } from "../commands/palette";
+import type { StudioProbe } from "../learn/probe";
+import { useRegisterCommands, type Command } from "../commands/registry";
 
 export type { StudioSpool };
 
@@ -96,8 +99,12 @@ const useRoomy = () => useSyncExternalStore(subscribeRoomy, () => matchMedia(ROO
 const ordinal = (n: number) => (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
 const isDark = () => typeof document !== "undefined" && document.documentElement.dataset.theme === "dark";
 
-export function StudioShell({ printers, spools, defaultSpoolId, job, from, budgetOverride, diag = false, renderOff = false, initialMode = "preview", initialSlice = null, caps = HOUSEHOLD_STUDIO, onBusyChange, active = true, onStage }: {
+export function StudioShell({ printers, spools, defaultSpoolId, job, from, budgetOverride, diag = false, renderOff = false, initialMode = "preview", initialSlice = null, caps = HOUSEHOLD_STUDIO, onBusyChange, active = true, onStage, probe, headerExtra }: {
   printers: PrinterProfile[];
+  /** Spoolroom Learn: receives this workspace's state after every render (lessons check it). */
+  probe?: (p: StudioProbe) => void;
+  /** Spoolroom Learn: the Learn entry point (or a lesson's controls) in the header. */
+  headerExtra?: React.ReactNode;
   spools: StudioSpool[];
   defaultSpoolId: string | null;
   job: HistoricalJob | null;
@@ -653,7 +660,36 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
     store: prep.store, snap: prep.snap, slicing: slicing.project, recipes: slicing.recipes, support: ORCA_SETTINGS_SUPPORT,
     notify: (text) => prep.store?.notify("info", text),
     onOpened: () => { setMode("prepare"); setTimeout(() => prep.fitView(), 50); },
+    active,
   });
+  // Command palette (Experience & Learn): Studio-level commands; Prepare, slicing and Learn add theirs.
+  const palette = useCommandPalette(active);
+  const shellCommands: Command[] = [
+    { id: "open-files", title: "Open files…", group: "Project", keywords: "import model stl 3mf obj gcode", run: () => fileInput.current?.click() },
+    ...(caps.modes.length > 1 ? [
+      { id: "mode-prepare", title: "Go to Prepare", group: "Studio" as const, keywords: "workspace", unavailable: prepare ? "Already in Prepare." : null, run: () => setMode("prepare") },
+      { id: "mode-preview", title: "Go to Preview", group: "Studio" as const, keywords: "workspace layers gcode", unavailable: !prepare ? "Already in Preview." : file ? null : "Nothing to preview yet: slice a plate or open a G-code file.", run: () => setMode("preview") },
+    ] : []),
+    { id: "view-fit", title: "Fit to view", group: "View", keywords: "camera zoom", run: () => camera("fit") },
+    { id: "view-top", title: "Top view", group: "View", keywords: "camera", run: () => camera("top") },
+    { id: "view-front", title: "Front view", group: "View", keywords: "camera", run: () => camera("front") },
+    { id: "view-right", title: "Side view", group: "View", keywords: "camera", run: () => camera("right") },
+    { id: "view-iso", title: "Perspective view", group: "View", keywords: "camera", run: () => camera("iso") },
+    ...(!prepare ? COLOR_MODES.map((m): Command => ({ id: `color-${m.v}`, title: `Colour toolpaths by ${m.label.toLowerCase()}`, group: "View", keywords: "preview legend", unavailable: summary ? null : "Open a G-code file or slice a plate first.", run: () => setColorMode(m.v) })) : []),
+    { id: "diagnostics", title: "Diagnostics", group: "Studio", shortcut: "alt+shift+d", keywords: "debug report", run: () => setDiagOpen((o) => !o) },
+  ];
+  useRegisterCommands("shell", shellCommands, active);
+  // Spoolroom Learn: the state lessons check (read-only; lessons act through Studio itself).
+  useEffect(() => {
+    if (!probe) return;
+    probe({
+      mode, tool: prep.tool, painting: prep.painting, store: prep.store, snap: prep.snap, settings: slicing.settings, printerId: slicing.inspectProfile?.id ?? null,
+      generated: slicing.generated ? { validationOk: !slicing.generated.validation.checks.some((c) => c.status === "fail"), materials: slicing.generated.materials?.slots.length ?? 1 } : null,
+      outdated: slicing.outdated, showingGenerated: slicing.showingGenerated, colorMode, layerCount: layers.filter((l) => l.kind === "layer").length, layerTop: range[1], layerMode,
+      labRows: slicing.lab.doneRows, labParam: slicing.lab.param, hasBaseline: !!slicing.baseline.baseline,
+    });
+  });
+
   const calAvailable = slicing.calibration.available, calOpen = slicing.calibration.open;
   useEffect(() => {
     calRef.current = calAvailable ? calOpen : null;
@@ -906,7 +942,8 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
         </Link>
         <div className="mx-1 hidden h-5 w-px bg-line sm:block" />
         </>}
-        {project.control}
+        {!caps.practice && project.control}
+        {headerExtra}
         {/* The public Studio's stages are in the page's navigation bar (PublicNav). */}
         {caps.modes.length > 1 && !caps.printerCatalog && <div className="flex items-center gap-0.5 rounded-lg border border-line bg-sunken p-0.5" role="tablist" aria-label="Studio mode">
           {caps.printerCatalog ? (["prepare", "preview"] as const).map((id, i) => {
@@ -1023,7 +1060,7 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
             <div className="pointer-events-none absolute top-14 right-3 z-10 flex max-h-[calc(100%-12.5rem)] flex-col items-end gap-2 overflow-y-auto overscroll-contain [&>*]:pointer-events-auto" data-testid="viewport-cards">{prep.preflightChip}{slicing.calibration.card}</div>
           )}
           {slicing.calibration.dialog}
-          {project.dialogs}
+          {!caps.practice && project.dialogs}
           {prepare && project.recoveryBanner && <div className="pointer-events-none absolute bottom-24 left-1/2 z-20 -translate-x-1/2">{project.recoveryBanner}</div>}
           {slicing.lab.dialog}
           {slicing.overlay}
@@ -1212,6 +1249,7 @@ export function StudioShell({ printers, spools, defaultSpoolId, job, from, budge
         </>}
         </div>
       </div>}
+      {palette.node}
     </div>
   );
 }

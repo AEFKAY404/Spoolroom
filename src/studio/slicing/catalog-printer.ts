@@ -8,6 +8,7 @@
  * Nothing here runs until /slice is open: the index is fetched when the selector opens or when a
  * remembered printer needs resolving, and only that printer's own files are fetched after that.
  */
+import { localGet, localSet } from "@/lib/local-store";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { PrinterProfile } from "@/lib/printers/profile";
 import { loadCatalogIndex, loadChain, loadVariantDetail } from "@/lib/printers/registry/client";
@@ -72,14 +73,14 @@ export function cleanPrinterPrefs(raw: unknown): PrinterPrefs {
 
 function load(): PrinterPrefs {
   try {
-    return cleanPrinterPrefs(JSON.parse(localStorage.getItem(PRINTER_PREFS_KEY) ?? "null"));
+    return cleanPrinterPrefs(JSON.parse(localGet(PRINTER_PREFS_KEY) ?? "null"));
   } catch {
     return EMPTY;
   }
 }
 function save(p: PrinterPrefs) {
   try {
-    localStorage.setItem(PRINTER_PREFS_KEY, JSON.stringify(p));
+    localSet(PRINTER_PREFS_KEY, JSON.stringify(p));
   } catch {
     // storage unavailable: the choice just isn't remembered
   }

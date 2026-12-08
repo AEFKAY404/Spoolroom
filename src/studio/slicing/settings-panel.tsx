@@ -12,6 +12,7 @@ import { Check, ChevronDown, FlaskConical, Lock, Printer, Search, X } from "luci
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/components/ui/cn";
+import { ExplainButton } from "../explain/explain-host";
 import { bottomShell, GROUP_FIELDS, infillWords, QUALITY_FIELDS, topShell, wallThicknessMm } from "@/lib/slicing/settings/derived";
 import { FIELD_BY_ID, SECTIONS, type Field, type MaterialType, type NumberField, type PrintSettings, type SectionId, type SettingId } from "@/lib/slicing/settings/schema";
 import { AdhesionIcon, fmt, InfillIcon, ModMark, NumField, QualityIcon, RangeSlider, Reveal, Seg, Select, Stepper, SupportIcon, Switch } from "./controls";
@@ -309,11 +310,12 @@ function Group({ id, title, aside, children, flash }: { id: string; title: strin
   );
 }
 
-function Row({ label, htmlFor, children, hint, mod, hintId }: { label: ReactNode; htmlFor?: string; children: ReactNode; hint?: ReactNode; mod?: ReactNode; hintId?: string }) {
+function Row({ label, htmlFor, children, hint, mod, hintId, explain }: { label: ReactNode; htmlFor?: string; children: ReactNode; hint?: ReactNode; mod?: ReactNode; hintId?: string; explain?: SettingId }) {
   return (
     <div className="py-1">
       <div className="flex items-center gap-2">
         {htmlFor ? <label htmlFor={htmlFor} className="min-w-0 flex-1 text-[12.5px] text-ink-2">{label}</label> : <span className="min-w-0 flex-1 text-[12.5px] text-ink-2">{label}</span>}
+        {explain && <ExplainButton setting={explain} />}
         {children}
         {mod}
       </div>
@@ -374,6 +376,7 @@ function Recommended({ ctl, focus, onCustom, onOpenMachine }: { ctl: SettingsCtl
       <div className="flex items-center gap-2 border-b border-line bg-surface-2/40 px-4 py-2.5 text-[12px]" data-testid="settings-context">
         <span className="min-w-0 flex-1 truncate text-muted"><span className="text-ink">{ctl.machine.model}</span> · {ctl.machine.nozzle} mm · <span className="text-ink">{ctl.material}</span> <span className="num">{s.nozzleTemp}/{s.bedTemp} °C</span></span>
         {onOpenMachine && <button type="button" onClick={onOpenMachine} className="shrink-0 rounded-md border border-line px-2 py-0.5 text-[11.5px] font-medium text-ink-2 hover:bg-surface hover:text-ink" data-testid="settings-change-machine">Change</button>}
+        {ctl.openIntent && <button type="button" onClick={ctl.openIntent} className="shrink-0 rounded-md border border-line px-2 py-0.5 text-[11.5px] font-medium text-ink-2 hover:bg-surface hover:text-ink" title="Pick a goal and see the setting changes it maps to" data-testid="settings-intent">Goal…</button>}
       </div>
       {ctl.restoredFrom && <p className="border-b border-line px-4 py-2 text-[12px] text-ink-2" data-testid="settings-restored">Settings from “{ctl.restoredFrom}” — import the model again to slice it with them.</p>}
 
@@ -390,7 +393,7 @@ function Recommended({ ctl, focus, onCustom, onOpenMachine }: { ctl: SettingsCtl
               <div className="mt-1 flex justify-between px-1 text-[10.5px] text-faint" aria-hidden><span>Faster</span><span>Finer</span></div>
             </>
           )}
-        <Row label="Layer height" mod={mark("layerHeight", (v) => mm(Number(v)))}
+        <Row label="Layer height" explain="layerHeight" mod={mark("layerHeight", (v) => mm(Number(v)))}
           hint={ctl.modified("layerHeight") ? <>{ctl.quality?.name ?? "The preset"} uses {mm(ctl.base.layerHeight)}. This nozzle&apos;s range: {fmt(ctl.layerRange.min)}–{fmt(ctl.layerRange.max)} mm.</> : null}>
           <Stepper label="Layer height" testId="set-layerHeight" value={s.layerHeight} min={ctl.layerRange.min} max={ctl.layerRange.max} step={0.02} onChange={(v) => ctl.setField("layerHeight", v)} format={(v) => mm(v)} />
         </Row>
@@ -412,7 +415,7 @@ function Recommended({ ctl, focus, onCustom, onOpenMachine }: { ctl: SettingsCtl
         <Row label="Infill pattern" htmlFor={`${uid}-pattern`} mod={mark("infillPattern", (v) => patterns.find((o) => o.value === v)?.label ?? String(v))} hint={s.infillDensity === 0 ? "No infill at 0 %." : null}>
           <Select id={`${uid}-pattern`} label="Infill pattern" className="w-[140px]" testId="set-infillPattern" value={s.infillPattern} disabled={s.infillDensity === 0} onChange={(v) => ctl.setField("infillPattern", v as PrintSettings["infillPattern"])} options={patterns} />
         </Row>
-        <Row label="Walls" mod={mark("wallLoops")} hintId={`${uid}-walls`}
+        <Row label="Walls" explain="wallLoops" mod={mark("wallLoops")} hintId={`${uid}-walls`}
           hint={<span data-testid="wall-thickness">≈ <span className="num">{fmt(wall, 1)} mm</span> thick: {fmt(s.outerWallWidth)} mm outer{s.wallLoops > 1 ? <> + {s.wallLoops - 1} × {fmt(s.innerWallWidth)} mm inner, overlapping</> : null}</span>}>
           <Stepper label="Walls" testId="set-wallLoops" value={s.wallLoops} min={1} max={10} onChange={(v) => ctl.setField("wallLoops", v)} />
         </Row>
@@ -439,7 +442,7 @@ function Recommended({ ctl, focus, onCustom, onOpenMachine }: { ctl: SettingsCtl
         {!s.supportEnabled && <p className="-mt-1 text-[11.5px] text-muted">Off — overhangs print in mid-air. Turn on for parts with steep overhangs.</p>}
         <Reveal open={s.supportEnabled}>
           <div className="flex flex-col gap-1">
-            <Row label="Style" mod={mark("supportType", (v) => cap(String(v)))} hint={s.supportType === "tree" ? "Branches touch less of the model and are easier to remove." : "Grows straight down: sturdy and predictable."}>
+            <Row label="Style" explain="supportType" mod={mark("supportType", (v) => cap(String(v)))} hint={s.supportType === "tree" ? "Branches touch less of the model and are easier to remove." : "Grows straight down: sturdy and predictable."}>
               <div className="w-[160px]"><Seg label="Support style" testId="set-supportType" value={s.supportType} onChange={(v) => ctl.setField("supportType", v)} options={ctl.optionsFor(FIELD_BY_ID.get("supportType") as Field & { kind: "enum" }).map((o) => ({ value: o.value as PrintSettings["supportType"], label: o.label }))} /></div>
             </Row>
             <Row label="Placement" mod={mark("supportBuildPlateOnly", (v) => (v ? "Plate only" : "Everywhere"))}>
@@ -476,7 +479,7 @@ function Recommended({ ctl, focus, onCustom, onOpenMachine }: { ctl: SettingsCtl
             {s.adhesion === "raft" && "Prints the model on a removable base. Most grip, roughest underside."}
           </p>
           <div className="mt-1">
-            {s.adhesion === "brim" && <Row label="Brim width" mod={mark("brimWidth", (v) => `${v} mm`)}><Stepper label="Brim width" testId="set-brimWidth" value={s.brimWidth} min={field("brimWidth").min} max={field("brimWidth").max} step={0.5} onChange={(v) => ctl.setField("brimWidth", v)} format={(v) => `${fmt(v, 1)} mm`} /></Row>}
+            {s.adhesion === "brim" && <Row label="Brim width" explain="brimWidth" mod={mark("brimWidth", (v) => `${v} mm`)}><Stepper label="Brim width" testId="set-brimWidth" value={s.brimWidth} min={field("brimWidth").min} max={field("brimWidth").max} step={0.5} onChange={(v) => ctl.setField("brimWidth", v)} format={(v) => `${fmt(v, 1)} mm`} /></Row>}
             {s.adhesion === "skirt" && <>
               <Row label="Skirt loops" mod={mark("skirtLoops")}><Stepper label="Skirt loops" testId="set-skirtLoops" value={s.skirtLoops} min={field("skirtLoops").min} max={field("skirtLoops").max} onChange={(v) => ctl.setField("skirtLoops", v)} /></Row>
               <Row label="Skirt distance" mod={mark("skirtDistance", (v) => `${v} mm`)}><Stepper label="Skirt distance" testId="set-skirtDistance" value={s.skirtDistance} min={field("skirtDistance").min} max={field("skirtDistance").max} step={0.5} onChange={(v) => ctl.setField("skirtDistance", v)} format={(v) => `${fmt(v, 1)} mm`} /></Row>
@@ -606,6 +609,7 @@ function CustomRow({ f, ctl, q }: { f: Field; ctl: SettingsCtl; q: string }) {
     <div className={cn("border-b border-line/60 py-2 last:border-b-0", !active && "opacity-55")} data-testid={`row-${f.id}`}>
       <div className="flex items-center gap-2">
         <label htmlFor={id} className="min-w-0 flex-1 text-[12.5px] text-ink"><Hl text={f.label} q={q} /></label>
+        <ExplainButton setting={f.id} />
         {control}
         <ModMark on={ctl.modified(f.id)} onReset={() => ctl.resetField(f.id)} what={f.label} preset={shown(ctl.base[f.id])} testId={`mod-${f.id}`} />
       </div>

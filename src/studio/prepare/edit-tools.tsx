@@ -1,5 +1,8 @@
 "use client";
 
+import { emitStudio } from "../learn/events";
+import { inPractice } from "@/lib/local-store";
+
 /**
  * v2.0 editing tools for Prepare: the Cut tool (a plane placed and turned in the viewport, a
  * clipped preview, capped pieces computed in a worker), split into objects and mirror, and the
@@ -49,6 +52,7 @@ export function useEditTools({ store, snap, engine, active }: { store: PrepareSt
 
   // ---- Cut --------------------------------------------------------------------------------------
   const startCut = useCallback(() => {
+    emitStudio({ type: "tool-used", tool: "cut" }, inPractice() ? "practice" : "main");
     if (!store || !one) return;
     const b = snap.bounds.get(one.id)!;
     const c: Vec3 = [(b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2, (b.min[2] + b.max[2]) / 2];

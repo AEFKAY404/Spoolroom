@@ -776,6 +776,14 @@ export class PrepareStore {
     this.events.added(asset);
     this.adoptAsset(asset);
   };
+  /** A procedurally generated model (lesson practice models, Spoolroom Learn). */
+  addGenerated = (name: string, positions: Float32Array, key: string) => {
+    const { analysis, hull } = analyzeMesh(positions);
+    const asset: MeshAsset = { id: uid("asset"), name, format: "generated", fileName: `${name} (practice model)`, sha256: `practice:${key}`, unit: "mm", positions, preview: null, hull, sourceOffset: [0, 0, 0], analysis, warnings: [] };
+    this.assets.set(asset.id, asset);
+    this.events.added(asset);
+    this.adoptAsset(asset);
+  };
   private adoptAsset(asset: MeshAsset) {
     const plate = this.plateRect();
     const occupied: Rect[] = this.getSnapshot().meshes.filter((m) => m.visible).map((m) => {

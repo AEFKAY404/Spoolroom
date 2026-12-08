@@ -10,6 +10,7 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
       </Link>
       <nav className="ml-auto flex items-center gap-1 text-[13.5px]" aria-label="Site">
         <Link href="/printers" className="hidden rounded-full px-3 py-1.5 text-muted transition-colors hover:text-ink sm:inline" data-testid="nav-printers">Printers</Link>
+        <Link href="/learn" className="hidden rounded-full px-3 py-1.5 text-muted transition-colors hover:text-ink sm:inline" data-testid="nav-learn">Learn</Link>
         <a href="/open-source" className="hidden rounded-full px-3 py-1.5 text-muted transition-colors hover:text-ink md:inline">Open source</a>
         <a href={signedIn ? "/dashboard" : "/login"} className="rounded-full px-3 py-1.5 text-muted transition-colors hover:text-ink">{signedIn ? "My Spoolroom" : "Sign in"}</a>
         <Link href="/slice" prefetch={false} className="ml-2 rounded-full bg-ink px-4 py-1.5 font-medium text-bg transition-opacity hover:opacity-90" data-testid="landing-launch-nav">Launch Studio</Link>
@@ -25,6 +26,7 @@ export function SiteFooter() {
         <span className="flex items-center gap-2"><span className="size-2 rounded-full bg-accent" aria-hidden />Spoolroom</span>
         <Link href="/slice" prefetch={false} className="hover:text-ink">Studio</Link>
         <Link href="/printers" className="hover:text-ink">Printer compatibility</Link>
+        <Link href="/learn" className="hover:text-ink">Learn</Link>
         <a href="/open-source" className="hover:text-ink">Open source</a>
         <a href={GITHUB_URL} className="hover:text-ink" rel="noreferrer">GitHub</a>
         <span className="ml-auto">Runs on your device.</span>

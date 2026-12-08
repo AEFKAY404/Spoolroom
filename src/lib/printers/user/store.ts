@@ -3,6 +3,7 @@
  * anywhere: no account, no server. A profile is moved between devices by exporting it as a file.
  * Everything read back is untrusted and checked (cleanProfile) before use.
  */
+import { localGet, localSet } from "@/lib/local-store";
 import { CATALOG_MATERIALS } from "@/lib/printers/registry/types";
 import type { Json } from "@/lib/printers/registry/classify";
 import { PROFILE_SCHEMA, type ProfileFilament, type UserProfile } from "./profile";
@@ -51,7 +52,7 @@ export function cleanProfile(raw: unknown): UserProfile | null {
 
 export function loadProfiles(): UserProfile[] {
   try {
-    const doc = JSON.parse(localStorage.getItem(PROFILES_KEY) ?? "null") as unknown;
+    const doc = JSON.parse(localGet(PROFILES_KEY) ?? "null") as unknown;
     if (!isObj(doc) || doc.v !== 1 || !Array.isArray(doc.profiles)) return [];
     return doc.profiles.map(cleanProfile).filter((p): p is UserProfile => !!p).slice(0, MAX_PROFILES);
   } catch {
@@ -62,7 +63,7 @@ export function loadProfiles(): UserProfile[] {
 /** Saves the list; false when the browser refuses (storage full or blocked). */
 export function saveProfiles(list: UserProfile[]): boolean {
   try {
-    localStorage.setItem(PROFILES_KEY, JSON.stringify({ v: 1, profiles: list.slice(0, MAX_PROFILES) }));
+    localSet(PROFILES_KEY, JSON.stringify({ v: 1, profiles: list.slice(0, MAX_PROFILES) }));
     return true;
   } catch {
     return false;

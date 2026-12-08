@@ -5,7 +5,7 @@ import { useCallback, useEffect } from "react";
 import { registerOffline } from "@/lib/offline";
 import { guestStudio } from "@/studio/capabilities";
 import { PUBLIC_PRINTERS } from "@/lib/printers/catalog";
-import { StudioShell } from "@/studio/ui/studio-shell";
+import { StudioWithLearn } from "@/studio/learn/studio-learn";
 import { setStudioStage, setWorkspaceBusy } from "./workspace";
 
 const printers = [...PUBLIC_PRINTERS];
@@ -23,7 +23,7 @@ export function PublicWorkspace() {
   useEffect(() => registerOffline(process.env.NEXT_PUBLIC_COMMIT_SHA || process.env.NEXT_PUBLIC_APP_VERSION || "dev"), []);
   if (pathname !== "/slice") return null;
   return (
-    <StudioShell caps={caps} printers={printers} spools={[]} defaultSpoolId={null} job={null} from={null} initialMode="prepare"
+    <StudioWithLearn caps={caps} printers={printers} spools={[]} defaultSpoolId={null} job={null} from={null} initialMode="prepare"
       onBusyChange={busy} onStage={setStudioStage} />
   );
 }

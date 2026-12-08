@@ -6,6 +6,7 @@
  * and print recipes. Everything stays on this device — files the person saves, or this
  * browser's storage. Opening never registers a print or touches filament accounting.
  */
+import { inPractice, localGet, localSet } from "@/lib/local-store";
 import { BookOpen, ChevronDown, FolderOpen, Link2, Save, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/components/ui/cn";
@@ -14,6 +15,7 @@ import { analyzeMesh } from "@/lib/mesh/analysis";
 import type { MeshAsset } from "@/lib/mesh/types";
 import { PROJECT_EXT, PROJECT_SCHEMA, ProjectError, validateProject, type PackInput, type ProjectV1, type UnpackedProject } from "@/lib/project/format";
 import { Autosave, idbBackend, ProjectLibrary, QuotaExceeded, storageEstimate, type ProjectSummary } from "@/lib/project/library";
+import { useRegisterCommands, type Command } from "../commands/registry";
 import { makeRecipe, parseRecipe, planRecipe, RECIPE_EXT, recipeFromFragment, recipeToFragment, RecipeError, type Recipe, type RecipePlan } from "@/lib/project/recipe";
 import { cleanProfile, loadProfiles, saveProfiles } from "@/lib/printers/user/store";
 import { USER_PREFIX } from "@/lib/printers/user/profile";
@@ -87,7 +89,7 @@ function describe(store: PrepareStore, slicing: ProjectSlicingApi, meta: Meta, o
   const slices = opts.slices ? sl.slices.map((s, i) => { const path = `gcode/slice-${i}.gcode`; gcodeFiles.set(path, s.file); return { plateId: s.plateId, path, fingerprint: s.fingerprint, engine: s.engine, settingsHash: s.settingsHash, slicedAt: new Date().toISOString(), engineReported: s.engineReported, warnings: s.warnings }; }) : [];
   if (opts.baseline && sl.baseline) gcodeFiles.set("gcode/baseline.gcode", sl.baseline.file);
   let budget: Record<string, unknown> | undefined;
-  try { budget = cleanInputs(JSON.parse(localStorage.getItem(BUDGET_KEY) ?? "null")) as unknown as Record<string, unknown>; } catch { budget = undefined; }
+  try { budget = cleanInputs(JSON.parse(localGet(BUDGET_KEY) ?? "null")) as unknown as Record<string, unknown>; } catch { budget = undefined; }
   return {
     gcodeFiles,
     input: {
@@ -132,12 +134,14 @@ async function withGcode(d: ReturnType<typeof describe>): Promise<PackInput> {
   return { ...d.input, gcode };
 }
 
-export function useProject({ store, snap, slicing, recipes, support, notify, onOpened }: {
+export function useProject({ store, snap, slicing, recipes, support, notify, onOpened, active = true }: {
   store: PrepareStore | null;
   snap: PrepareSnapshot;
   slicing: ProjectSlicingApi;
   recipes: RecipeApi;
   support: SettingsSupport;
+  /** The workspace on screen (its commands are the palette's). */
+  active?: boolean;
   notify: (text: string) => void;
   /** After a project opens (to show Prepare and frame it). */
   onOpened: () => void;
@@ -193,7 +197,7 @@ export function useProject({ store, snap, slicing, recipes, support, notify, onO
       ...(o.slot ? { slot: o.slot } : {}),
     }));
     store.loadWorkspace({ plates: p.workspace.plates as Plate[], activePlate: p.workspace.activePlate, objects, assets });
-    if (p.budget) try { localStorage.setItem(BUDGET_KEY, JSON.stringify(cleanInputs(p.budget))); } catch { /* not remembered */ }
+    if (p.budget) try { localSet(BUDGET_KEY, JSON.stringify(cleanInputs(p.budget))); } catch { /* not remembered */ }
     const slices: RestoredSlice[] = (p.slices ?? []).map((s) => {
       const raw = s as unknown as { engineReported?: Record<string, number>; warnings?: unknown };
       const er = raw.engineReported && typeof raw.engineReported === "object" ? Object.fromEntries(Object.entries(raw.engineReported).filter(([, v]) => typeof v === "number" && Number.isFinite(v))) : {};
@@ -331,16 +335,16 @@ export function useProject({ store, snap, slicing, recipes, support, notify, onO
   // ---- autosave and recovery ------------------------------------------------------------------------
   useEffect(() => {
     let on = false;
-    try { on = localStorage.getItem(AUTOSAVE_KEY) === "on"; } catch { on = false; }
+    try { on = localGet(AUTOSAVE_KEY) === "on"; } catch { on = false; }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- per-browser preference read once
     setAutosaveOn(on);
     // Autosave is opt-in and turning it off removes its data: with it off there is nothing to
     // recover, and the browser's storage isn't touched at all (no database is created).
     if (!autosave || !on) return;
-    autosave.read().then((r) => { if (r) setRecovery(r); }, () => {});
+    if (!inPractice()) autosave.read().then((r) => { if (r) setRecovery(r); }, () => {});
   }, [autosave]);
   const setAutosave = async (on: boolean) => {
-    try { localStorage.setItem(AUTOSAVE_KEY, on ? "on" : "off"); } catch { /* not remembered */ }
+    try { localSet(AUTOSAVE_KEY, on ? "on" : "off"); } catch { /* not remembered */ }
     setAutosaveOn(on);
     if (!on) {
       await autosave?.discard().catch(() => {});
@@ -426,10 +430,11 @@ export function useProject({ store, snap, slicing, recipes, support, notify, onO
 
   // ---- shortcuts ----------------------------------------------------------------------------------
   const saveRef = useRef(save);
-  useEffect(() => { saveRef.current = save; });
+  const activeRef = useRef(active);
+  useEffect(() => { saveRef.current = save; activeRef.current = active; });
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.key.toLowerCase() !== "s") return;
+      if (!activeRef.current || !(e.metaKey || e.ctrlKey) || e.altKey || e.key.toLowerCase() !== "s") return;
       e.preventDefault();
       void saveRef.current(e.shiftKey);
     };
@@ -437,6 +442,15 @@ export function useProject({ store, snap, slicing, recipes, support, notify, onO
     return () => window.removeEventListener("keydown", k);
   }, []);
 
+  // Command palette (Experience & Learn).
+  const projectCommands: Command[] = [
+    { id: "project-save", title: "Save project", group: "Project", shortcut: "mod+s", run: () => { void save(false); } },
+    { id: "project-save-as", title: "Save project as…", group: "Project", shortcut: "mod+shift+s", run: () => { void save(true); } },
+    { id: "project-open", title: "Open project…", group: "Project", keywords: "spoolroom file", run: () => { void open(); } },
+    { id: "recipe-export", title: "Export settings as a recipe", group: "Project", keywords: "share settings", run: exportRecipe },
+    { id: "recipe-link", title: "Copy recipe link", group: "Project", keywords: "share settings url", run: () => { void copyRecipeLink(); } },
+  ];
+  useRegisterCommands("project", projectCommands, active);
   // ---- UI ----------------------------------------------------------------------------------------
   const item = "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px] hover:bg-surface-2 disabled:opacity-40";
   const control: ReactNode = (

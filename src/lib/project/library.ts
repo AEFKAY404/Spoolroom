@@ -1,3 +1,4 @@
+import { inPractice } from "@/lib/local-store";
 /**
  * Local project library and autosave (v2.5), in this browser only.
  *
@@ -70,7 +71,8 @@ export function idbBackend(name = "spoolroom-projects"): Backend {
     get: <T,>(s: StoreName, k: string) => req<T>(s, (o) => o.get(k) as IDBRequest<T>),
     keys: (s) => req(s, (o) => o.getAllKeys()).then((ks) => ks.map(String)),
     values: <T,>(s: StoreName) => req<T[]>(s, (o) => o.getAll() as IDBRequest<T[]>),
-    batch: (ops) => db().then((d) => new Promise<void>((resolve, reject) => {
+    // A lesson's practice workspace (Spoolroom Learn) never writes to the person's library.
+    batch: (ops) => inPractice() ? Promise.reject(new StorageUnavailable("Lessons don't save to your project library.")) : db().then((d) => new Promise<void>((resolve, reject) => {
       const stores = [...new Set(ops.map((o) => o.store))];
       if (!stores.length) return resolve();
       const t = d.transaction(stores, "readwrite");

@@ -2,6 +2,43 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.10.0 — Experience & Spoolroom Learn
+
+- **Guidance modes:** first run asks how much help you want — **Guided** (tour, walkthroughs,
+  reactions), **Assisted** (the default: occasional first-use and troubleshooting suggestions) or
+  **Independent** (nothing unsolicited; lessons stay one click away). Switch any time from
+  preferences or the command palette; progress is kept. Guidance never limits slicing and never
+  replaces safety warnings or the download confirmation.
+- **Spoolroom Learn:** 27 lessons in beginner, intermediate and advanced paths (plus a Studio tour),
+  listed at `/learn` and run inside Studio. Every lesson runs in a separate **practice workspace**
+  with its own model: your plates, projects, printer profiles, recipes and settings are not touched,
+  and nothing a lesson does is saved. Steps complete from what you actually do, not from Next
+  buttons; lessons can be paused, resumed after a reload at the step reached, replayed or reset.
+  Progress stays in this browser.
+- **Contextual hints:** the first use of Cut, support or seam painting, Lab, calibration,
+  comparison or Auto orient, a first multi-material slice, and Preflight findings (overhangs, thin
+  walls, mesh problems, small footprints) can suggest the matching lesson. One at a time, once per
+  session, with **Not now** and **Don't show again**.
+- **Guided Lab experiments** in lessons: infill 10/20/40 %, wall count, layer height, normal vs
+  tree supports, prime tower width — set up in one click, sliced on the real engine only when run.
+- **Setting explanations:** a **?** beside 13 settings opens an interactive illustration (labelled
+  as one, not your toolpaths) with **Compare on the real engine** in Lab.
+- **Print intent:** Settings → **Goal…** maps decorative, functional, rapid prototype, fine detail,
+  flexible and material economy to fixed, listed setting changes with their reasons, what stays,
+  trade-offs and limits. Applied only on confirmation, one Undo, exportable as a recipe. No
+  strength or success guarantee; no AI.
+- **Command palette:** Cmd/Ctrl+K searches every Studio command, setting explanation and lesson,
+  shows shortcuts, and lists unavailable commands with the reason.
+- **The guide (Mascot v1):** the approved duck, extracted from its artwork sheets into 21
+  transparent sprites — six full-body guide poses, the neutral turnaround, six expressions, three
+  outfits and five UI stickers — served as WebP (about 400 KB in all) through a versioned
+  manifest. Lessons ask for a state (greeting, explaining, warning, celebrating…) and the
+  manifest picks the art, with fallbacks where an outfit has no art for it yet. Full-size for
+  welcome, tour and lessons; stickers for hints, tips and progress. Loaded only when the guide
+  appears (never in Independent mode), cached for offline use. The guide places itself where it
+  covers no control and moves when panels open. Motion is a short entrance, a brief float and a
+  celebration bounce, off with reduced motion or the animation preference.
+
 ## 2.9.1 — Offline fix
 
 - **Fixed:** on the hosted site, slicing stalled ("The slicing engine stopped downloading") once

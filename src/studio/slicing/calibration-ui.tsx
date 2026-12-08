@@ -5,6 +5,7 @@
  * print it, then pick the best block and apply its value to the settings. Results are kept in
  * this browser with the settings they changed (and listed here); nothing leaves the device.
  */
+import { localGet, localSet } from "@/lib/local-store";
 import { useMemo, useState } from "react";
 import { cn } from "@/components/ui/cn";
 import { buildCalibration, CALIBRATIONS, values, type CalibrationKind, type CalibrationParams, type CalibrationPrinter } from "@/lib/calibration/calibration";
@@ -17,7 +18,7 @@ const HISTORY_KEY = "spoolroom.calibration.v1";
 export interface CalibrationRecord { at: string; printer: string; material: string; kind: CalibrationKind; value: number; applied: string }
 export function loadHistory(): CalibrationRecord[] {
   try {
-    const raw = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "[]");
+    const raw = JSON.parse(localGet(HISTORY_KEY) ?? "[]");
     return Array.isArray(raw) ? raw.filter((r) => r && typeof r.kind === "string" && typeof r.value === "number").slice(-30) : [];
   } catch {
     return [];
@@ -25,7 +26,7 @@ export function loadHistory(): CalibrationRecord[] {
 }
 function saveHistory(list: CalibrationRecord[]) {
   try {
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(-30)));
+    localSet(HISTORY_KEY, JSON.stringify(list.slice(-30)));
   } catch {
     // storage unavailable: the result is still applied to the settings
   }

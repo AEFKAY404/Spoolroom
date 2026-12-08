@@ -6,6 +6,7 @@
  * inspect or apply one. Applying changes only the settings (after confirming); the current slice
  * becomes out of date and is sliced again the usual way.
  */
+import { localGet } from "@/lib/local-store";
 import { CheckCircle2, CircleDashed, FlaskConical, Loader2, OctagonX, RotateCcw, X, XCircle } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/components/ui/cn";
@@ -16,6 +17,7 @@ import type { SlicingPrinterProfile } from "@/lib/slicing/settings/presets";
 import type { PurgeSettings } from "@/lib/slicing/multi-material";
 import { FIELD_BY_ID, type PrintSettings, type SettingId } from "@/lib/slicing/settings/schema";
 import { Modal } from "./custom-printer";
+import { takeLabPreset } from "../explain/explain-host";
 import type { LabExperiment, LabRow } from "./use-lab";
 
 const time = (s: number | null) => {
@@ -48,7 +50,7 @@ export interface LabController {
 
 function Setup({ c, onStart }: { c: LabController; onStart: (e: LabExperiment) => void }) {
   const [plateId, setPlateId] = useState(c.plates.find((p) => p.id === c.activePlate && !p.disabled)?.id ?? c.plates.find((p) => !p.disabled)?.id ?? "");
-  const [pid, setPid] = useState<LabParamId>("infillDensity");
+  const [pid, setPid] = useState<LabParamId>(() => takeLabPreset() ?? "infillDensity");
   const purgeBase = c.purgeFor(plateId);
   const kind = c.profile.tools && c.profile.tools.kind !== "single" ? c.profile.tools.kind : null;
   const params = LAB_PARAMS.filter((p) => !p.purge || (purgeBase && (p.purge.tools === "any" || p.purge.tools === kind)));
@@ -154,7 +156,7 @@ function Results({ c }: { c: LabController }) {
   const done = e.rows.filter((r) => r.status === "done").length;
   const todo = e.rows.filter((r) => !r.candidate.invalid).length;
   const best = nonDominated(e.rows.map((r) => (r.measure?.timeS != null && r.measure.grams != null && r.measure.failed === 0 ? { timeS: r.measure.timeS, grams: r.measure.grams } : null)));
-  const price = (() => { try { return cleanInputs(JSON.parse(localStorage.getItem("spoolroom.budget.v1") ?? "null")); } catch { return null; } })();
+  const price = (() => { try { return cleanInputs(JSON.parse(localGet("spoolroom.budget.v1") ?? "null")); } catch { return null; } })();
   const cost = (g: number | null) => (price?.pricePerKg && g !== null ? money(budgetResult(g, price).cost!, price.currency) : null);
   const failed = e.rows.some((r) => r.status === "failed" || r.status === "cancelled");
   const chosen = confirm !== null ? e.rows[confirm] : null;

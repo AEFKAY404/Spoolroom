@@ -15,6 +15,8 @@ import { Brush, Eraser, X } from "lucide-react";
 import { matrixOf } from "@/lib/mesh/transform";
 import { PaintSurface, toWorld } from "@/lib/mesh/paint";
 import { cn } from "@/components/ui/cn";
+import { emitStudio } from "../learn/events";
+import { inPractice } from "@/lib/local-store";
 import type { StudioEngine } from "../engine/engine";
 import type { PrepareStore } from "./store";
 
@@ -137,6 +139,7 @@ export function usePaintTool({ engine, store }: { engine: StudioEngine | null; s
   }, [state]);
 
   const start = useCallback((id: string, kind: PaintKind) => {
+    emitStudio({ type: "tool-used", tool: kind === "support" ? "paint-support" : kind === "seam" ? "paint-seam" : "paint-material" }, inPractice() ? "practice" : "main");
     setValue(1);
     setState({ id, kind });
   }, []);

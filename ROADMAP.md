@@ -87,15 +87,21 @@ The detailed v2.x roadmap, with the capability matrix behind it, is in
 Execution order from here (version identifiers are planning references; releases may be
 renumbered sequentially when they ship):
 
-1. **v2.9 — Platform expansion** (in progress): offline use, browser compatibility, tablets.
-2. **v2.11 + v2.12 — Experience & Spoolroom Learn** (one milestone): interactive visual settings
+1. **v2.9 — Platform expansion** (released): offline use, browser compatibility, tablets.
+2. **v2.11 + v2.12 — Experience & Spoolroom Learn** (one milestone, in release): interactive visual settings
    explanations, deterministic Print Intent presets, command palette and keyboard shortcuts,
    UI and UX refinement, mascot-guided onboarding with animated sprites and contextual
    guidance, curated interactive lessons, beginner / intermediate / advanced learning paths,
    isolated practice workspaces, hands-on challenges with the real Studio tools, local learning
    progress, contextual troubleshooting and educational content. The duck mascot's visual
-   direction is approved; its assets are developed separately by the project owner and
-   integrated when delivered (no replacement mascot is generated).
+   direction is approved; Mascot v1 uses sprites extracted from the approved artwork sheets
+   (versioned manifest, static art, presentational motion only).
+   - **Follow-up: Mascot v2 asset upgrade**, when the detailed asset package is delivered:
+     consistent master proportions, complete outfit-specific pose libraries, more expressions,
+     frame-by-frame animation (blinking, talking, waving, walking, pointing, thinking,
+     celebration sequences), Maker props, more educational poses, better small stickers and
+     transitions, modular or rigged assets where available. Introduced as `mascot/v2` through
+     the manifest, without changes to the lesson engine. No assets are generated in the meantime.
 3. **v2.13 — Advanced geometry tools:** cut connectors, alignment pins, dovetails and joints,
    boolean operations, embossed and engraved text, advanced mesh manipulation.
 4. **v2.8 — Printer compatibility expansion:** Bambu-specific job packaging, RepRapFirmware,

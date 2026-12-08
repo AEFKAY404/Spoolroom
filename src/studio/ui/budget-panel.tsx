@@ -6,6 +6,7 @@
  * person and kept in this browser only. Estimates from the G-code: actual use differs, and
  * nothing here deducts filament or records a print.
  */
+import { localGet, localSet } from "@/lib/local-store";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn } from "@/components/ui/cn";
@@ -19,7 +20,7 @@ import type { StudioSpool } from "./inspector";
 const KEY = "spoolroom.budget.v1";
 function load(): BudgetInputs {
   try {
-    return cleanInputs(JSON.parse(localStorage.getItem(KEY) ?? "null"));
+    return cleanInputs(JSON.parse(localGet(KEY) ?? "null"));
   } catch {
     return DEFAULT_INPUTS;
   }
@@ -49,7 +50,7 @@ export function BudgetPanel({ summary, totalMm, diameterMm, density, spool, plat
   useEffect(() => setInputs(load()), []);
   const set = (patch: Partial<BudgetInputs>) => setInputs((i) => {
     const n = { ...i, ...patch };
-    try { localStorage.setItem(KEY, JSON.stringify(n)); } catch { /* not remembered */ }
+    try { localSet(KEY, JSON.stringify(n)); } catch { /* not remembered */ }
     return n;
   });
   const eff: BudgetInputs = spool ? { ...inputs, availableG: spool.availableMg / 1000 } : inputs;

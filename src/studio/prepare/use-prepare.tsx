@@ -17,6 +17,7 @@ import type { StudioEngine } from "../engine/engine";
 import { VOLUME_COLORS, type Appearance } from "../engine/model-renderer";
 import { ObjectModelPanel, VolumePanel } from "./model-panel";
 import { usePaintTool, type PaintKind } from "./paint-tool";
+import { useRegisterCommands, type Command } from "../commands/registry";
 import { VOLUME_LABELS } from "../scene/workspace";
 import { toWorld } from "@/lib/mesh/paint";
 import type { PrintSettings } from "@/lib/slicing/settings/schema";
@@ -361,6 +362,26 @@ export function usePrepare({ engine, active, printer, budget, color, wide, dark,
     { id: "measure", icon: Ruler, label: "Measure", key: "U" },
     { id: "delete", icon: Trash2, label: "Delete", key: "Del", run: () => store?.deleteSelected(), disabled: !hasSel },
   ];
+  // Command palette (Experience & Learn): the same actions as the toolbar and shortcuts.
+  const needOne = sel.length === 1 ? null : "Select one object first.";
+  const needSel = hasSel ? null : "Select an object first.";
+  const commands: Command[] = [
+    ...tools.map((t): Command => ({
+      id: `tool-${t.id}`, title: t.label, group: "Model", keywords: `tool ${t.id}`, shortcut: t.key === "Del" ? undefined : t.key.toLowerCase(),
+      unavailable: t.disabled ? (t.id === "arrange" ? "Add a model first." : t.id === "orient" && !insights.canOrient ? "Auto orient isn't available for this model." : t.id === "cut" || t.id === "orient" ? needOne : needSel) : null,
+      run: () => (t.run ? t.run() : setTool(t.id as PrepareTool)),
+    })),
+    { id: "undo", title: "Undo", group: "Studio", shortcut: "mod+z", unavailable: snap.canUndo ? null : "Nothing to undo.", run: () => store?.undo() },
+    { id: "redo", title: "Redo", group: "Studio", shortcut: "mod+shift+z", unavailable: snap.canRedo ? null : "Nothing to redo.", run: () => store?.redo() },
+    { id: "select-all", title: "Select all objects", group: "Model", shortcut: "mod+a", unavailable: snap.meshes.length ? null : "Add a model first.", run: () => store?.selectAll() },
+    { id: "duplicate", title: "Duplicate selection", group: "Model", shortcut: "mod+d", unavailable: needSel, run: () => store?.duplicate(1) },
+    { id: "center", title: "Centre on plate", group: "Model", unavailable: needSel, run: () => store?.centreOnPlate() },
+    { id: "reset-transform", title: "Reset transform", group: "Model", unavailable: needSel, run: () => store?.resetTransform("all") },
+    ...(["cube", "cylinder", "sphere", "cone"] as const).map((k): Command => ({ id: `shape-${k}`, title: `Add a ${k}`, group: "Model", keywords: "shape primitive add", run: () => store?.addShape(k) })),
+    { id: "plate-add", title: "Add a plate", group: "Plates", keywords: "new plate", run: () => store?.addPlate() },
+    { id: "plate-duplicate", title: "Duplicate this plate", group: "Plates", run: () => store && store.duplicatePlate(snap.state.activePlate) },
+  ];
+  useRegisterCommands("prepare", commands, active && !!store);
   const toolbar: ReactNode = (
     <div className={cn("z-10 flex gap-1 rounded-xl border border-line bg-surface/92 p-1 shadow-[var(--shadow)] backdrop-blur", wide ? "absolute top-3 left-3 flex-col" : "overflow-x-auto")} role="toolbar" aria-label="Prepare tools" data-testid="prepare-tools">
       {tools.map((t) => {
