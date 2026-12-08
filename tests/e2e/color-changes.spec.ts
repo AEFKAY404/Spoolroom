@@ -37,8 +37,10 @@ test("filament change at a chosen layer: rail, re-slice, Preview, Budget, downlo
 
   // The slice is now out of date: slice again with the change.
   await page.getByTestId("reslice").click();
+  // The previous result stays on screen until the new one arrives: wait for the new one.
+  await expect(page.getByTestId("reslice")).toHaveCount(0, { timeout: 300_000 });
   await expect(page.getByTestId("slice-result")).toBeVisible({ timeout: 300_000 });
-  await page.getByRole("radio", { name: "Filament" }).click();
+  await page.getByRole("radio", { name: "Filament", exact: true }).click();
   await expect(page.getByTestId("legend-filament")).toContainText(`from ${z.toFixed(2)} mm`);
   await expect(page.getByTestId("legend-interventions")).toContainText("1 manual swap");
   await expect(page.getByTestId("budget-color")).toHaveCount(2);

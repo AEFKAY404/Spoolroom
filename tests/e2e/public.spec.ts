@@ -191,7 +191,7 @@ test.describe("public Studio, anonymous", () => {
     });
     expect(stored.ls).not.toMatch(/;TYPE:|G1 X|solid|positions|openscad/);
     expect(stored.dbs).toBe(0);
-    for (const u of stored.urls) expect(u).toMatch(/^sr-(shell|static|profiles|engine)-?\S* (\/|\/slice|\/analyze|\/_next\/static\/\S+|\/profiles\/\S+|\/engines\/\S+)$/);
+    for (const u of stored.urls) expect(u).toMatch(/^sr-(shell|static|profiles|engine|mascot)-?\S* (\/|\/slice|\/analyze|\/_next\/static\/\S+|\/profiles\/\S+|\/engines\/\S+|\/mascot\/\S+)$/);
     expect(await counts()).toEqual(before);
   });
 
