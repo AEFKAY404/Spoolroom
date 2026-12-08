@@ -119,7 +119,8 @@ self.addEventListener("fetch", (event) => {
   }
   // React Server Component payloads and data requests stay on the network.
   if (url.searchParams.has("_rsc") || req.headers.get("RSC")) return;
-  if (url.pathname.startsWith("/_next/static/chunks/turbopack-worker-")) {
+  // Any build path (Vercel serves them under /_next/static/immutable/chunks/).
+  if (url.pathname.startsWith("/_next/static/") && /\/turbopack-worker-[^/]+\.js$/.test(url.pathname)) {
     // Every worker shares this bootstrap and reads its own chunk list from its URL fragment. A
     // stored response carries the URL it was first stored under, which would start every later
     // worker as the first one: answer with a fresh response, so each keeps its own URL.

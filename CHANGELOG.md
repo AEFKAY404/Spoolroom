@@ -2,6 +2,14 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.9.1 — Offline fix
+
+- **Fixed:** on the hosted site, slicing stalled ("The slicing engine stopped downloading") once
+  the 2.9.0 service worker took over a page: build files are served from
+  `/_next/static/immutable/…` there, which the worker-bootstrap rule didn't match, so the engine
+  worker started as another worker. The rule now matches any build path. Visitors with the 2.9.0
+  service worker get this one on their next visit; 2.9.0 was rolled back in the meantime.
+
 ## 2.9.0 — Platform expansion
 
 - **Install and offline:** the public tools install as an app (web app manifest) and keep working
