@@ -3,13 +3,14 @@
 /**
  * Spoolroom Learn, the world (v2.11.1): a character-led page that invites people to try a lesson.
  * The duck hosts; three illustrated worlds hold the real lessons from the registry; progress,
- * "continue", badges and celebrations come from what this browser has actually completed.
+ * "continue", awards and celebrations come from what this browser has actually completed.
  *
  * Light by design: no Studio code, no slicing engine. Lessons open in Studio with a full page
  * load (Studio needs cross-origin isolation). The guide's artwork loads lazily; without it (the
  * open-source build, or the guide turned off) every section still works and reads well.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { AwardHost, AwardsShelf, HeroCollectible } from "./awards";
 import { ArrowRight, Check, Clock, FlaskConical, Monitor, Play, RotateCcw, Sparkles, X } from "lucide-react";
 import { cn } from "@/components/ui/cn";
 import { lessonById } from "@/studio/learn/lessons";
@@ -18,7 +19,7 @@ import { MascotArt } from "@/studio/learn/mascot";
 import { EDUCATION_STATES, type MascotOutfit, type MascotState } from "@/studio/learn/mascot-manifest";
 import { useProgress, type Progress } from "@/studio/learn/progress";
 import {
-  WORLDS, FEATURED_CHALLENGE, artOf, badges, continueLesson, isDone, isStarted, lessonsOf, nextLesson, primaryLesson, recentLessons, worldOf, worldProgress, type World,
+  WORLDS, FEATURED_CHALLENGE, artOf, continueLesson, isDone, isStarted, lessonsOf, nextLesson, primaryLesson, recentLessons, worldOf, worldProgress, type World,
 } from "@/studio/learn/journey";
 
 const href = (id: string) => `/slice#learn=${id}`;
@@ -61,10 +62,11 @@ export function LearnWorld() {
       <div id="journey" className="scroll-mt-16">
         {WORLDS.map((w) => <WorldSection key={w.id} world={w} progress={progress} onOpen={setOpen} />)}
       </div>
-      <Badges progress={progress} />
+      <AwardsShelf />
       <HowItWorks />
       {open && <Postcard lesson={open} progress={progress} onClose={() => setOpen(null)} onOpen={setOpen} />}
       {mounted && <Celebration progress={progress} />}
+      <AwardHost />
     </div>
   );
 }
@@ -138,6 +140,7 @@ function HeroScene({ tip, onDuck, onFeature }: { tip: string; onDuck: () => void
         {tip}
         <span aria-hidden className="absolute -bottom-3 left-[62%] size-5 rotate-45 border-r-2 border-b-2 border-[var(--lw-plum)] bg-[var(--lw-ivory)]" />
       </div>
+      <HeroCollectible />
       <button type="button" onClick={onFeature} className="lw-press absolute right-[2%] bottom-[2%] rounded-xl bg-[var(--lw-teal)] px-3 py-2 text-left text-[12px] leading-tight font-semibold text-[var(--lw-ivory)]">
         <FlaskConical size={13} className="mb-0.5" aria-hidden />Today&apos;s challenge
       </button>
@@ -380,38 +383,6 @@ function Postcard({ lesson, progress, onClose, onOpen }: { lesson: Lesson; progr
   );
 }
 
-// ---- badges -------------------------------------------------------------------------------------
-
-function Badges({ progress }: { progress: Progress }) {
-  const list = useMemo(() => badges(progress), [progress]);
-  const got = list.filter((b) => b.earned).length;
-  return (
-    <section className="mx-auto max-w-6xl px-5 py-14 sm:px-8" aria-labelledby="badges-title" data-testid="learn-badges">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex items-end gap-3">
-          <span className="hidden sm:block" aria-hidden><MascotArt state={got ? "proud" : "curious"} size="full" outfit="premium" height={130} /></span>
-          <div>
-          <p className="text-[12.5px] font-bold tracking-[0.14em] text-[var(--lw-coral)] uppercase">Your workshop shelf</p>
-          <h2 id="badges-title" className="lw-display text-[32px] leading-none sm:text-[40px]">Badges you&apos;ve made</h2>
-          </div>
-        </div>
-        <p className="text-[13px] text-muted">{got} of {list.length} · kept in this browser · mementos of lessons you finished, not certifications</p>
-      </div>
-      <ul className="mt-7 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        {list.map((b) => (
-          <li key={b.id} className={cn("relative flex flex-col items-center rounded-3xl p-3 text-center", b.earned ? "lw-paper" : "border-2 border-dashed border-[var(--line)]")} data-testid={`badge-${b.id}`} data-earned={b.earned}>
-            <span className={cn("flex size-24 items-end justify-center overflow-hidden rounded-full border-[3px]", b.earned ? "border-[var(--lw-plum)] bg-[var(--lw-yellow)]" : "border-[var(--line)] bg-[var(--surface-2)] opacity-60 grayscale")}>
-              <MascotArt state={b.state} size="full" outfit={b.outfit} height={92} />
-            </span>
-            <span className="lw-display mt-2 text-[14.5px] leading-tight">{b.title}</span>
-            <span className="mt-0.5 text-[11.5px] text-muted">{b.earned ? `Earned ${b.date}` : b.id === "first-steps" ? b.text : `${b.got} of ${b.lessons.length} · ${b.text}`}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 function HowItWorks() {
   return (
     <section className="border-t border-[var(--line)]" aria-labelledby="how-title">
@@ -420,7 +391,7 @@ function HowItWorks() {
         {[
           ["Real tools, safe practice", "Each lesson opens Studio with a practice model of its own. Your plate, projects, printers and recipes are never touched."],
           ["Done means done", "A step finishes when you actually do it — rotate, slice, cut — not when you click Next. Pause any time and come back."],
-          ["Yours, on this device", "Progress and badges stay in this browser. No account, nothing uploaded. Turn the guide or its animations off in Studio's guidance preferences."],
+          ["Yours, on this device", "Progress and awards stay in this browser. No account, nothing uploaded. Turn the guide or its animations off in Studio's guidance preferences."],
         ].map(([t, d]) => <div key={t}><p className="lw-display text-[18px]">{t}</p><p className="mt-1 text-ink-2">{d}</p></div>)}
       </div>
     </section>
@@ -455,7 +426,7 @@ function Celebration({ progress }: { progress: Progress }) {
         <MascotArt state="celebrating" size="full" outfit="playful" height={110} />
         <div className="pb-1">
           <p className="lw-display text-[19px] leading-tight">{worldDone ? `You finished ${world.title}!` : news.length > 1 ? `${news.length} lessons done — nice work.` : `“${artOf(last).hook}” — done.`}</p>
-          <p className="mt-1 text-[13px] text-ink-2">{worldDone ? "A new badge is on your shelf." : last.recap[0]}</p>
+          <p className="mt-1 text-[13px] text-ink-2">{worldDone ? "Every lesson in it is done." : last.recap[0]}</p>
           {next && <a href={href(next.id)} className="mt-2 inline-flex items-center gap-1 text-[13.5px] font-bold text-[var(--accent)]">Next: {artOf(next).hook} <ArrowRight size={14} aria-hidden /></a>}
         </div>
       </div>

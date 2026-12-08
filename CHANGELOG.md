@@ -2,6 +2,55 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.11.2 — Learn awards
+
+- **Six collectible awards** for Spoolroom Learn: First Layer, Into the Infill, Support Specialist,
+  Cut Above, Colour Master and Workshop Mastery. Each is a machined Series 03 collectible
+  with three designs to choose from (monolithic, exposed mechanism, industrial hardware).
+  - **Earned by doing:** each award maps to real lessons, and only finishing them counts.
+    Opening or reading a lesson earns nothing. Workshop Mastery needs every lesson in The
+    Maker's Workshop; once earned, it stays when lessons are added later.
+  - **Real dates:** progress now records when a lesson was first finished, and an award carries
+    the date of the lesson that completed it. Lessons finished before this update earn their
+    awards on the first visit, with their recorded dates and no replayed unlocks.
+  - Each award unlocks once. Choosing another design never changes whether or when it was
+    earned. Resetting lesson progress also clears awards.
+- **The award cabinet** (`/learn/awards`): totals, recently earned, lesson awards and path
+  mastery. Awards not yet earned show how to earn them, with links to the lessons. Nothing is
+  locked.
+- **Inspector:** the award's model in studio lighting. Turn it by dragging, touch or the arrow
+  keys. Views: three-quarter, front, side, rear and macro, plus mechanical separation,
+  earned and prototype finishes, and the reveal replayed. Nothing spins by itself. Without
+  WebGL, the static product views stand in.
+- **Unlock reveal** when a lesson completes an award:
+  - The guide congratulates you, then the unfinished award assembles in its own way (layers
+    stack, a lattice seats, supports lift, cut faces align, material paths join, the workshop
+    assembly completes), the finish comes in, and it settles.
+  - Then: Share, View award or Continue learning.
+  - Skippable; several awards play in turn.
+  - Reduced motion shows the finished award still. No sound.
+  - Waits for open dialogs and running slices.
+- **Share cards:** square (1080 × 1080), story (1080 × 1920) and link-preview (1200 × 630). The
+  six Series 03 themes plus three Series 01 themes; angle, studio or live 3D art, the date
+  and an optional display name (not saved). Download as PNG, copy the image, or share through
+  the system share sheet (with a download fallback). Drawn on your device; nothing is uploaded.
+  A card for an award not yet earned is always marked as a design preview.
+- **On the Learn page:** the next award in the hero, an awards section with progress towards
+  the next award, the lessons still needed for it, and what you earned recently. In Studio,
+  the lesson recap names the award a lesson just earned.
+- **Performance:** three.js and the award models load only when an award is inspected,
+  revealed or put on a card. One renderer at a time, released when closed. Awards add nothing
+  to Studio's start-up. Thumbnails, views and models stay available offline once seen.
+- **Lesson fixes:**
+  - A step that compares with how it started (for example "finer layers") now takes its
+    starting point when the step begins. Previously, a single change could never complete it.
+  - "Walls, infill and layer height" now asks for one more wall than the default, so the step
+    is done by a real change.
+  - Print settings and other Studio panels opened during a lesson now show above the practice
+    workspace instead of behind it.
+- **Licensing:** the award artwork stays separate from the open-source code and out of the
+  public repository. Without it, awards work with a drawn emblem.
+
 ## 2.11.1 — Learn Experience & Mascot v2
 
 - **A new Learn page** (`/learn`): a character-led workshop world instead of a list.

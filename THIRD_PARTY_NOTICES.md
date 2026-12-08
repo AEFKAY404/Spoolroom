@@ -107,6 +107,7 @@ Apache-2.0, MPL-2.0, ISC, BSD and BlueOak-1.0.0.
 | `public/fonts/text-tool/roboto-slab-bold.woff` | Roboto Slab (Latin subset, Fontsource), Apache-2.0, © Google; licence alongside (`LICENSE-roboto-slab.txt`) |
 | `public/fonts/text-tool/jetbrains-mono-bold.woff` | JetBrains Mono (Latin subset, Fontsource), SIL Open Font License 1.1, © The JetBrains Mono Project Authors; licence alongside (`LICENSE-jetbrains-mono.txt`) |
 | `public/mascot/*` (the guide character) | **Not covered by Spoolroom's licence.** The project owner's artwork, kept separate from the code and not included in the public source repository until its licence is decided. Studio works without it. |
+| `public/awards/*` (Learn's award models, renders and thumbnails) | **Not covered by Spoolroom's licence.** The project owner's artwork, kept separate from the code and not included in the public source repository until its licence is decided. Learn and its awards work without it (a drawn emblem stands in). The award renderer and card layouts are adapted from the award package's own playground code onto the app's three.js (MIT, listed above, including its GLTFLoader and RoomEnvironment examples); the package's vendored copy of three.js is not used. |
 
 ## 5. Licensing notes and open questions
 

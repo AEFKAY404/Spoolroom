@@ -211,11 +211,12 @@ test("Learn world: every lesson on the journey, postcards, deep links, no engine
   await expect(card).toHaveCount(0);
   // Light: neither the slicing engine nor Studio's workers load here.
   expect(reqs.filter((p) => /engines|slicer|worker/.test(p))).toEqual([]);
-  // Badges only for what was done.
-  await expect(page.getByTestId("badge-first-steps")).toHaveAttribute("data-earned", "false");
+  // Awards only for what was done.
+  await expect(page.getByTestId("learn-awards-count")).toContainText("0 of 6");
+  await expect(page.getByTestId("learn-next-award")).toHaveAttribute("data-award", "first-layer");
 });
 
-test("Learn world: saved progress continues, celebrates new completions, counts badges", async ({ page }) => {
+test("Learn world: saved progress continues, celebrates new completions and the awards they earn", async ({ page }) => {
   await page.addInitScript((p) => { if (!sessionStorage.getItem("seeded")) { localStorage.setItem("spoolroom.learn.v1", p); sessionStorage.setItem("seeded", "1"); } }, progressWith({ "studio-tour": { status: "done", step: 0, at: "2026-12-01T10:00:00Z" }, "first-slice": { status: "started", step: 1, at: "2026-12-02T10:00:00Z" } }));
   await page.goto("/learn");
   await expect(page.getByTestId("learn-primary")).toHaveText(/Continue learning/);
@@ -223,12 +224,16 @@ test("Learn world: saved progress continues, celebrates new completions, counts 
   await expect(page.getByTestId("learn-lesson-studio-tour")).toHaveAttribute("data-status", "done");
   await expect(page.getByTestId("learn-lesson-first-slice")).toHaveAttribute("data-status", "started");
   await expect(page.getByTestId("learn-world-beginner").getByTestId("world-progress")).toHaveAttribute("data-done", "1");
-  await expect(page.getByTestId("badge-first-steps")).toHaveAttribute("data-earned", "true");
+  await expect(page.getByTestId("learn-awards-count")).toContainText("0 of 6");
   await expect(page.getByTestId("learn-recent")).toContainText("Your first slice");
   // The first visit only records what was done; finishing another lesson is celebrated next time.
   await expect(page.getByTestId("learn-celebration")).toHaveCount(0);
   await page.evaluate(() => { const p = JSON.parse(localStorage.getItem("spoolroom.learn.v1")!); p.lessons["first-slice"] = { status: "done", step: 0, at: "2026-12-03T10:00:00Z" }; localStorage.setItem("spoolroom.learn.v1", JSON.stringify(p)); });
   await page.reload();
+  // Finishing "Your first slice" earned First Layer: revealed once, then on the shelf.
+  await expect(page.getByTestId("award-reveal")).toHaveAttribute("data-award", "first-layer");
+  await page.getByTestId("award-reveal-continue").click();
+  await expect(page.getByTestId("learn-awards-count")).toContainText("1 of 6");
   await expect(page.getByTestId("learn-celebration")).toContainText("Your first slice");
   await expect(page.getByTestId("learn-celebration")).toContainText("Next:");
 });

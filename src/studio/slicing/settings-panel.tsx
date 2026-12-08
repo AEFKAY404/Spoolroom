@@ -11,6 +11,7 @@
 import { Check, ChevronDown, FlaskConical, Lock, Printer, Search, X } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { portalTarget } from "../ui/portal";
 import { cn } from "@/components/ui/cn";
 import { ExplainButton } from "../explain/explain-host";
 import { bottomShell, GROUP_FIELDS, infillWords, QUALITY_FIELDS, topShell, wallThicknessMm } from "@/lib/slicing/settings/derived";
@@ -245,7 +246,7 @@ export function MachinePopover({ ctl, anchor, onClose, onOpenSettings, details }
         <button type="button" onClick={onOpenSettings} className="rounded-md px-2 py-1 text-[12px] font-medium text-ink-2 hover:bg-surface hover:text-ink">Print settings →</button>
       </div>
     </div>,
-    document.body,
+    portalTarget(),
   );
 }
 
@@ -263,7 +264,7 @@ export function SettingsPanel({ ctl, view, focus, setView, onClose, anchor, onOp
       style={{ top: pos.top, left: pos.left, width: pos.width, maxHeight: pos.maxHeight, height: view === "custom" ? Math.min(pos.maxHeight, 640) : undefined }}>
       <SettingsBody ctl={ctl} view={view} focus={focus} setView={setView} onClose={onClose} onOpenMachine={onOpenMachine} narrow={pos.width < 560} />
     </div>,
-    document.body,
+    portalTarget(),
   );
 }
 

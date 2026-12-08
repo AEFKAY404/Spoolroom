@@ -6,6 +6,7 @@
  * Profiles are checked by the same rules as catalog printers and are always experimental.
  */
 import { createPortal } from "react-dom";
+import { portalTarget } from "../ui/portal";
 import { AlertTriangle, Check, FileUp, Loader2, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { cn } from "@/components/ui/cn";
@@ -27,7 +28,7 @@ export function Modal({ title, onClose, children, footer, testid }: { title: str
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-4 py-2.5">{footer}</div>
       </div>
     </div>,
-    document.body,
+    portalTarget(),
   );
 }
 

@@ -2,6 +2,7 @@
 
 import { localGet, localSet } from "@/lib/local-store";
 import { createPortal } from "react-dom";
+import { portalTarget } from "../ui/portal";
 import { AlertTriangle, CheckCircle2, ChevronDown, CircleSlash, ClipboardCheck, Download, FlaskConical, Loader2, Lock, Scissors, X, XCircle } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { cn } from "@/components/ui/cn";
@@ -919,7 +920,7 @@ export function useSlicing({ store, snap: plateSnap, printer, catalog = null, ma
       {toast.undo && <button type="button" onClick={() => restore(toast.undo!)} className="shrink-0 rounded-md px-2 py-1 font-medium text-ink hover:bg-surface-2" data-testid="settings-undo">Undo</button>}
       <button type="button" onClick={() => setToast(null)} className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface-2" aria-label="Dismiss"><X size={13} aria-hidden /></button>
     </div>,
-    document.body,
+    portalTarget(),
   ) : null;
   // Below 1024 px the settings live in the bottom sheet (the existing mobile workspace).
   const mobileSettings: ReactNode = (
@@ -1640,7 +1641,7 @@ function ExperimentalExportDialog({ g, analysis, estMg, spool, printerName, file
         </div>
       </div>
     </div>,
-    document.body,
+    portalTarget(),
   );
 }
 

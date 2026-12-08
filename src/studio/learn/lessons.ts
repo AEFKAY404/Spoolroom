@@ -77,7 +77,7 @@ export const LESSONS: Lesson[] = [
     id: "walls-infill-layers", path: "beginner", title: "Walls, infill and layer height", minutes: 4, explain: "infillDensity", setup: add("cube", "Practice cube"),
     objective: "Use the three settings that change most prints.",
     steps: [
-      { title: "Three walls", pose: "explaining", text: "Set Walls to 3: more walls make a stronger shell.", done: (e) => e.probe.settings.wallLoops === 3 },
+      { title: "One more wall", pose: "explaining", text: "Raise Walls by one (3 → 4): more walls make a stronger shell.", done: (e) => e.probe.settings.wallLoops > e.start.settings.wallLoops },
       { title: "20% infill", text: "Set Infill to 20%: enough for most parts.", done: (e) => e.probe.settings.infillDensity === 20 },
       { title: "Finer layers", text: "Set Layer height to 0.12 mm (or the printer's finest): smoother sides, longer print.", done: (e) => e.probe.settings.layerHeight < e.start.settings.layerHeight, challenge: true },
     ],

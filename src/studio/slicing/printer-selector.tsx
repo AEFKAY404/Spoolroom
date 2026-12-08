@@ -6,6 +6,7 @@
  * filters run locally over the catalog index; nothing is sent anywhere.
  */
 import { createPortal } from "react-dom";
+import { portalTarget } from "../ui/portal";
 import { AlertTriangle, Check, Clock, Copy, Download, FileUp, Loader2, Pencil, Plus, Search, SlidersHorizontal, Star, Trash2, X } from "lucide-react";
 import { useMemo, useRef, useState, useEffect } from "react";
 import { cn } from "@/components/ui/cn";
@@ -270,7 +271,7 @@ export function PrinterSelector({ open, onClose, index: merged, error, selected,
       {custom && importing && <ImportDialog onClose={() => setImporting(false)}
         onSave={(p, use) => { custom.save(p); setImporting(false); if (use) selectSaved(p); }} />}
     </div>,
-    document.body,
+    portalTarget(),
   );
 }
 

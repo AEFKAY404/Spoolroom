@@ -11,7 +11,7 @@
  * warning or export confirmation.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
-import { BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Circle, GraduationCap, Pause, Play, Search, X } from "lucide-react";
+import { Award, BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Circle, GraduationCap, Pause, Play, Search, X } from "lucide-react";
 import { cn } from "@/components/ui/cn";
 import { enterPracticeStorage, leavePracticeStorage, pausePracticeStorage, resumePracticeStorage } from "@/lib/local-store";
 import { practiceStudio } from "../capabilities";
@@ -32,6 +32,8 @@ import { PUBLIC_PRINTERS } from "@/lib/printers/catalog";
 import { ExplainHost, presetLab } from "../explain/explain-host";
 import type { LabParamId } from "@/lib/lab/lab";
 import { Hints } from "./hints";
+import { achievementById, syncAwards, type AchievementId } from "./awards";
+import { AwardHost, openAward } from "@/components/learn/awards";
 
 type ShellProps = ComponentProps<typeof StudioShell>;
 const ENGINE = process.env.NEXT_PUBLIC_SLICING_ENGINE === "available";
@@ -232,6 +234,9 @@ function Practice({ lessonId, paused }: { lessonId: string; paused: boolean }) {
     return saved?.status === "started" ? Math.min(saved.step, lesson.steps.length - 1) : 0;
   });
   const [finished, setFinished] = useState(false);
+  const [newAwards, setNewAwards] = useState<AchievementId[]>([]);
+  /** Completion: the lesson is recorded, then any award it completes (revealed by the award host). */
+  const finish = useCallback(() => { setFinished(true); completeLesson(lesson.id); setNewAwards(syncAwards()); }, [lesson.id]);
   const [celebrate, setCelebrate] = useState(false);
   const startRef = useRef<StudioProbe | null>(null);
   const events = useRef<StudioEvent[]>([]);
@@ -258,7 +263,9 @@ function Practice({ lessonId, paused }: { lessonId: string; paused: boolean }) {
     // Only once the practice model is on the plate, so nothing counts as "changed" by the setup.
     if (!probe || !setupDone.current || (lesson.setup && probe.snap.meshes.length === 0)) return;
     if (!startRef.current) { startRef.current = probe; events.current = []; }
-  }, [probe, lesson.setup]);
+    // `step`: a new step starts from the workspace at once, not at its next change (which would
+    // make that change the baseline — a step comparing with its start could then never finish).
+  }, [probe, lesson.setup, step]);
   const cur = lesson.steps[step];
   // Completion: real state and events only.
   useEffect(() => {
@@ -273,14 +280,13 @@ function Practice({ lessonId, paused }: { lessonId: string; paused: boolean }) {
     startRef.current = null;
     if (next >= lesson.steps.length) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- see above
-      setFinished(true);
-      completeLesson(lesson.id);
+      finish();
     } else {
       setStep(next);
       setLessonStep(lesson.id, next);
     }
     return () => clearTimeout(t);
-  }, [probe, cur, step, finished, lesson]);
+  }, [probe, cur, step, finished, lesson, finish]);
   const go = (to: number) => { startRef.current = null; setStep(to); setLessonStep(lesson.id, to); };
 
   // Point at the control a step is about (highlight only).
@@ -297,6 +303,7 @@ function Practice({ lessonId, paused }: { lessonId: string; paused: boolean }) {
     <div className={cn("fixed inset-0 z-[60]", paused && "invisible")} data-practice="true" data-testid="practice" aria-hidden={paused}>
       <StudioShell caps={practiceStudio()} printers={[...PUBLIC_PRINTERS]} spools={[]} defaultSpoolId={null} job={null} from={null} initialMode="prepare" active={!paused} probe={onProbe}
         headerExtra={<span className="rounded-md bg-accent/15 px-2 py-0.5 text-[11.5px] font-medium text-accent" data-testid="practice-badge">Practice: {lesson.title}</span>} />
+      {!paused && <AwardHost />}
       {!paused && (
         <Mascot outfit={outfitFor(finished ? "celebration" : tone)} state={finished ? "celebrating" : celebrate ? "encouraging" : cur?.pose ?? "explaining"} expression={finished || celebrate ? "happy" : cur?.expression ?? "neutral"}
           size={celebrate && !finished ? "compact" : "full"} dialogueKey={finished ? "done" : step} talk={!celebrate}
@@ -305,6 +312,11 @@ function Practice({ lessonId, paused }: { lessonId: string; paused: boolean }) {
               <p className="font-medium">Nicely done — {artOf(lesson).hook.replace(/\?$/, "")}.</p>
               <p className="text-[11px] text-faint">{lesson.title} · {lesson.steps.length} of {lesson.steps.length} steps</p>
               <ul className="mt-1 list-disc pl-4 text-muted">{lesson.recap.map((r) => <li key={r}>{r}</li>)}</ul>
+              {newAwards.map((id) => (
+                <button key={id} type="button" onClick={() => openAward(id)} className="mt-1.5 flex w-full items-center gap-1.5 rounded-md border border-accent/40 bg-accent/10 px-2 py-1 text-left text-[12px] font-medium" data-testid="lesson-award">
+                  <Award size={13} className="shrink-0 text-accent" aria-hidden /> Award earned: {achievementById(id)?.title} <span className="ml-auto text-accent">View</span>
+                </button>
+              ))}
               {(() => {
                 const next = nextLesson(progress(), lesson.id);
                 return next ? (
@@ -328,7 +340,7 @@ function Practice({ lessonId, paused }: { lessonId: string; paused: boolean }) {
           )}>
           <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px]">
             {!finished && step > 0 && <button type="button" onClick={() => go(step - 1)} className="inline-flex items-center rounded-md px-1.5 py-1 text-muted hover:text-ink" data-testid="lesson-back"><ChevronLeft size={13} /> Back</button>}
-            {!finished && cur?.skippable && <button type="button" onClick={() => (step + 1 >= lesson.steps.length ? (setFinished(true), completeLesson(lesson.id)) : go(step + 1))} className="rounded-md px-1.5 py-1 text-muted hover:text-ink" data-testid="lesson-skip">Skip step</button>}
+            {!finished && cur?.skippable && <button type="button" onClick={() => (step + 1 >= lesson.steps.length ? finish() : go(step + 1))} className="rounded-md px-1.5 py-1 text-muted hover:text-ink" data-testid="lesson-skip">Skip step</button>}
             {!finished && <button type="button" onClick={pauseLesson} className="inline-flex items-center gap-1 rounded-md border border-line px-1.5 py-1" data-testid="lesson-pause"><Pause size={12} /> Pause</button>}
             <button type="button" onClick={endLesson} className={cn("rounded-md px-2 py-1", finished ? "bg-ink font-medium text-bg" : "border border-line")} data-testid="lesson-exit">{finished ? "Back to my Studio" : "Exit lesson"}</button>
           </div>

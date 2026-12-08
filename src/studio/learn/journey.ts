@@ -124,23 +124,3 @@ export function worldProgress(p: Progress, w: World) {
 export function recentLessons(p: Progress, n = 3): Lesson[] {
   return Object.entries(p.lessons).sort((a, b) => (b[1].at > a[1].at ? 1 : -1)).map(([id]) => lessonById(id)).filter((l): l is Lesson => !!l).slice(0, n);
 }
-
-export interface Badge { id: string; title: string; text: string; lessons: string[]; state: MascotState; outfit: MascotOutfit; earned: boolean; date: string | null; got: number }
-
-export const GEOMETRY_LESSONS = ["cut-to-fit", "alignment-pins", "interlocking-joint", "boolean-union", "boolean-hole", "emboss-name", "engrave-text", "simplify-mesh"];
-
-/** Workshop badges: each one names exactly the lessons it stands for. */
-export function badges(p: Progress): Badge[] {
-  const make = (id: string, title: string, text: string, lessons: string[], state: MascotState, outfit: MascotOutfit, need = lessons.length): Badge => {
-    const done = lessons.filter((l) => isDone(p, l));
-    const earned = done.length >= need;
-    const date = earned ? done.map((l) => p.lessons[l].at).sort().slice(-1)[0]?.slice(0, 10) ?? null : null;
-    return { id, title, text, lessons, state, outfit, earned, date, got: Math.min(done.length, need) };
-  };
-  return [
-    make("first-steps", "First steps", "Finish any lesson.", LESSONS.map((l) => l.id), "encouraging", "playful", 1),
-    ...WORLDS.map((w) => make(`world-${w.id}`, w.title, `Finish every lesson in ${w.title}.`, lessonsOf(w).map((l) => l.id), w.id === "beginner" ? "print-success" : w.id === "intermediate" ? "measuring-model" : "lab-experiment", w.outfit)),
-    make("geometry", "Geometry explorer", "Finish the eight geometry-tool lessons.", GEOMETRY_LESSONS, "working", "maker"),
-    make("experimenter", "Experimenter", "Run a Lab experiment and a slice comparison.", ["lab", "compare"], "filament-budget", "maker"),
-  ];
-}

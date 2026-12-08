@@ -1,5 +1,5 @@
 /*
- * Spoolroom service worker (v2.9): the public tools (/, /slice, /analyze, /learn) work offline.
+ * Spoolroom service worker (v2.9): the public tools (/, /slice, /analyze, /learn, /learn/awards) work offline.
  *
  *  - Public tool pages: network first (always the current version when online); the last copy
  *    is kept, with its own headers (COOP/COEP), and served when the network is unreachable.
@@ -7,6 +7,8 @@
  *    are removed when a new build takes over.
  *  - /profiles: content-addressed printer profile files, cache first, kept across builds.
  *  - /mascot: the guide's artwork (versioned paths), cache first, kept once shown.
+ *  - /awards: Learn's award artwork (versioned paths: thumbnails, views, models), cache first,
+ *    kept once shown; its manifest network first.
  *  - /geometry, /fonts: the solid-geometry kernel and the text tool's fonts (versioned file
  *    names), cache first, kept once used.
  *  - /engines: the slicing engine, served from the cache only if the person made slicing available
@@ -21,7 +23,8 @@ const STATIC = `sr-static-${VERSION}`;
 const PROFILES = "sr-profiles";
 const MASCOT = "sr-mascot";
 const ENGINE_PREFIX = "sr-engine-";
-const PUBLIC_PAGES = new Set(["/", "/slice", "/analyze", "/learn"]);
+const AWARDS = "sr-awards";
+const PUBLIC_PAGES = new Set(["/", "/slice", "/analyze", "/learn", "/learn/awards"]);
 
 self.addEventListener("install", () => self.skipWaiting());
 
@@ -149,5 +152,6 @@ self.addEventListener("fetch", (event) => {
   else if (url.pathname.startsWith("/profiles/")) event.respondWith(cacheFirst(req, PROFILES));
   else if (url.pathname.startsWith("/geometry/") || url.pathname.startsWith("/fonts/")) event.respondWith(cacheFirst(req, "sr-tools"));
   else if (url.pathname.startsWith("/mascot/")) event.respondWith(url.pathname.endsWith(".json") ? networkFirst(req, MASCOT) : cacheFirst(req, MASCOT));
+  else if (url.pathname.startsWith("/awards/")) event.respondWith(url.pathname.endsWith(".json") ? networkFirst(req, AWARDS) : cacheFirst(req, AWARDS));
   else if (url.pathname.startsWith("/engines/")) event.respondWith(engine(req));
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { createPortal } from "react-dom";
+import { portalTarget } from "./portal";
 import { cn } from "@/components/ui/cn";
 
 /** The person's answer for one opened file (a new file or slice asks again). */
@@ -59,6 +60,6 @@ export function HighDetailDialog({ threshold, segments, geometryBytes, sampledEv
         </div>
       </div>
     </div>,
-    document.body,
+    portalTarget(),
   );
 }

@@ -72,7 +72,8 @@ describe("command search", () => {
 
 // The artwork ships with the hosted site only (not in the public source export).
 describe.skipIf(!existsSync("public/mascot/v2/manifest.json"))("mascot manifest (v2)", () => {
-  const m = cleanManifest(JSON.parse(readFileSync("public/mascot/v2/manifest.json", "utf8")))!;
+  // Read only when present: a skipped describe still runs its body while collecting.
+  const m = existsSync("public/mascot/v2/manifest.json") ? cleanManifest(JSON.parse(readFileSync("public/mascot/v2/manifest.json", "utf8")))! : (null as never);
   const states = ["greeting", "explaining", "pointing", "thinking", "encouraging", "celebrating", "warning", "idle", "filament", "presenting", "tip", "confused", "proud", ...EDUCATION_STATES] as const;
   it("resolves every semantic state, size and outfit to a shipped file with the shared registration", () => {
     for (const s of states) for (const size of ["full", "compact", "avatar"] as const) for (const o of ["premium", "playful", "maker"] as const) {
