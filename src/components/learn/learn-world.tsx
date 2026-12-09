@@ -10,7 +10,7 @@
  * open-source build, or the guide turned off) every section still works and reads well.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { AwardHost, AwardsShelf, HeroCollectible } from "./awards";
+import { AwardHost, AwardsShelf, HeroCollectible, LessonAwards } from "./awards";
 import { ArrowRight, Check, Clock, FlaskConical, Monitor, Play, RotateCcw, Sparkles, X } from "lucide-react";
 import { cn } from "@/components/ui/cn";
 import { lessonById } from "@/studio/learn/lessons";
@@ -372,6 +372,7 @@ function Postcard({ lesson, progress, onClose, onOpen }: { lesson: Lesson; progr
             : "Runs in Studio on a practice model. Works on computers and tablets; phones can follow along."}
           {" "}Your own plate, projects and settings stay untouched.
         </p>
+        <LessonAwards lessonId={lesson.id} />
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <a href={href(lesson.id)} className="lw-press inline-flex h-11 items-center gap-2 rounded-2xl bg-[var(--lw-orange)] px-5 text-[15px] font-bold text-[var(--lw-plum)]" data-testid="postcard-start">
             {done ? <><RotateCcw size={16} aria-hidden /> Play again</> : started ? <><Play size={16} aria-hidden /> Continue lesson</> : <><Play size={16} aria-hidden /> {phone && lesson.needs === "slicing" ? "Open anyway" : "Start lesson"}</>}

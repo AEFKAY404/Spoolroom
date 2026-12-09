@@ -1,27 +1,24 @@
 /**
  * The award renderer: one WebGL renderer, one award model at a time.
  *
- * Adapted from the award package's playground viewer (viewer.mjs, industrial-viewer.mjs and
+ * Adapted from the award package's playground viewer (playground/viewer.mjs and
  * environments/studio.mjs) onto the app's own three.js dependency; nothing is vendored. The
- * authored PBR materials are kept as loaded. The models are glTF Y-up and are turned +90° about X
- * so the authored face is on +Z, as the package specifies. Loaded lazily (dynamic import) only by
- * the award inspector, reveal and card studio; dispose() frees the GPU context.
+ * authored PBR materials are kept as loaded; "unearned" applies the package's muted titanium
+ * finish (luminance-guided grey, metalness .68, roughness .46, faint coat). The models are glTF
+ * Y-up and are turned +90° about X so the authored face is on +Z, as the package specifies.
+ * Loaded lazily (dynamic import) only by the inspector and the reveal; dispose() frees the GPU.
  */
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import type { RevealKind } from "./awards";
 
-export type Lighting = "Studio" | "Raking light" | "Softbox";
 export interface Angle { yaw: number; pitch: number }
+export interface Muted { metalness: number; roughness: number; coat: number }
+export const DEFAULT_MUTED: Muted = { metalness: .68, roughness: .46, coat: .08 };
 
-const PROFILES: Record<Lighting, { exposure: number; environment: number; key: number; rim: number; yaw: number }> = {
-  Studio: { exposure: 1.08, environment: 1.05, key: 1.7, rim: 2.0, yaw: -0.2 },
-  "Raking light": { exposure: 1.02, environment: 0.66, key: 2.5, rim: 2.8, yaw: 1.25 },
-  Softbox: { exposure: 1.12, environment: 1.45, key: 1.2, rim: 1.15, yaw: -0.45 },
-};
+// The package's "Studio" lighting profile.
+const STUDIO = { exposure: 1.08, environment: 1.05, key: 1.7, rim: 2.0, yaw: -.2 };
 
-interface Part { node: THREE.Object3D; base: THREE.Vector3; yaw: number }
 type Lit = THREE.MeshStandardMaterial & { clearcoat?: number };
 interface Original { color: THREE.Color; metalness: number; roughness: number; clearcoat?: number }
 
@@ -58,13 +55,12 @@ export class AwardViewer {
   private rim = new THREE.DirectionalLight(0xc6dfff, 2);
   private model: THREE.Object3D | null = null;
   private materials = new Map<Lit, Original>();
-  private parts: Part[] = [];
   private request = 0;
   private size = [0, 0];
   loadedUrl: string | null = null;
 
-  constructor(canvas?: HTMLCanvasElement) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true });
+  constructor() {
+    this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, premultipliedAlpha: true });
     this.renderer.setClearColor(0, 0);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -97,72 +93,33 @@ export class AwardViewer {
       if (mat && !Array.isArray(mat) && mat.color && !this.materials.has(mat)) {
         this.materials.set(mat, { color: mat.color.clone(), metalness: mat.metalness, roughness: mat.roughness, clearcoat: mat.clearcoat });
       }
-      if (o.userData.explode || o.userData.finishOnly) this.parts.push({ node: o, base: o.position.clone(), yaw: o.rotation.y });
     });
     this.turntable.add(this.model);
     this.loadedUrl = url;
     return true;
   }
 
-  /** Earned: the authored finish. Unearned: the package's neutral prototype finish for Series 03. */
-  setFinish(earned: boolean) {
+  /** Earned: the authored finish. Unearned: the package's muted titanium, guided by each material's luminance. */
+  setFinish(earned: boolean, muted: Muted = DEFAULT_MUTED) {
     for (const [m, o] of this.materials) {
       m.color.copy(o.color);
       m.metalness = o.metalness;
       m.roughness = o.roughness;
       if (o.clearcoat !== undefined) m.clearcoat = o.clearcoat;
       if (earned) continue;
-      if (/Ceramic|orange|yellow|alloy|cobalt|Brass|Copper/i.test(m.name)) {
-        m.color.setHex(0xa3a4a0);
-        m.metalness = 0.82;
-        m.roughness = 0.48;
-      } else m.roughness = Math.max(0.38, o.roughness);
-      if (m.clearcoat !== undefined) m.clearcoat = 0;
+      const v = .069 + .29 * (.2126 * o.color.r + .7152 * o.color.g + .0722 * o.color.b);
+      m.color.setRGB(v * .95, v * .97, v * 1.08);
+      m.metalness = muted.metalness;
+      m.roughness = muted.roughness;
+      if (o.clearcoat !== undefined) m.clearcoat = muted.coat;
     }
   }
 
-  private place({ node, base, yaw }: Part, amount: number, unfinished: boolean, turn = 0) {
-    node.position.copy(base);
-    const off = node.userData.explode as number[] | undefined;
-    if (off) {
-      node.position.x += off[0] * amount;
-      node.position.y += off[2] * amount;
-      node.position.z -= off[1] * amount;
-    }
-    node.rotation.y = yaw + turn;
-    node.visible = !unfinished || !node.userData.finishOnly;
-  }
-
-  /** Mechanical separation (0 = assembled) for the exploded view. */
-  setAssembly(amount: number, unfinished: boolean) {
-    for (const p of this.parts) this.place(p, amount, unfinished);
-  }
-
-  /** One frame of the authored reveal, time 0…1. Returns whether the finish is shown yet. */
-  setReveal(kind: RevealKind, time: number): boolean {
-    const count = this.parts.length;
-    this.parts.forEach((part, index) => {
-      const name = part.node.name;
-      if (kind === "cut") {
-        const range = /half|jaw|case/i.test(name) ? 1.48 : 0.46;
-        this.place(part, range * Math.sin(Math.PI * time) ** 1.5, false);
-        return;
-      }
-      const layer = Number(name.match(/layer (\d+)$/i)?.[1] || 0);
-      let delay = (index * 0.24) / count;
-      if (kind === "stack") delay = layer * 0.052;
-      if (kind === "open" && /core|web|plenum/i.test(name)) delay = 0.3;
-      if (kind === "lift" && /deck|platform|upper/i.test(name)) delay = 0.33;
-      if (kind === "converge" && /throat|perimeter/i.test(name)) delay = 0;
-      const progress = Math.max(0, Math.min(1, (time - delay) / (1 - delay)));
-      const distance = 1.4 * (1 - progress) ** 2.35;
-      const turn = kind === "lift" || kind === "mastery" ? distance * 0.067 * (index % 2 ? 1 : -1) : 0;
-      this.place(part, distance, time < 0.57, turn);
-    });
-    return kind === "cut" || time > 0.57;
-  }
-
-  render(width: number, height: number, scale: number, angle: Angle, lighting: Lighting = "Studio", sweep = 0): HTMLCanvasElement {
+  /**
+   * One frame. `reveal` is the package's unlock motion: `shift` turns the award and sweeps the key
+   * light across its face, `scale` grows it into place.
+   */
+  render(width: number, height: number, scale: number, angle: Angle, reveal = { shift: 0, scale: 1 }): HTMLCanvasElement {
     width = Math.max(1, Math.round(width));
     height = Math.max(1, Math.round(height));
     if (this.size[0] !== width || this.size[1] !== height) {
@@ -173,14 +130,16 @@ export class AwardViewer {
     const x = half * Math.max(1, width / height), y = half * Math.max(1, height / width);
     Object.assign(this.camera, { left: -x, right: x, top: y, bottom: -y });
     this.camera.updateProjectionMatrix();
-    this.turntable.rotation.set(angle.pitch, angle.yaw, 0);
-    const p = PROFILES[lighting];
-    this.renderer.toneMappingExposure = p.exposure;
-    this.scene.environmentIntensity = p.environment;
-    this.scene.environmentRotation.y = p.yaw + sweep * 0.45;
-    this.key.position.x = (lighting === "Raking light" ? -6 : -3) + sweep * 6;
-    this.key.intensity = p.key + sweep * 0.35;
-    this.rim.intensity = p.rim;
+    this.turntable.rotation.set(angle.pitch, angle.yaw + reveal.shift, 0);
+    this.turntable.scale.setScalar(reveal.scale);
+    this.turntable.position.y = reveal.shift * .18;
+    const sweep = reveal.shift;
+    this.renderer.toneMappingExposure = STUDIO.exposure;
+    this.scene.environmentIntensity = STUDIO.environment;
+    this.scene.environmentRotation.y = STUDIO.yaw + sweep * .45;
+    this.key.position.x = -3 + sweep * 6;
+    this.key.intensity = STUDIO.key + sweep * .35;
+    this.rim.intensity = STUDIO.rim;
     this.renderer.render(this.scene, this.camera);
     return this.renderer.domElement;
   }
@@ -192,7 +151,6 @@ export class AwardViewer {
     this.model = null;
     this.loadedUrl = null;
     this.materials.clear();
-    this.parts = [];
   }
 
   dispose() {
@@ -204,11 +162,9 @@ export class AwardViewer {
   }
 }
 
-/** Named inspection views, from the package playground. */
-export const VIEWS: Record<"quarter" | "front" | "side" | "rear" | "macro", Angle> = {
-  quarter: { yaw: -0.38, pitch: 0.29 },
-  front: { yaw: 0, pitch: 0 },
-  side: { yaw: -Math.PI / 2, pitch: 0 },
-  rear: { yaw: Math.PI - 0.19, pitch: 0.16 },
-  macro: { yaw: -0.51, pitch: 0.33 },
-};
+/** The package's reveal curve: t in 0…1 → shift and scale (1.2 s in the package). */
+export function revealAt(t: number) {
+  const eased = 1 - Math.pow(1 - t, 3);
+  return { shift: -.56 * (1 - eased) + .18 * Math.sin(Math.PI * t), scale: .87 + .13 * eased, opacity: Math.min(1, t * 3.3) };
+}
+export const REVEAL_MS = 1200;

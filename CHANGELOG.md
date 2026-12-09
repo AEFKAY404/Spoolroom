@@ -2,6 +2,45 @@
 
 All notable changes to Spoolroom. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.12.0 — The award collection
+
+- **One definitive collection.** The approved award designs replace the earlier industrial
+  collectibles. Each achievement now has exactly one look: no series, design variants, finish
+  or material controls.
+  - Awards you have already earned keep their identity and real date, and nothing unlocks
+    twice.
+  - The earlier collections are archived privately, outside the app.
+- **Fifteen new awards**, modelled in the approved collection's style with its own builder,
+  materials and studio lighting (real 3D geometry with PBR finishes, not icons or recolours):
+  - Lesson awards: Print Inspector, Perfect Alignment, Project Architect, The Connection,
+    Shape Shifter, Make It Yours, The Finishing Touch, Precision Maker, Layer by Layer,
+    Surface Artist, The Experimenter and Material Mindful.
+  - Path mastery: Beginner Mastery and Advanced Mastery, joining The Maker's Workshop.
+  - Spoolroom Master, for finishing the whole curriculum.
+  - Each maps to real lessons. Lessons you finished earlier count, with their real dates, and
+    don't replay unlocks.
+- **Black, Apple Fitness-style award surfaces.** The collection, inspector, unlock and share
+  cards are pure black whatever the site's theme.
+  - **The collection** (`/learn/awards`): recently earned, then fundamentals, model
+    preparation, technical skills, advanced printing and path mastery. Large awards, minimal
+    labels. Unearned awards show their muted titanium finish with progress.
+  - **The inspector:** the award as a real 3D object that opens at its three-quarter angle and
+    turns by dragging, swiping or the arrow keys. Underneath: the title, a short description,
+    the date earned or the lessons still needed, and Share.
+  - **The unlock:** the award arrives with a turn and a light sweep across the metal, then its
+    title and a short message, with Share and Continue learning. Several awards play in one
+    sequence. Reduced motion shows it still.
+- **Sharing in one step:** tap Share, optionally type a name, then share it or download it.
+  - The card is one fixed 1080 × 1080 design: black, the award's three-quarter render, its
+    title, what you did to earn it, the date, and a quiet Spoolroom mark.
+  - It is made on your device, and only earned awards can be shared.
+  - The card designer is gone.
+- **In Learn:** lesson postcards show the award a lesson earns or counts toward, and the Learn
+  page has a black awards band with the next award, the lessons still needed, recently earned
+  awards and path mastery.
+- Performance is unchanged: the collection uses still thumbnails, while 3D and the models load
+  only to inspect an award or play its unlock.
+
 ## 2.11.2 — Learn awards
 
 - **Six collectible awards** for Spoolroom Learn: First Layer, Into the Infill, Support Specialist,

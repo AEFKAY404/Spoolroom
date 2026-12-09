@@ -212,7 +212,7 @@ test("Learn world: every lesson on the journey, postcards, deep links, no engine
   // Light: neither the slicing engine nor Studio's workers load here.
   expect(reqs.filter((p) => /engines|slicer|worker/.test(p))).toEqual([]);
   // Awards only for what was done.
-  await expect(page.getByTestId("learn-awards-count")).toContainText("0 of 6");
+  await expect(page.getByTestId("learn-awards-count")).toContainText("0 of 21");
   await expect(page.getByTestId("learn-next-award")).toHaveAttribute("data-award", "first-layer");
 });
 
@@ -224,7 +224,7 @@ test("Learn world: saved progress continues, celebrates new completions and the 
   await expect(page.getByTestId("learn-lesson-studio-tour")).toHaveAttribute("data-status", "done");
   await expect(page.getByTestId("learn-lesson-first-slice")).toHaveAttribute("data-status", "started");
   await expect(page.getByTestId("learn-world-beginner").getByTestId("world-progress")).toHaveAttribute("data-done", "1");
-  await expect(page.getByTestId("learn-awards-count")).toContainText("0 of 6");
+  await expect(page.getByTestId("learn-awards-count")).toContainText("0 of 21");
   await expect(page.getByTestId("learn-recent")).toContainText("Your first slice");
   // The first visit only records what was done; finishing another lesson is celebrated next time.
   await expect(page.getByTestId("learn-celebration")).toHaveCount(0);
@@ -233,7 +233,7 @@ test("Learn world: saved progress continues, celebrates new completions and the 
   // Finishing "Your first slice" earned First Layer: revealed once, then on the shelf.
   await expect(page.getByTestId("award-reveal")).toHaveAttribute("data-award", "first-layer");
   await page.getByTestId("award-reveal-continue").click();
-  await expect(page.getByTestId("learn-awards-count")).toContainText("1 of 6");
+  await expect(page.getByTestId("learn-awards-count")).toContainText("1 of 21");
   await expect(page.getByTestId("learn-celebration")).toContainText("Your first slice");
   await expect(page.getByTestId("learn-celebration")).toContainText("Next:");
 });
